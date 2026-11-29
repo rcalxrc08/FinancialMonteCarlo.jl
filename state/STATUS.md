@@ -1,7 +1,7 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-11-25
+the index an agent reads first._ Updated: 2026-11-29
 
 ## Current focus
 
@@ -17,6 +17,7 @@ StochasticDiffEq), #85 (`@non_differentiable` validations, D-013), `parameter_co
 
 | Item | Branch | Issue | Next step |
 |:--|:--|:--|:--|
+| Reactant: traced numbers in models, `set_parameters!` and smiles (weak extension, D-015) | `master`, 0.10.1 | #91 | done (suite 1726 pass; AD timings of FinancialCalibrator losses unchanged); FinancialCalibrator under Reactant next |
 | Zygote on the structs | — | #80 (reopened) | constructors from vectors (#85 done: `@non_differentiable` validations, D-013) |
 | New models | — | #62 | Bates, SABR, CEV (Bachelier and ShiftedProcess done) |
 

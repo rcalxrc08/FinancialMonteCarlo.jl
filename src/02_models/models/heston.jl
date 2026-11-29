@@ -35,7 +35,7 @@ function check_heston(σ, σ₀, λ, κ, ρ)
     check_domain(σ₀ > 0, σ₀, "initial volatility must be positive")
     check_domain(σ > 0, σ, "volatility of volatility must be positive")
     check_domain(abs(κ + λ) > 1e-14, κ + λ, "unfeasible parameters")
-    check_domain(-1 <= ρ <= 1, ρ, "ρ must be a correlation")
+    check_domain((-1 <= ρ) & (ρ <= 1), ρ, "ρ must be a correlation")
 end
 ChainRulesCore.@non_differentiable check_heston(::Any, ::Any, ::Any, ::Any, ::Any)
 

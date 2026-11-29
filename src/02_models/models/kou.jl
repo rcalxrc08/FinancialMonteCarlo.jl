@@ -28,7 +28,7 @@ end
 function check_kou(σ, λ, p, λ₊, λ₋)
     check_domain(σ > 0, σ, "volatility must be positive")
     check_domain(λ > 0, λ, "λ, i.e. jump intensity, must be positive")
-    check_domain(0 <= p <= 1, p, "p must be a probability")
+    check_domain((0 <= p) & (p <= 1), p, "p must be a probability")
     check_domain(λ₊ > 1, λ₊, "λ₊ must be greater than 1 (finite expected jump)")
     check_domain(λ₋ > 0, λ₋, "λ₋ must be positive")
 end

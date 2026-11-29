@@ -7,6 +7,7 @@ One extension per weak dependency; the package loads and works without any of th
 | Load | Why |
 |:--|:--|
 | `FinancialMonteCarloCUDAExt/FinancialMonteCarloCUDAExt.jl` | `array_type`, `mode_adaptor`, `seed_device!` for `CudaMode`; `draw_normals!`, `device_draw` (Gamma, InverseGaussian), the jump kernel, Asian `Union` |
+| `FinancialMonteCarloReactantExt.jl` | the validations skip traced conditions, `parameter_at` reads a traced vector (D-015, #91); tests in `test/reactant/` |
 | `FinancialMonteCarloMooncakeExt.jl` | zero-derivative `set_seed!`; `rrule!!`/`frule!!` of the kernels |
 | `FinancialMonteCarloEnzymeCoreExt.jl` | inactive `set_seed!` and scalar draws; `augmented_primal`/`reverse` of the kernels |
 | `FinancialMonteCarloDualNumbersExt.jl` | dual-number methods |

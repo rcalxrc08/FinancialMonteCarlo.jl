@@ -61,6 +61,10 @@ flat_parameter(x::Number) = x
 flat_parameter(x::AbstractArray) = vec(x)
 flat_parameter(x::Tuple) = collect(x)
 
+# One parameter of the vector given to set_parameters!: an element read, which the Reactant extension allows on a traced
+# array (a handful of scalar reads, one slice each in the program; Reactant refuses them by default, #91).
+parameter_at(param, i) = param[i]
+
 """
     set_parameters!(model, params)
 
@@ -72,14 +76,14 @@ function set_parameters!(model::XProcess, param::AbstractVector{num}) where {XPr
     names = parameter_names(XProcess)
     N1 = length(names)
     check_dimension(N1 == length(param), "Check number of parameters of the model")
-    values_ = ntuple(i -> param[i], Val(N1))
+    values_ = ntuple(i -> parameter_at(param, i), Val(N1))
     # One call of the constructor with every field, inferred because `names` is a constant.
     return Accessors.setproperties(model, NamedTuple{names}(values_))
 end
 
 function set_parameters!(model::LogNormalMixture{N, M}, param::AbstractVector{num}) where {N, M, num <: Number}
     check_dimension(length(param) == N + M, "Check number of parameters of the model")
-    return LogNormalMixture(ntuple(i -> param[i], Val(N)), ntuple(i -> param[N+i], Val(M)))
+    return LogNormalMixture(ntuple(i -> parameter_at(param, i), Val(N)), ntuple(i -> parameter_at(param, N + i), Val(M)))
 end
 
 # The parameters of the model, then the shift (a method of its own: through the generic one, get_parameters would call
@@ -87,7 +91,7 @@ end
 get_parameters(model::ShiftedProcess) = vcat(get_parameters(model.model), model.α)
 function set_parameters!(model::ShiftedProcess, param::AbstractVector{num}) where {num <: Number}
     check_dimension(length(param) == parameter_count(typeof(model)), "Check number of parameters of the model")
-    return ShiftedProcess(set_parameters!(model.model, param[1:(end-1)]), param[end])
+    return ShiftedProcess(set_parameters!(model.model, param[1:(end-1)]), parameter_at(param, lastindex(param)))
 end
 
 # Reverse rule of set_parameters! (#80): Zygote through the constructors and the reads of `param` costs 0.1-0.2 ms. The

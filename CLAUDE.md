@@ -23,7 +23,7 @@ for this project (`kaimon.toml` pins the Julia); each contract's Verify table li
 
 Map: `src/FinancialMonteCarlo.jl` includes the stages in order, `01_utils` → `02_models` → `03_options` →
 `04_operations` → `05_metrics` → `06_batches` (each keeps its original aggregator file and folder, relative includes
-unchanged); `ext/` one extension per weak dependency; `test/` the suite (`test/cuda/` local GPU tests); `docs/` the
+unchanged); `ext/` one extension per weak dependency; `test/` the suite (`test/cuda/` local GPU tests, `test/reactant/` local Reactant tests); `docs/` the
 Documenter + Literate site; `benchmark/` the suite; `etc/` the logo.
 
 Rules for every change (details in `references/conventions.md` and `references/autodiff.md`):

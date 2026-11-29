@@ -14,6 +14,7 @@ _Why each dependency exists, hard or weak, and its compat floor._ (Layer 3 refer
 | `StaticArrays` | hard | `SVector` curve nodes (#79, since 0.9) | 1.5 |
 | `LinearAlgebra`, `Random`, `Statistics` | hard | stdlib | 1 |
 | `CUDA` | weak | GPU models, device draws | 5, 6 |
+| `Reactant` | weak | models and `set_parameters!` with traced numbers (D-015, #91) | 0.2.309 |
 | `StochasticDiffEq` | weak | `MonteCarloDiffEqModel` (DifferentialEquations 8 has no SDE solvers, #64) | 6, 7 |
 | `Distributed` | weak | `MultiProcess` | 1 |
 | `DualNumbers` | weak | dual-number methods | 0.6 |
@@ -30,4 +31,5 @@ Upstream workarounds (cite issue and version; recheck on every upstream release,
 | CI pinned to Julia 1.13.3 | EnzymeAD/Enzyme.jl#4051 (fixed in Enzyme 0.13.220) | Enzyme < 0.13.220 on Julia 1.13.4 | 2026-11-18 |
 | `set_runtime_activity` for positions on Julia 1.10 | Enzyme on 1.10 (#66) | Julia 1.10 | 2026-11-19 |
 | `@test_broken` Enzyme/Mooncake in `CudaMode` | JuliaGPU/CUDA.jl#3332, EnzymeAD/Enzyme.jl#3741, #4094 (#68) | CUDA 6.5.1, Enzyme 0.13.221 | 2026-11-19 |
+| `test/reactant` compares `get_parameters` outside the trace | EnzymeAD/Reactant.jl#3857 (`vcat(::TracedRArray, ::TracedRNumber)`) | Reactant 0.2.309 | 2026-11-29 |
 | `promote`/`convert` instead of `oftype`; benchmarks without splats | FluxML/Zygote.jl#1751 (open); #1752, #1753, #1754 fixed in Zygote 0.7.19 | Zygote 0.7.19 | 2026-11-22 |
