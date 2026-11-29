@@ -1,0 +1,11 @@
+[deps]
+FinancialMonteCarlo = "078f23cc-2637-5a1d-aba6-8a9ba9a6ff83"
+Reactant = "3c362404-f566-11ee-1572-e11a4b42c853"
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[sources]
+FinancialMonteCarlo = {path = "../.."}
+
+[compat]
+FinancialMonteCarlo = "0.10"
+Reactant = "0.2.309"

@@ -15,6 +15,7 @@ The groups, the shared data, what CI runs.
 | `ad/dual_numbers.jl`, `ad/forward_diff.jl`, `ad/reverse_diff.jl`, `ad/mooncake.jl`, `ad/enzyme.jl`, `ad/taylor_series.jl`, `ad/chain_rules.jl` | AD group |
 | `portfolio/algebra.jl`, `portfolio/multivariate.jl` | Portfolio group |
 | `cuda/test_ad_cuda.jl`, `cuda/test_black_cuda.jl`, `cuda/test_device_paths_cuda.jl`, `cuda/test_fa_levy_cuda.jl`, `cuda/test_new_models_cuda.jl`, `cuda/test_smile_cuda.jl` | local GPU tests, not run by `runtests.jl` |
+| `reactant/runtests.jl`, `reactant/Project.toml` | local Reactant tests (not on CI): `set_parameters!`, constructors and smiles with traced numbers (D-015, #91); `REACTANT_BACKEND=cuda` on Linux |
 | `references/testing.md` | reference prices and their sources, durations, what is not run |
 | `references/workflows.md` | commands, CI matrix |
 

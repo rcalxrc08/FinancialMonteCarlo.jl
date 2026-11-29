@@ -119,3 +119,20 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
 - **Consequences:** breaking for FinancialFFT, VibratoMonteCarlo, FinancialCalibrator (0.10.0). `delta` bumps the
   underlying; in a market data set it bumps the name's underlying, shared by every model using it.
 - **Status:** active
+
+## D-015 (2026-11-29, #91) Traced numbers are not validated (Reactant)
+
+- **Decision:** a Reactant weak extension skips `check_domain`, `check_dimension` and `check_argument` when the
+  condition is a `TracedRNumber{Bool}`, and lets `set_parameters!` read a traced vector through one hook,
+  `parameter_at(param, i)` (`@allowscalar`). Concrete arguments are still validated.
+- **Why:** FinancialCalibrator's closed forms and loss compile with Reactant (FinancialToolbox ≥ 0.8.3), with the
+  calibrated parameters traced: a validation branches on a value the trace does not have, and Reactant refuses scalar
+  reads by default. FinancialToolbox does the same (`domain_value(::TracedRNumber) = nothing`). One read hook instead
+  of a `set_parameters!` method for traced arrays, which would be ambiguous with the model-specific ones.
+- **Consequences:** an invalid traced parameter gives NaN prices, not a `DomainError`; `set_parameters!` reads its
+  vector only through `parameter_at`. A condition with two comparisons is written `(a <= x) & (x <= b)`, not chained (`a <= x <= b`
+  is `&&`, a branch on a traced value: Heston's ρ, Kou's p). `get_parameters` of a `ShiftedProcess` does not trace
+  (`vcat` of a traced vector and number, EnzymeAD/Reactant.jl#3857); the calibrations only call `set_parameters!` inside. The smile keeps `isCall <: AbstractVector{Bool}` (flags on the host); traced flag
+  arrays wait for a caller that needs them.
+- **Status:** active
+

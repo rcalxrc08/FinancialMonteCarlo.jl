@@ -1,7 +1,7 @@
 name = "FinancialMonteCarlo"
 uuid = "078f23cc-2637-5a1d-aba6-8a9ba9a6ff83"
 license = "MIT"
-version = "0.10.0"
+version = "0.10.1"
 author = ["rcalxrc08"]
 
 [deps]
@@ -24,6 +24,7 @@ Distributed = "8ba89e20-285c-5b6f-9357-94700520ee1b"
 DualNumbers = "fa6b7ba4-c1ee-5f82-b5fc-ecf0adba8f74"
 EnzymeCore = "f151be2c-9106-41f4-ab19-57ee4f262869"
 Mooncake = "da2b9cff-9c12-43a0-ae48-6db2b0edb7d6"
+Reactant = "3c362404-f566-11ee-1572-e11a4b42c853"
 StochasticDiffEq = "789caeaf-c7a9-5a7d-9973-96adeb23e2a0"
 VectorizedRNG = "33b4df10-0173-11e9-2a0c-851a7edac40e"
 
@@ -33,6 +34,7 @@ FinancialMonteCarloDistributedExt = "Distributed"
 FinancialMonteCarloDualNumbersExt = "DualNumbers"
 FinancialMonteCarloEnzymeCoreExt = "EnzymeCore"
 FinancialMonteCarloMooncakeExt = "Mooncake"
+FinancialMonteCarloReactantExt = "Reactant"
 FinancialMonteCarloStochasticDiffEqExt = "StochasticDiffEq"
 FinancialMonteCarloVectorizedRNGExt = "VectorizedRNG"
 
@@ -51,6 +53,7 @@ Mooncake = "0.5"
 MuladdMacro = "0.2.7"
 OrderedCollections = "1.6, 2"
 Random = "1"
+Reactant = "0.2.309"
 ReverseDiff = "1"
 Sobol = "1.0.2"
 StaticArrays = "1.5"
