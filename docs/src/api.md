@@ -132,6 +132,8 @@ BermudanOption
 EuropeanOptionND
 FinancialMonteCarlo.EuropeanOptionSmile
 FinancialMonteCarlo.BinaryEuropeanOptionSmile
+FinancialMonteCarlo.EuropeanOptionSurface
+FinancialMonteCarlo.BinaryEuropeanOptionSurface
 ```
 
 ## [Portfolios](@id api-portfolios)

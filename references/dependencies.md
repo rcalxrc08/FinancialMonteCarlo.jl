@@ -11,6 +11,7 @@ _Why each dependency exists, hard or weak, and its compat floor._ (Layer 3 refer
 | `MuladdMacro` | hard | `@muladd` in kernels | 0.2.7 |
 | `OrderedCollections` | hard | `MarketDataSet`, `Portfolio` in insertion order | 1.6, 2 |
 | `Sobol` | hard | `SobolMC` (`sobol_skip!` sets the state in closed form) | 1.0.2 |
+| `ArraysOfArrays` | hard | the ragged layout of the surfaces (`VectorOfVectors`, #83, D-016); its own deps are Compat and Statistics | 1.5 |
 | `StaticArrays` | hard | `SVector` curve nodes (#79, since 0.9) | 1.5 |
 | `LinearAlgebra`, `Random`, `Statistics` | hard | stdlib | 1 |
 | `CUDA` | weak | GPU models, device draws | 5, 6 |

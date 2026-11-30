@@ -1,7 +1,7 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-11-29
+the index an agent reads first._ Updated: 2026-11-30
 
 ## Current focus
 
@@ -17,7 +17,8 @@ StochasticDiffEq), #85 (`@non_differentiable` validations, D-013), `parameter_co
 
 | Item | Branch | Issue | Next step |
 |:--|:--|:--|:--|
-| Reactant: traced numbers in models, `set_parameters!` and smiles (weak extension, D-015) | `master`, 0.10.1 | #91 | done (suite 1726 pass; AD timings of FinancialCalibrator losses unchanged); FinancialCalibrator under Reactant next |
+| Surfaces: `EuropeanOptionSurface` on ArraysOfArrays, a fallback per metric (D-016) | `surface` | #83 | release 0.10.2; then FinancialCalibrator's loss on it, FinancialFFT's batched pricer (#92) |
+| Reactant: traced numbers in models, `set_parameters!` and smiles (weak extension, D-015) | `master`, 0.10.1 | #91 | done; FinancialCalibrator 0.4.4 compiles its closed-form loss with Reactant |
 | Zygote on the structs | — | #80 (reopened) | constructors from vectors (#85 done: `@non_differentiable` validations, D-013) |
 | New models | — | #62 | Bates, SABR, CEV (Bachelier and ShiftedProcess done) |
 
@@ -36,7 +37,7 @@ StochasticDiffEq), #85 (`@non_differentiable` validations, D-013), `parameter_co
 
 - CI pins Julia 1.13.3 (Enzyme abort on 1.13.4, EnzymeAD/Enzyme.jl#4051, fixed in Enzyme 0.13.220): put '1' back once
   the Enzyme tests pass on 1.13.4.
-- #66 drop the Julia 1.10 Enzyme workarounds; #67 Kou derivative in `p` with StandardMC; #83 term structure of smiles; #28 European payoffs without the whole path
+- #66 drop the Julia 1.10 Enzyme workarounds; #67 Kou derivative in `p` with StandardMC; #28 European payoffs without the whole path
   matrix.
 - Untracked local files: `lit.jl`, `lit2.jl`, `path.jl`, `examples/`, `benchmark/bench_black_ql.jl`, `benchmark/wip/`,
   `src/02_models/models/ivm/`, `src/03_options/options/payoffs/basket/n_average_forward.jl`, `test/wip/` additions; an

@@ -136,3 +136,17 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   arrays wait for a caller that needs them.
 - **Status:** active
 
+## D-016 (2026-11-30, #83) Surfaces: a ragged layout from ArraysOfArrays, one fallback per metric
+
+- **Decision:** `OptionSurface{Option} <: AbstractSurface{Option}` (aliases `EuropeanOptionSurface`,
+  `BinaryEuropeanOptionSurface`) holds the maturities, the strikes and the flags as ArraysOfArrays `VectorOfVectors`
+  (one flat vector each, the offsets on the host) and `maturity_of` per quote. Not an `AbstractPayoff` nor an
+  `AbstractSmile`. Every metric has one fallback for every `AbstractMethod`: the smiles one after the other, the values
+  concatenated (a flat vector, the order of `flatview(surface.K)`).
+- **Why:** a calibration prices a whole surface: one object for it lets a method price every quote at once
+  (FinancialFFT#92: nodes once, all the maturities batched) while every method works from day one through the fallback.
+  ArraysOfArrays is the standard ragged layout (CSR), with views and `flatview` free on the host and on the device.
+- **Consequences:** a new hard dependency (ArraysOfArrays, light). The fallback iterates over indices (Enzyme, see
+  `references/payoffs.md`). The Monte Carlo fallback simulates once per maturity (one simulation for all of them is a
+  later specialization). Reactant on surfaces is not tested yet.
+- **Status:** active
