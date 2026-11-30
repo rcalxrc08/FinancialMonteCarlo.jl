@@ -74,6 +74,9 @@ Adapt.adapt_storage(::ToFloat32, x::AbstractArray{Float64}) = Float32.(x)
         @test g ≈ ForwardDiff.gradient(f_smiles, x0) rtol = 1e-12
         cache = Mooncake.prepare_gradient_cache(f, x0)
         @test Mooncake.value_and_gradient!!(cache, f, x0)[2][2] ≈ g rtol = 1e-8
-        @test Enzyme.gradient(Enzyme.Reverse, Enzyme.Const(f), x0)[1] ≈ g rtol = 1e-8
+        # on Julia 1.10 Enzyme cannot prove statically that the constant smiles next to the active prices are inactive, and
+        # asks for runtime activity (as test/ad/enzyme.jl)
+        mode = VERSION < v"1.11" ? Enzyme.set_runtime_activity(Enzyme.Reverse) : Enzyme.Reverse
+        @test Enzyme.gradient(mode, Enzyme.Const(f), x0)[1] ≈ g rtol = 1e-8
     end
 end
