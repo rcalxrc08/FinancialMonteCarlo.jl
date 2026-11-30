@@ -43,7 +43,23 @@ and the elimination use `muladd`, the continuation value `evalpoly`.
 - `Adapt.adapt_structure` of a smile rebuilds it with the unchecked inner constructor (`Val(:unchecked)`): moving the
   arrays cannot invalidate it, and on the GPU `minimum(K)` was a device sync per metric call (#73).
 - `smile_to_options` remains for what really needs the options (VibratoMonteCarlo's `singular_points`).
-- #83 proposes a term structure of smiles for the pricer interface.
+
+## Surfaces (`surfaces.jl`, `05_metrics/metrics/surface.jl`, #83, D-016)
+
+- `EuropeanOptionSurface`, `BinaryEuropeanOptionSurface`, aliases of `OptionSurface <: AbstractSurface`: the smiles of
+  several maturities, the strikes and the flags each one ArraysOfArrays `VectorOfVectors` (`flatview` is every quote,
+  `K[i]` the view of maturity `i`, `elem_ptr` the offsets), `maturity_of` the maturity of each quote. Validated once at
+  construction (maturities positive and strictly increasing, no empty maturity, the same offsets for strikes and flags,
+  positive strikes).
+- `smile(surface, i)` is the smile of maturity `i` on views (no validation again), `smiles(surface)` all of them,
+  `maturities`, `maturity` (the last one), `length` (the quotes).
+- Every metric (`pricer`, `variance`, `confinter`, `delta`, `rho`) has one fallback for every `AbstractMethod`: the
+  smiles one after the other, concatenated in the order of `flatview(surface.K)`. It loops over the indices, not over a
+  vector of smiles (Enzyme reads the stored constant smiles as active memory). A method that prices every quote at once
+  specializes the metric for its method type (FinancialFFT#92).
+- `Adapt.adapt_structure` moves the flat strikes, flags and `maturity_of`, keeps `T` and the offsets on the host:
+  ArraysOfArrays' own moves the offsets too, and every `K[i]` would read them back from the device. A smile of a device
+  surface holds a `CuArray` on the same memory (a contiguous view).
 
 ## Adding a payoff
 

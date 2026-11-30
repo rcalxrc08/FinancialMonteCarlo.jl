@@ -19,7 +19,8 @@ The payoff hierarchy, the generic engines per family, the concrete payoffs and t
 | `options/payoffs/asian_fixed_strike_option.jl`, `options/payoffs/asian_floating_strike_option.jl` | Asians: `asian_payout` |
 | `options/payoffs/basket/n_european_option.jl` | `EuropeanOptionND` |
 | `options/smiles_base.jl` | `OptionSmile`, `smile_payoffs`, `smile_to_options`, `validate_abstract_smile` |
-| `options/smiles.jl` | `EuropeanOptionSmile`, `BinaryEuropeanOptionSmile`, `payout_strike`, `adapt_structure` |
+| `options/surfaces.jl` | `OptionSurface`, `AbstractSurface`, `validate_abstract_surface`, `smile`, `smiles`, `maturities`, `adapt_structure` (#83) |
+| `options/smiles.jl` | `EuropeanOptionSmile`, `BinaryEuropeanOptionSmile`, `EuropeanOptionSurface`, `BinaryEuropeanOptionSurface`, `payout_strike`, `adapt_structure` |
 | `references/payoffs.md` | the hierarchy, engines, Longstaff–Schwartz, smiles, adding a payoff |
 | `references/autodiff.md` | `path_range` inactive, no LAPACK, positions under Enzyme |
 

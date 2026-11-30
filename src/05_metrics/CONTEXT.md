@@ -15,6 +15,7 @@ The pricing pipeline and every metric built on it, and the output number types.
 | `metrics/delta.jl`, `metrics/rho.jl` | bump-and-reprice with `@set` |
 | `metrics/confinterval.jl` | `confinter`, Student intervals |
 | `metrics/variance.jl` | `variance`, `independent_samples`, `sample_count`, `per_path_variance`, `payoff_moments` |
+| `metrics/surface.jl` | every metric of a surface for every method: the smiles one after the other (#83, D-016) |
 | `output_type.jl` | `price_type`, `number_type` |
 | `references/metrics.md` | the pipeline, control variates, variance and intervals, output types, known biases |
 | `references/configuration.md` | modes, `to_mode`, seeding |

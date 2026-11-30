@@ -10,6 +10,7 @@ using ChainRulesCore
 using MuladdMacro: @muladd # fused multiply-adds in the kernels of the paths
 using StaticArrays: SVector, pushfirst # the nodes of the curves: isbits (#79)
 using OrderedCollections: OrderedDict # the entries of portfolios and market data sets, in insertion order
+using ArraysOfArrays: ArraysOfArrays, VectorOfVectors, VectorOfArrays, flatview # the ragged layout of the surfaces (#83)
 include("01_utils/utils.jl")
 include("02_models/models.jl")
 include("03_options/options.jl")
