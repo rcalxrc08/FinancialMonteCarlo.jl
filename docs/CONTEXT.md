@@ -19,6 +19,7 @@ in `stable/`).
 - Keep the manual, `api.md`, `extending.md`, the tutorials and the docstrings in step with the code in the same commit.
 - A new model gets a card in `src/manual/bestiary.md`; a new payoff a row in `src/manual/payoff_bestiary.md`.
 - Measured numbers say on which machine they were taken.
+- `make.jl` sets `canonical = "https://rcalxrc08.github.io/FinancialMonteCarlo.jl/stable/"` in `Documenter.HTML`, so search engines index one copy of each page; change it with the deployment.
 
 ## Outputs
 

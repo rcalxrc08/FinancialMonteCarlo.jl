@@ -150,3 +150,9 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   `references/payoffs.md`). The Monte Carlo fallback simulates once per maturity (one simulation for all of them is a
   later specialization). Reactant on surfaces is not tested yet.
 - **Status:** active
+
+## Search visibility (2026-12-02)
+
+The docs set `canonical` to https://rcalxrc08.github.io/FinancialMonteCarlo.jl/stable/, so the versioned and unversioned copies of a page count as one for search
+engines, and `CITATION.cff` gives GitHub and Zenodo the citation metadata; the GitHub description, homepage and topics
+were set at the same time.

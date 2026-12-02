@@ -39,3 +39,5 @@ Rules for every change (details in `references/conventions.md` and `references/a
 - Reuse the author's packages (closed forms from FinancialToolbox) and established libraries.
 - Format with `.JuliaFormatter.toml`; update the CONTEXT.md, references, docs and `state/STATUS.md` a change touches in
   the same commit (a new rule also gets an entry in `references/decisions.md`); push to the `GitHub` remote.
+- `CITATION.cff` carries the citation metadata (GitHub "Cite this repository", Zenodo): bump its `version` with
+  `Project.toml` on every release.

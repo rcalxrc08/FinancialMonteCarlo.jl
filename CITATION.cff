@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "FinancialMonteCarlo.jl"
+abstract: "Monte Carlo pricing and risk of equity derivatives in Julia, differentiable by automatic differentiation, on threads, processes or a GPU."
+authors:
+  - family-names: Scaramuzzino
+    given-names: Nicola
+version: "0.10.2"
+license: MIT
+repository-code: "https://github.com/rcalxrc08/FinancialMonteCarlo.jl"
+url: "https://rcalxrc08.github.io/FinancialMonteCarlo.jl/stable/"
+keywords:
+  - monte carlo
+  - option pricing
+  - stochastic processes
+  - derivatives pricing
+  - quantitative finance
+  - julia
