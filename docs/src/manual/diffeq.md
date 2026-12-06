@@ -52,13 +52,15 @@ The Kou model, written as an SDE for the log price with a `ConstantRateJump`:
 ```julia
 using JumpProcesses, Random
 mcConfig = MonteCarloConfiguration(10_000, 30)
-rng = FinancialMonteCarlo.host_rng(mcConfig)
 p, λ, λ₊, λ₋ = 0.3, 5.0, 30.0, 20.0
 
 drift(u, p_, t) = r - d - σ^2 / 2 - λ * (p / (λ₊ - 1) - (1 - p) / (λ₋ + 1))
 diffusion(u, p_, t) = σ
 rate(u, p_, t) = λ * T
-jump!(integrator) = (integrator.u += rand(rng) < p ? randexp(rng) / λ₊ : -randexp(rng) / λ₋)
+function jump!(integrator)
+    rng = JumpProcesses.SciMLBase.get_rng(integrator) # the generator of the trajectory
+    integrator.u += rand(rng) < p ? randexp(rng) / λ₊ : -randexp(rng) / λ₋
+end
 
 jump_problem = JumpProblem(SDEProblem(drift, diffusion, 0.0, (0.0, T)), Direct(), ConstantRateJump(rate, jump!))
 model = FinancialMonteCarlo.MonteCarloDiffEqModel(EnsembleProblem(jump_problem), x -> S0 * exp(x))
@@ -66,5 +68,7 @@ model = FinancialMonteCarlo.MonteCarloDiffEqModel(EnsembleProblem(jump_problem),
 pricer(model, Underlying(S0, d), ZeroRate(r), mcConfig, EuropeanOption(T, K))
 ```
 
-The jump sizes draw from the generator of the configuration, which `set_seed!` resets; the jump times and the Brownian
-increments come from the solver's own generator.
+Every trajectory has its own generator, seeded from the generator of the configuration (which `set_seed!` resets) before
+the threads start: the Brownian increments, the jump times and, through `get_rng(integrator)`, the jump sizes, so a price
+is reproducible and does not depend on the number of threads (#98; SciMLBase 3, that is StochasticDiffEq 7 and
+JumpProcesses 10). With StochasticDiffEq 6 the solver's own generator is used, unseeded.

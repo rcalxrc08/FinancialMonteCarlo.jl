@@ -8,7 +8,8 @@ the index an agent reads first._ Updated: 2026-12-06
 #96 (2026-12-06, unreleased): the Sobol normals from AS241 in two passes (`normal_quantiles!`, D-017), Sobol path-steps
 1.4-1.5x faster (Black-Scholes 42-47 → 31 ns, Heston 79-82 → 55-60). Left on #96: blocks of points, the path layout.
 VibratoMonteCarlo's two `norminvcdf` sites (`inner_samples!`, `simulate_with_vol`) can switch after a release.
-FinancialMonteCarlo#97: Mooncake fails with SobolMC (bitcast in `Sobol.next!`), open.
+FinancialMonteCarlo#97: Mooncake fails with SobolMC (bitcast in `Sobol.next!`), open. #98 (2026-12-07): the StochasticDiffEq
+extension seeds the ensemble from the configuration (CI failed on the unseeded Kou forward).
 
 0.10.0 (2026-11-25, breaking, #72, D-014): the underlying is an argument, `pricer(model, underlying, zeroCurve, method,
 payoff)`; `Underlying{S, D}` and `ZeroRate{R}` one type each (number or curve); `MarketDataSet` holds

@@ -17,3 +17,6 @@ _What each weak dependency adds and the rules for extensions._ (Layer 3 referenc
 - Distributed: `MultiProcess` batches (`run_on_batches` with `pmap`).
 - StochasticDiffEq: `MonteCarloDiffEqModel`. The trigger was DifferentialEquations until 8 (#64), which keeps only the
   ODE solvers (SciMLBase + OrdinaryDiffEq): SOSRI is in StochasticDiffEq, which DifferentialEquations 7 loads too.
+  The ensemble is solved with `rng = host_rng(mcBaseData)` on SciMLBase 3 (one seed per trajectory drawn before the
+  threads: reproducible after `set_seed!`, independent of the thread count, #98); on SciMLBase 2 (StochasticDiffEq 6)
+  unseeded. Jump sizes in user code draw from `get_rng(integrator)`, never from a generator shared by the threads.
