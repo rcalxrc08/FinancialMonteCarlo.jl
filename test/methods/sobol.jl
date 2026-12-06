@@ -15,6 +15,16 @@ include("../testutils.jl")
         end
     end
 
+    # AS241 against StatsFuns' norminvcdf on the central range, both tails and the far tail (r > 5) (#96)
+    @testset "normal quantiles, $T" for T in (Float64, Float32)
+        u = T[1e-300, 1e-20, 1e-12, 1e-5, 0.01, 0.07, 0.074, 0.076, 0.3, 0.5, 0.7, 0.924, 0.926, 0.99, 1-1e-5, 1-1e-12]
+        u = T == Float32 ? filter(x -> 0 < x < 1, unique(u)) : u
+        u = [u; T.(range(0.001, 0.999, length = 1001))]
+        z = FinancialMonteCarlo.normal_quantiles!(similar(u), u)
+        @test eltype(z) == T
+        @test all(@. abs(z - FinancialMonteCarlo.norminvcdf(u)) <= 32 * eps(max(abs(z), one(T))))
+    end
+
     @testset "Black-Scholes" begin
         model = BlackScholesProcess(sigma)
         payoffs = merge(standard_payoffs(), (binary_eu = BinaryEuropeanOption(T, K),))

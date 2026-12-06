@@ -151,6 +151,19 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   later specialization). Reactant on surfaces is not tested yet.
 - **Status:** active
 
+## D-017 (2026-12-06, #96) The Sobol normals from AS241, not StatsFuns' norminvcdf
+
+- **Decision:** `normal_quantiles!` (`paths.jl`) turns the uniforms of a Sobol point into normals with Wichura's AS241
+  for `Float64` and `Float32` arrays, the central branch on every value in a vectorised pass and the tails in a second
+  pass; other number types keep `StatsFuns.norminvcdf`.
+- **Why:** the inverse normal CDF was over half of a Sobol path-step (26 ns a value, branchy `erfcinv`); AS241 is the
+  established algorithm of R's `qnorm` (Rmath's C version, 35 ns through `ccall`, is slower), 2.6x faster in two passes
+  and more accurate (4 ulps against 24).
+- **Consequences:** the AS241 coefficients are `Float64` literals, an exception to the no-`Float64`-literal rule limited
+  to methods on `Float64`/`Float32` arrays (no derivative goes through the uniforms). Sobol prices move at the 1e-15
+  level. Upstream (StatsFuns/SpecialFunctions) could adopt it; then this method goes.
+- **Status:** active
+
 ## Search visibility (2026-12-02)
 
 The docs set `canonical` to https://rcalxrc08.github.io/FinancialMonteCarlo.jl/stable/, so the versioned and unversioned copies of a page count as one for search

@@ -3,6 +3,7 @@
 _Coding standards that hold in every stage._ (Layer 3 reference.)
 
 - Structs fully parametric with a promoted `numtype`; output types from `price_type`; no Float64 literals or buffers
+  (one exception: the AS241 coefficients of `normal_quantiles!`, on Float64/Float32 arrays only, D-017)
   (`autodiff.md`).
 - One `simulate!` body per model on the hooks of `paths.jl`; Sobol is the only separate body (`models.md`).
 - Inner loops as kernels with closed-form adjoints and Mooncake/Enzyme rules; `@muladd` in kernels, Sobol loops, curves

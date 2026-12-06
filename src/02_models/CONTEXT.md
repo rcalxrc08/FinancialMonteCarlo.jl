@@ -10,7 +10,7 @@ Engines and financial models, the shared simulation hooks, Sobol bodies, jumps, 
 | `models/models.jl` | the aggregator: the order of the files below |
 | `models/base_models.jl` | the hierarchy: `BaseProcess`, `AbstractMonteCarloEngine`, `AbstractMonteCarloProcess`, `ItoProcess`, `LevyProcess`, `FiniteActivityProcess`, `InfiniteActivityProcess`, `ScalarMonteCarloProcess`, `VectorialMonteCarloProcess`, `NDimensionalMonteCarloProcess`, `simulate` |
 | `models/utils.jl` | `gausscopulagen` |
-| `models/paths.jl` | the hooks (`step_drifts`, `path_sides`, `draw_buffer`, `draw_normals!`, `draw_subordinator!`, scalar draws), the kernels `bm_step!`, `exp_paths!`, `affine_carry!`, `add_carry!`, `carry_factors` |
+| `models/paths.jl` | the hooks (`step_drifts`, `path_sides`, `draw_buffer`, `draw_normals!`, `draw_subordinator!`, scalar draws), the kernels `bm_step!`, `exp_paths!`, `affine_carry!`, `add_carry!`, `carry_factors`; the Sobol path loop (`sobol_skip!`, `sobol_paths!`) and its inverse normal `normal_quantiles!` (AS241, D-017) |
 | `models/brownian_motion.jl`, `models/brownian_motion_aug.jl`, `models/brownian_motion_sobol.jl` | `BrownianMotion` (plain, vector/curve drift, Sobol) |
 | `models/geometric_brownian_motion.jl`, `models/geometric_brownian_motion_aug.jl` | `GeometricBrownianMotion`, `GeometricBrownianMotionVec` |
 | `models/black_scholes.jl`, `models/bachelier.jl` | Black–Scholes; Bachelier (Brownian motion times the carry factors) |
@@ -30,7 +30,7 @@ Engines and financial models, the shared simulation hooks, Sobol bodies, jumps, 
 ## Process
 
 - One `simulate!` body per model (antithetic, curves, CPU, GPU) on the hooks; Sobol the only separate body, through the
-  `on_sobol_paths` function barrier; never `Sobol.skip`.
+  `on_sobol_paths` function barrier; never `Sobol.skip`; Sobol normals through `normal_quantiles!`, not `norminvcdf`.
 - A new model: kernel, adjoint in `models/adjoints.jl`, `rrule!!`/`frule!!` (Mooncake) and
   `augmented_primal`/`reverse` (EnzymeCore), AD tests against ForwardDiff to 1e-10, a bestiary card, `get_parameters`
   consistency.
