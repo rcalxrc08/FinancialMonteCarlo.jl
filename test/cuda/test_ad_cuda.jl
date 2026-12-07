@@ -3,15 +3,18 @@
 # Enzyme:
 #     julia --project=<env with CUDA, Enzyme, Mooncake, ForwardDiff, Test and this package> test/cuda/test_ad_cuda.jl
 # The reference is a central finite difference on the same paths (the seed is reset at every call). The rules of the
-# kernels (src/02_models/models/adjoints.jl) are for arrays on the host: on the GPU every backend differentiates the generic code,
-# and the combinations that do not work yet are marked broken (with the error they throw printed) or skipped.
+# kernels (src/02_models/models/adjoints.jl) are for arrays on the host: on the GPU every backend differentiates the
+# generic code, except the draws, which have Mooncake rules (ext/FinancialMonteCarloCUDAMooncakeExt.jl). The
+# combinations that do not work yet are marked broken (with the error they throw printed) or skipped. Normal inverse
+# Gaussian has σ and κ in x[2]; variance gamma only σ, since ForwardDiff in κ fails on any array (#99); Mooncake in κ
+# on the GPU matches finite differences to 2e-11 (checked by hand, 2026-12-07).
 using Test, FinancialMonteCarlo, CUDA, ForwardDiff, Mooncake, Enzyme
 const FMC = FinancialMonteCarlo
 
 const T, K = 1.0, 100.0
 const mc = MonteCarloConfiguration(2_000, 10; mode = FMC.CudaMode(), seed = 1)
 const x0 = [100.0, 0.2, 0.02, 0.01] # S0, σ, r, d
-const models = (BlackScholes = x -> BlackScholesProcess(x[2]), Bachelier = x -> BachelierProcess(100 * x[2]), Heston = x -> HestonProcess(0.5, x[2], 0.0, 2.0, -0.7, 0.04), Kou = x -> KouProcess(x[2], 3.0, 0.3, 30.0, 20.0), LogNormalMixture = x -> LogNormalMixture((x[2], 0.3), (0.5,)))
+const models = (BlackScholes = x -> BlackScholesProcess(x[2]), Bachelier = x -> BachelierProcess(100 * x[2]), Heston = x -> HestonProcess(0.5, x[2], 0.0, 2.0, -0.7, 0.04), Kou = x -> KouProcess(x[2], 3.0, 0.3, 30.0, 20.0), LogNormalMixture = x -> LogNormalMixture((x[2], 0.3), (0.5,)), NormalInverseGaussian = x -> NormalInverseGaussianProcess(x[2], -0.1, x[2]), VarianceGamma = x -> VarianceGammaProcess(x[2], -0.1, 0.2))
 
 # Central differences on the same paths: the payoff is smooth in the parameters along the paths (European call)
 function finite_differences(f, x; h = 1e-5)
@@ -34,10 +37,14 @@ end)
 # - EnzymeReverse: no method matching `MixedDuplicated(::Broadcasted{CuArrayStyle...})`: any Float64 scalar in a
 #   broadcast over a `Duplicated` CuArray (`y .= s .* x`), EnzymeAD/Enzyme.jl#3451 (fix in progress, #3704), with or
 #   without runtime activity.
-# - MooncakeReverse: a typeassert on the `IdDict` of a CUDA call (`CoDual{IdDict, NoFData}` instead of `IdDict` fdata).
+# - MooncakeReverse (CUDA 6.6.0, Mooncake 0.5.74, 2026-12-07): works with the rules of the draws (CURAND normals,
+#   device gamma and inverse Gaussian) and the European payoffs broadcast over scalars, not a closure; still broken for
+#   Kou (the jump kernel: a launch bitcasts its device pointers) and the lognormal mixture (a broadcast over a tuple of
+#   tuples, which Mooncake does not thread on the device).
 # - MooncakeForward: building the forward rule crashes the process (illegal instruction in `get_task_tls`), so it is
 #   skipped, not run.
-const BROKEN = (:EnzymeForward, :EnzymeReverse, :MooncakeReverse)
+const BROKEN = (:EnzymeForward, :EnzymeReverse)
+const BROKEN_MODELS = (MooncakeReverse = (:Kou, :LogNormalMixture),)
 const SKIPPED = (:MooncakeForward,)
 
 @testset "AD in CudaMode" begin
@@ -57,7 +64,7 @@ const SKIPPED = (:MooncakeForward,)
                 nothing
             end
             works = g !== nothing && isapprox(g, g_ref; rtol = 1e-4)
-            if backend in BROKEN
+            if backend in BROKEN || model in get(BROKEN_MODELS, backend, ())
                 @test_broken works
             else
                 @test works

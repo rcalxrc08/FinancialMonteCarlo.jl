@@ -1,12 +1,14 @@
 # Extensions
 
-One extension per weak dependency; the package loads and works without any of them.
+One extension per weak dependency, plus one for the pair CUDA and Mooncake; the package loads and works without any of
+them.
 
 ## Inputs
 
 | Load | Why |
 |:--|:--|
-| `FinancialMonteCarloCUDAExt/FinancialMonteCarloCUDAExt.jl` | `array_type`, `mode_adaptor`, `seed_device!` for `CudaMode`; `draw_normals!`, `device_draw` (Gamma, InverseGaussian), the jump kernel, Asian `Union` |
+| `FinancialMonteCarloCUDAExt/FinancialMonteCarloCUDAExt.jl` | `array_type`, `mode_adaptor`, `seed_device!` for `CudaMode`; `draw_normals!`, `device_draw` and `device_draws_and_partials!` (Gamma, InverseGaussian), the jump kernel, European payoffs over scalars (D-018), Asian `Union` |
+| `FinancialMonteCarloCUDAMooncakeExt.jl` | Mooncake rules of the device draws (#68): normals with no derivative, gamma and inverse Gaussian increments with their pathwise partials |
 | `FinancialMonteCarloReactantExt.jl` | the validations skip traced conditions, `parameter_at` reads a traced vector (D-015, #91); tests in `test/reactant/` |
 | `FinancialMonteCarloMooncakeExt.jl` | zero-derivative `set_seed!`; `rrule!!`/`frule!!` of the kernels |
 | `FinancialMonteCarloEnzymeCoreExt.jl` | inactive `set_seed!` and scalar draws; `augmented_primal`/`reverse` of the kernels |
@@ -25,6 +27,8 @@ One extension per weak dependency; the package loads and works without any of th
 - CUDA changes behaviour only through the mode and the array type, never the configuration type; run `test/cuda/`
   locally (CI has no GPU).
 - A new kernel's rules are added to both the Mooncake and the EnzymeCore extensions.
+- On the device, a broadcast that Mooncake differentiates takes arrays and scalars only, not a closure capturing a struct
+  (D-018); a new device draw gets its rule in `FinancialMonteCarloCUDAMooncakeExt.jl`.
 
 ## Outputs
 

@@ -68,6 +68,9 @@ draw_normal(mcBaseData::AbstractMonteCarloConfiguration) = randn(host_rng(mcBase
 # The subordinator increments of one step, from the laws of Distributions on the host. The CUDA extension draws the
 # gamma and inverse Gaussian laws on the device, and any other law on the host and copies it.
 draw_subordinator!(dt_s, subordinator_, mcBaseData::MonteCarloConfiguration) = rand!(host_rng(mcBaseData), subordinator_, dt_s)
+# The same device draws with their partial derivatives in the two parameters of the law (CUDA extension), for the
+# Mooncake rules of the GPU draws (#68).
+function device_draws_and_partials! end
 
 # The type of a Sobol sequence holds its dimension, known only at run time, so the paths are drawn behind a
 # function barrier: path!(i, normals) fills the path i from the normals of its point of the sequence. Only the first

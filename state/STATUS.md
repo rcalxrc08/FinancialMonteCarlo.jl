@@ -1,13 +1,18 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-12-06
+the index an agent reads first._ Updated: 2026-12-07
 
 ## Current focus
 
-#96 (2026-12-06, released in 0.10.3): the Sobol normals from AS241 in two passes (`normal_quantiles!`, D-017), Sobol path-steps
-1.4-1.5x faster (Black-Scholes 42-47 → 31 ns, Heston 79-82 → 55-60). Left on #96: blocks of points, the path layout.
-VibratoMonteCarlo's two `norminvcdf` sites (`inner_samples!`, `simulate_with_vol`) can switch after a release.
+#68 (2026-12-07, unreleased): Mooncake reverse in `CudaMode` for Black-Scholes, Bachelier, Heston, normal inverse
+Gaussian and variance gamma (D-018): Mooncake rules for the device draws (`FinancialMonteCarloCUDAMooncakeExt`, the
+gamma and inverse Gaussian partials from `device_draws_and_partials!`) and the device European payoffs over scalars.
+Left: Kou (jump kernel), the lognormal mixture (tuple broadcast), Enzyme. Found #99 (ForwardDiff in κ of variance gamma).
+
+#96 (closed, released in 0.10.3): the Sobol normals from AS241 in two passes (`normal_quantiles!`, D-017), Sobol path-steps
+1.4-1.5x faster (Black-Scholes 42-47 → 31 ns, Heston 79-82 → 55-60); blocks of points and the path layout measured, no
+gain. VibratoMonteCarlo 0.7.4 uses `normal_quantiles!` and `sobol_skip!`.
 FinancialMonteCarlo#97: Mooncake fails with SobolMC (bitcast in `Sobol.next!`), open. #98 (2026-12-07, 0.10.3): the StochasticDiffEq
 extension seeds the ensemble from the configuration (CI failed on the unseeded Kou forward).
 
@@ -32,7 +37,8 @@ StochasticDiffEq), #85 (`@non_differentiable` validations, D-013), `parameter_co
 
 | Issue | Symptom | Workaround |
 |:--|:--|:--|
-| #68 | AD in `CudaMode`: only ForwardDiff works | `@test_broken` in `test/cuda/test_ad_cuda.jl` |
+| #68 | AD in `CudaMode`: ForwardDiff for every model; Mooncake reverse for all but Kou and the lognormal mixture (2026-12-07); Enzyme broken | `@test_broken` in `test/cuda/test_ad_cuda.jl` |
+| #99 | ForwardDiff in κ of `VarianceGammaProcess` fails (`quantile` of the gamma law for the increment type) | differentiate σ, θ only; Mooncake on the GPU works |
 | #82 | arrays of payoffs/positions price an off-grid maturity at the nearest node (5-7%) | `Nstep` with the maturity on the grid |
 | #74 | pathwise Greeks of barrier options biased | `@test_broken` |
 | #55 | Heston biased ~10% when Feller is badly violated | — |

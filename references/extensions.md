@@ -2,7 +2,8 @@
 
 _What each weak dependency adds and the rules for extensions._ (Layer 3 reference.)
 
-- One extension per weak dependency: CUDA (GPU models, `ext/FinancialMonteCarloCUDAExt/`), StochasticDiffEq (price
+- One extension per weak dependency, plus `FinancialMonteCarloCUDAMooncakeExt` for the pair CUDA and Mooncake (the
+  rules of the device draws, #68): CUDA (GPU models, `ext/FinancialMonteCarloCUDAExt/`), StochasticDiffEq (price
   directly from an SDE), DualNumbers, EnzymeCore, Mooncake, VectorizedRNG, Distributed. TaylorSeries needs no extension.
 - Code there only exists when the user has loaded the corresponding package. An extension can only add methods, so
   types and functions it needs must be defined in `src/` (`CudaMode`, `MultiProcess`, `MonteCarloDiffEqModel`,
@@ -10,7 +11,8 @@ _What each weak dependency adds and the rules for extensions._ (Layer 3 referenc
   unexported names of the package explicitly.
 - The CUDA extension changes behaviour only through the mode (`array_type`, `mode_adaptor`, `seed_device!`) and the array
   type (`CuArray`/`CuMatrix` methods), never through the configuration type. It holds `device_draw` (Gamma,
-  InverseGaussian), the jump kernel, `draw_normals!`, the `Union` of Asian payoffs. CUDA is not a test dependency, so
+  InverseGaussian) and `device_draws_and_partials!` (the same draws with their partials in the parameters of the law),
+  the jump kernel, `draw_normals!`, the European and binary payoffs over scalars (D-018), the `Union` of Asian payoffs. CUDA is not a test dependency, so
   nothing runs that extension on CI (`test/cuda/`, locally).
 - Mooncake: `set_seed!` zero-derivative primitive; `rrule!!`/`frule!!` of the kernels. EnzymeCore: inactive `set_seed!`
   and scalar draws; `augmented_primal`/`reverse` of the kernels (`autodiff.md`).

@@ -164,6 +164,21 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   level. Upstream (StatsFuns/SpecialFunctions) could adopt it; then this method goes.
 - **Status:** active
 
+## D-018 (2026-12-07, #68) Device broadcasts over arrays and scalars; Mooncake rules for the device draws
+
+- **Decision:** on the device, a payoff broadcast passes the fields it needs as scalar arguments (the European and binary
+  payoffs: `payout_strike.(ST, K, isCall, P)`), not a closure over the payoff. The draws on the device (CURAND normals,
+  the gamma and inverse Gaussian kernels) have Mooncake rules in `FinancialMonteCarloCUDAMooncakeExt`: the normals carry
+  no derivative, the subordinator increments their pathwise partials in the two parameters of the law, from
+  `device_draws_and_partials!` (same seed and variates as the primal draw).
+- **Why:** Mooncake on CUDA threads partials only through GPU arrays and real scalars of a broadcast, and cannot
+  differentiate CURAND (ScopedValue) or a kernel launch (pointer bitcast). With both, Mooncake reverse in `CudaMode`
+  works for five of the seven models of `test/cuda/test_ad_cuda.jl`, equal to ForwardDiff to 1e-13.
+- **Consequences:** a new device payoff or draw follows the same pattern; the host engines keep their closures. The pair
+  extension is an exception to one extension per weak dependency. Kou (jump kernel) and the lognormal mixture (tuple
+  broadcast) remain on #68.
+- **Status:** active
+
 ## Search visibility (2026-12-02)
 
 The docs set `canonical` to https://rcalxrc08.github.io/FinancialMonteCarlo.jl/stable/, so the versioned and unversioned copies of a page count as one for search
