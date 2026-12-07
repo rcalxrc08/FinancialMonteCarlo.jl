@@ -5,7 +5,7 @@ the index an agent reads first._ Updated: 2026-12-07
 
 ## Current focus
 
-#68 (2026-12-07, unreleased): Mooncake reverse in `CudaMode` for Black-Scholes, Bachelier, Heston, normal inverse
+#68 (2026-12-07, released in 0.10.4): Mooncake reverse in `CudaMode` for Black-Scholes, Bachelier, Heston, normal inverse
 Gaussian and variance gamma (D-018): Mooncake rules for the device draws (`FinancialMonteCarloCUDAMooncakeExt`, the
 gamma and inverse Gaussian partials from `device_draws_and_partials!`) and the device European payoffs over scalars.
 Left: Kou (jump kernel), the lognormal mixture (tuple broadcast), Enzyme. Found #99 (ForwardDiff in κ of variance gamma).
