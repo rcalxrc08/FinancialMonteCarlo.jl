@@ -5,8 +5,8 @@ using ChainRulesCore
 using Random
 using Adapt
 using Distributions: Gamma, InverseGaussian
-using FinancialMonteCarlo: @muladd, AbstractCudaMode, BinaryEuropeanOption, EuropeanOption, integral, payout_strike, values_at_maturity, AbstractMonteCarloConfiguration, AbstractSmile, AbstractZeroRateCurve, AmericanPayoff, AsianPayoff, BarrierPayoff, BermudanPayoff, CudaMode, FiniteActivityProcess, HostAdaptor, JumpList, MonteCarloConfiguration, PathDependentPayoff, add_jumps!, get_rng_type, host_rng, jumps_by_path, maturity, payoff_by_rows, smile_payoffs, to_mode
-import FinancialMonteCarlo: add_jump_matrix!, array_type, device_draws_and_partials!, draw_normals!, draw_subordinator!, mode_adaptor, payoff, seed_device!
+using FinancialMonteCarlo: @muladd, AbstractCudaMode, BinaryEuropeanOption, EuropeanOption, integral, payout_strike, values_at_maturity, AbstractMonteCarloConfiguration, AbstractSmile, AbstractZeroRateCurve, AmericanPayoff, AsianPayoff, BarrierPayoff, BermudanPayoff, CudaMode, FiniteActivityProcess, HostAdaptor, MonteCarloConfiguration, PathDependentPayoff, get_rng_type, host_rng, lnm_euler, path_order, maturity, payoff_by_rows, smile_payoffs, to_mode
+import FinancialMonteCarlo: add_jump_sizes!, lnm_step!, array_type, device_draws_and_partials!, draw_normals!, draw_subordinator!, mode_adaptor, payoff, seed_device!
 
 # Everything the GPU changes, by the mode: where the arrays live and the generator to seed.
 array_type(::AbstractCudaMode) = CuArray
@@ -143,16 +143,26 @@ function jumps_kernel!(X, offsets, steps, sizes)
     end
     return
 end
-function add_jump_matrix!(X::CuMatrix, mcProcess::FiniteActivityProcess, mcConfig::AbstractMonteCarloConfiguration, T::Number)
-    # room for the expected number of jumps and 4 standard deviations
-    expected = mcConfig.Nsim * mcProcess.λ * T
-    jumps = JumpList{eltype(X)}(ceil(Int, expected + 4 * sqrt(expected)))
-    add_jumps!(jumps, mcProcess, mcConfig, T)
-    isempty(jumps.path) && return
-    offsets, steps, sizes = jumps_by_path(jumps, mcConfig.Nsim)
+# The device paths take the jumps as the host ones (add_jump_matrix!, fa_levy.jl): their grid points and uniforms drawn on
+# the host (record_jumps), their sizes computed there from the parameters (jump_sizes), then added here, sorted by path
+# and uploaded, by the kernel above. The addition is linear in X and in the sizes, which the Mooncake rule of the pair
+# extension uses (#100): no kernel launch is differentiated.
+function add_jump_sizes!(X::CuMatrix, path::AbstractVector{<:Integer}, step::AbstractVector{<:Integer}, sizes::AbstractVector)
+    isempty(path) && return
+    offsets, order = path_order(path, size(X, 1))
     threads = 256
-    @cuda threads = threads blocks = cld(length(X), threads) jumps_kernel!(X, CuArray(offsets), CuArray(steps), CuArray(sizes))
+    @cuda threads = threads blocks = cld(length(X), threads) jumps_kernel!(X, CuArray(offsets), CuArray(step[order]), CuArray(sizes[order]))
     return
+end
+
+# The Euler step of the lognormal mixture on the device: the volatilities and the log weights go to the broadcast as
+# scalars, not as tuples, since Mooncake threads the derivatives of a device broadcast only through arrays and real
+# scalars (#100); a field-less callable rebuilds the tuples in the thread. The same lnm_euler as the host step.
+struct LNMEuler{N} end
+@inline (::LNMEuler{N})(x, t, h, drift, sign, z, carry, σ2_0, ηl::Vararg{Any, M}) where {N, M} = lnm_euler(x, t, h, drift, sign * z, carry, σ2_0, ntuple(i -> ηl[i], Val(N)), ntuple(i -> ηl[N+i], Val(N)))
+function lnm_step!(dest::AnyCuArray, src, Z, sign, t, h, drift, carry, σ2_0, η::NTuple{N}, logw::NTuple{N}) where {N}
+    dest .= LNMEuler{N}().(src, t, h, drift, sign, Z, carry, σ2_0, η..., logw...)
+    return nothing
 end
 
 # European and binary payoffs: the broadcast takes the strike and the flag as arguments, not a closure over the option,

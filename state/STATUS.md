@@ -5,6 +5,11 @@ the index an agent reads first._ Updated: 2026-12-08
 
 ## Current focus
 
+#100 (2026-12-09, D-020, master, unreleased): Mooncake reverse in `CudaMode` for Kou, Merton and the lognormal mixture
+(the device jumps through `add_jump_sizes!` with a rule, the device mixture step with a rule from the host partials):
+equal to ForwardDiff to 1e-10 on the GPU, prices bit-identical. Every model of `test/cuda/test_ad_cuda.jl` now works
+with Mooncake reverse on the device; Enzyme stays blocked upstream (#101).
+
 0.11.0 (2026-12-08, LocalRegistry only for now; General later): #67 (jump sizes by inversion with every sampling, D-019:
 seeded `StandardMC` prices of Kou and Merton move within the Monte Carlo error, hence the minor bump) and
 `subordinator_type(law)`, the number type of subordinator draws, for VibratoMonteCarlo#89 (Float32 VG/NIG).

@@ -77,20 +77,24 @@ function add_jump!(J::JumpList, i::Integer, jump_idx::Integer, jump_size)
     push!(J.size, jump_size)
     return
 end
-# The jumps sorted by path (stably, by counting): those of the path i are offsets[i]:(offsets[i + 1] - 1).
-function jumps_by_path(J::JumpList, Nsim::Integer)
+# The jumps sorted by path (stably, by counting): those of the path i are order[offsets[i]:(offsets[i + 1] - 1)].
+function path_order(path::AbstractVector{<:Integer}, Nsim::Integer)
     offsets = zeros(Int32, Nsim + 1)
     offsets[1] = 1
-    for i in J.path
+    for i in path
         offsets[i+1] += 1
     end
     cumsum!(offsets, offsets)
     next = offsets[1:Nsim]
-    order = similar(J.path)
-    for (k, i) in enumerate(J.path)
+    order = similar(path, Int)
+    for (k, i) in enumerate(path)
         order[next[i]] = k
         next[i] += 1
     end
+    return offsets, order
+end
+function jumps_by_path(J::JumpList, Nsim::Integer)
+    offsets, order = path_order(J.path, Nsim)
     return offsets, J.step[order], J.size[order]
 end
 function add_jumps!(X::AbstractMatrix, J::JumpList)

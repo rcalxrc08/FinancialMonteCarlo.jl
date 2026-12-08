@@ -38,13 +38,12 @@ end)
 #   broadcast over a `Duplicated` CuArray (`y .= s .* x`), EnzymeAD/Enzyme.jl#3451 (fix in progress, #3704), with or
 #   without runtime activity.
 # - MooncakeReverse (CUDA 6.6.0, Mooncake 0.5.74, 2026-12-07): works with the rules of the draws (CURAND normals,
-#   device gamma and inverse Gaussian) and the European payoffs broadcast over scalars, not a closure; still broken for
-#   Kou (the jump kernel: a launch bitcasts its device pointers) and the lognormal mixture (a broadcast over a tuple of
-#   tuples, which Mooncake does not thread on the device).
+#   device gamma and inverse Gaussian) and the European payoffs broadcast over scalars, not a closure; Kou and the
+#   lognormal mixture since #100 (rules for the device jump addition and the device mixture step, D-020).
 # - MooncakeForward: building the forward rule crashes the process (illegal instruction in `get_task_tls`), so it is
 #   skipped, not run.
 const BROKEN = (:EnzymeForward, :EnzymeReverse)
-const BROKEN_MODELS = (MooncakeReverse = (:Kou, :LogNormalMixture),)
+const BROKEN_MODELS = (MooncakeReverse = (),)
 const SKIPPED = (:MooncakeForward,)
 
 @testset "AD in CudaMode" begin

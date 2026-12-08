@@ -195,6 +195,20 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   Sobol did. A new finite activity model needs only `jump_quantile` and `compute_drift`.
 - **Status:** active
 
+## D-020 (2026-12-09, #100) Mooncake on the device for the jumps and the lognormal mixture
+
+- **Decision:** the device paths of Kou and Merton take their jumps as the host ones: `record_jumps` and `jump_sizes` on
+  the host, then a device method of `add_jump_sizes!` (sorted by path with `path_order`, uploaded, the jump kernel), with a
+  Mooncake rule: linear in X and in the sizes, the adjoint of a size the reverse cumulative sum of its row of the
+  cotangent at its grid point. The device step of the lognormal mixture (`lnm_step!` on a CuArray) broadcasts the
+  volatilities and log weights as scalars (`LNMEuler{N}`), with a Mooncake rule from the closed-form partials of the
+  host rule (`lnm_variance_and_partials`).
+- **Why:** Mooncake cannot differentiate a kernel launch (a pointer bitcast), nor thread a broadcast over a tuple of
+  tuples; with the tuples as scalars it ran but gave NaN, so the step has its own rule as on the host.
+- **Consequences:** Mooncake reverse in `CudaMode` works for every model of `test/cuda/test_ad_cuda.jl`, equal to
+  ForwardDiff to 1e-10 (2026-12-09, MX150). Prices are bit-identical to before (same draws, same order).
+- **Status:** active
+
 ## Search visibility (2026-12-02)
 
 The docs set `canonical` to https://rcalxrc08.github.io/FinancialMonteCarlo.jl/stable/, so the versioned and unversioned copies of a page count as one for search

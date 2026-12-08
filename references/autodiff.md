@@ -92,15 +92,17 @@ Needs no extension: its `isless` makes the `max`/`min` of Base work, and payoffs
 
 ## GPU
 
-In `CudaMode` (#68; open: #100 Mooncake, #101 Enzyme) ForwardDiff works for every model, and Mooncake reverse (2026-12-07, CUDA 6.6.0, Mooncake 0.5.74)
-for Black-Scholes, Bachelier, Heston, normal inverse Gaussian and variance gamma, equal to ForwardDiff to 1e-13. It needs
+In `CudaMode` (#68, #100; open: #101 Enzyme) ForwardDiff works for every model, and Mooncake reverse (CUDA 6.6.0, Mooncake 0.5.74)
+for every model of `test/cuda/test_ad_cuda.jl`: Black-Scholes, Bachelier, Heston, normal inverse Gaussian and variance
+gamma (2026-12-07, equal to ForwardDiff to 1e-13), Kou, Merton and the lognormal mixture (2026-12-09, #100, D-020). It needs
 two things on the device. First, rules for the draws (`ext/FinancialMonteCarloCUDAMooncakeExt.jl`), because Mooncake
 cannot differentiate CURAND (a ScopedValue) or a kernel launch (a pointer bitcast). The normals carry no derivative. The
 gamma and inverse Gaussian increments carry the pathwise derivative in the two parameters of the law, computed in
 closed form by `device_draws_and_partials!` from the same variates. Second, broadcasts over arrays and scalars only:
 Mooncake does not thread a closure that captures a struct, so the device European payoffs pass the strike and the flag
-as arguments (D-018). Still broken with Mooncake: Kou (the jump kernel) and the lognormal mixture (a broadcast over a
-tuple of tuples). Enzyme forward/reverse are `@test_broken` in `test/cuda/test_ad_cuda.jl`, Mooncake forward crashes and
+as arguments (D-018). Kou and Merton take their jumps as on the host (record_jumps, jump_sizes on the host, then the device
+`add_jump_sizes!` with a rule, linear in X and in the sizes), and the device step of the lognormal mixture broadcasts its
+volatilities and log weights as scalars with a rule from the closed-form partials of the host (D-020). Enzyme forward/reverse are `@test_broken` in `test/cuda/test_ad_cuda.jl`, Mooncake forward crashes and
 is skipped. Enzyme forward one direction at a time runs on
 CUDA < 6.5 but returns wrong derivatives and primal (a host-to-device `copyto!` loses its shadow, JuliaGPU/CUDA.jl#3332);
 CUDA ≥ 6.4.2 needed LLVM.jl 10, which Enzyme did not allow (EnzymeAD/Enzyme.jl#3741; lifted in Enzyme 0.13.221, then
