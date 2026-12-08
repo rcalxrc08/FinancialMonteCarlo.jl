@@ -89,4 +89,4 @@ gives up.
 
 A struct subtyping the appropriate abstract type (engine vs process matters), holding its parameters (+ `underlying`
 for processes), and a `simulate!` method (copy the signature from an existing model); its step as a kernel with an
-adjoint and two rules (`autodiff.md`); a card in `docs/src/manual/bestiary.md`; models easy to add are tracked in #62.
+adjoint and two rules (`autodiff.md`); a card in `docs/src/manual/bestiary.md`; models easy to add are tracked in #103 (continues #62).
