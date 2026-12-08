@@ -25,7 +25,9 @@ VectorizedRNG = "33b4df10-0173-11e9-2a0c-851a7edac40e"
 FinancialMonteCarlo = {path = ".."}
 
 [compat]
+Adapt = "4"
 Aqua = "0.8"
+ArraysOfArrays = "1"
 ChainRulesTestUtils = "1"
 Distributed = "1"
 Distributions = "0.25"
