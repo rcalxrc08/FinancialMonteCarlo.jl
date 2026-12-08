@@ -1,9 +1,12 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-12-07
+the index an agent reads first._ Updated: 2026-12-08
 
 ## Current focus
+
+Docs (2026-12-08, branch `docs-symbolics`, for review): the bestiary gains "Martingale drifts", the `ψ(1)` of the
+Lévy models generated with Symbolics from `compute_drift` (`docs/formulas.jl`) and checked against it.
 
 #68 (2026-12-07, released in 0.10.4): Mooncake reverse in `CudaMode` for Black-Scholes, Bachelier, Heston, normal inverse
 Gaussian and variance gamma (D-018): Mooncake rules for the device draws (`FinancialMonteCarloCUDAMooncakeExt`, the
