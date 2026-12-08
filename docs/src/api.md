@@ -108,6 +108,7 @@ FinancialMonteCarlo.jump_quantile
 ```@docs
 FinancialMonteCarlo.get_parameters
 FinancialMonteCarlo.set_parameters!
+FinancialMonteCarlo.parameter_count
 FinancialMonteCarlo.price_type
 ```
 
@@ -140,6 +141,7 @@ FinancialMonteCarlo.BinaryEuropeanOptionSurface
 
 ```@docs
 MarketDataSet
+FinancialMonteCarlo.underlying
 FinancialMonteCarlo.Position
 FinancialMonteCarlo.Portfolio
 →

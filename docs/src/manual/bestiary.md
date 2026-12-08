@@ -62,6 +62,11 @@ with the three samplings (standard, antithetic, Sobol), with rate and dividend c
   [FinancialFFT.jl](https://github.com/rcalxrc08/FinancialFFT.jl) (from the characteristic function),
   [FinancialCalibrator.jl](https://github.com/rcalxrc08/FinancialCalibrator.jl) (`AnalyticMethod`), or the formula
   given in the card.
+- **Martingale drift**: the drift of each Lévy card (Black-Scholes, Merton, Kou, Variance Gamma, Normal Inverse
+  Gaussian) is ``-ψ(1)``, the characteristic exponent at ``u = 1``. The documentation of FinancialFFT.jl derives
+  ``ψ(1)`` with Symbolics and checks at build time that it equals the drift these simulations use
+  ([Martingale correction](https://rcalxrc08.github.io/FinancialFFT.jl/models/#Martingale-correction)), so the
+  Monte Carlo and the Fourier prices of a model are prices of the same model.
 
 ## Black-Scholes
 

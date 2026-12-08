@@ -1,9 +1,12 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-12-07
+the index an agent reads first._ Updated: 2026-12-08
 
 ## Current focus
+
+Docs (2026-12-08, branch `docs-symbolics`, for review): `api.md` lists `parameter_count` and `underlying`; the
+bestiary points to FinancialFFT's docs, which derive `ψ(1)` with Symbolics and check it against `compute_drift`.
 
 #68 (2026-12-07, released in 0.10.4): Mooncake reverse in `CudaMode` for Black-Scholes, Bachelier, Heston, normal inverse
 Gaussian and variance gamma (D-018): Mooncake rules for the device draws (`FinancialMonteCarloCUDAMooncakeExt`, the
