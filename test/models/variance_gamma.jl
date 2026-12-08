@@ -37,6 +37,9 @@ const VG_REF = (fwd = 99.09861035102614, eu = 8.368903690692187, barrier = 7.469
         @test FinancialMonteCarlo.compute_subordinator_law(model, dt) == FinancialMonteCarlo.compute_subordinator_law(model, k1, dt)
         @test FinancialMonteCarlo.compute_drift(model, Float32(sigma), Float32(theta1), Float32(k1)) isa Float32
         @test FinancialMonteCarlo.compute_subordinator_law(model, Float32(k1), Float32(dt)) isa FinancialMonteCarlo.Gamma{Float32}
+        # the draws of a Float32 law are Float32 (the buffers of draw_subordinator!, used by VibratoMonteCarlo too)
+        @test FinancialMonteCarlo.subordinator_type(FinancialMonteCarlo.compute_subordinator_law(model, Float32(k1), Float32(dt))) === Float32
+        @test FinancialMonteCarlo.subordinator_type(FinancialMonteCarlo.compute_subordinator_law(model, k1, dt)) === Float64
         model_dual = VarianceGammaProcess(sigma, theta1, ForwardDiff.Dual(k1, 1.0))
         @test FinancialMonteCarlo.compute_subordinator_law(model_dual, dt) isa FinancialMonteCarlo.Gamma{<:ForwardDiff.Dual}
         @test FinancialMonteCarlo.compute_subordinator_law(model_dual, ForwardDiff.value(model_dual.κ), dt) isa FinancialMonteCarlo.Gamma{Float64}

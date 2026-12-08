@@ -110,6 +110,7 @@ FinancialMonteCarlo.get_parameters
 FinancialMonteCarlo.set_parameters!
 FinancialMonteCarlo.parameter_count
 FinancialMonteCarlo.price_type
+FinancialMonteCarlo.subordinator_type
 ```
 
 ## [Payoffs](@id api-payoffs)

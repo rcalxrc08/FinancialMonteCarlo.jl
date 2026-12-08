@@ -5,6 +5,10 @@ the index an agent reads first._ Updated: 2026-12-08
 
 ## Current focus
 
+0.11.0 (2026-12-08, LocalRegistry only for now; General later): #67 (jump sizes by inversion with every sampling, D-019:
+seeded `StandardMC` prices of Kou and Merton move within the Monte Carlo error, hence the minor bump) and
+`subordinator_type(law)`, the number type of subordinator draws, for VibratoMonteCarlo#89 (Float32 VG/NIG).
+
 #67 (2026-12-08, D-019): every sampling draws a jump size as one uniform sized by `jump_quantile`, so the derivative of
 a Kou price with respect to `p` is complete with `StandardMC` too; `jump_raw`, `jump_size`, `compute_jump_size`,
 `RawJump`, `QuantileJump` removed, `JumpRecord` is one list. Seeded `StandardMC` Kou and Merton prices move within the

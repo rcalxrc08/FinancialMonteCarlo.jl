@@ -27,11 +27,24 @@ end
 
 const AnySubordinatedBrownianMotion = Union{SubordinatedBrownianMotion, SubordinatedBrownianMotionVec}
 
+"""
+    subordinator_type(law)
+
+The number type of the draws of the subordinator `law` (a univariate continuous `Distribution`, the Gamma of Variance
+Gamma or the inverse Gaussian of NIG): the type of its median. A law with `Float32` parameters draws `Float32`
+increments, on the host (`rand`) and on the GPU (the sampler kernels draw in the element type of their buffer), so a
+`Float32` model is simulated in `Float32`. Used to size the buffers of `draw_subordinator!`.
+
+# Arguments
+- `law`: the distribution of the subordinator increment.
+"""
+subordinator_type(law::Distribution{Univariate, Continuous}) = typeof(quantile(law, 1 // 2))
+
 # The drifts, the type of the subordinator increments and the zero carrying the derivatives of the inputs
 function subordinated_setup(mcProcess::AnySubordinatedBrownianMotion, mcBaseData::MonteCarloConfiguration, T::Number)
     check_maturity(T)
     drifts = step_drifts(mcProcess.drift, T / mcBaseData.Nstep, mcBaseData.Nstep)
-    type_sub = typeof(quantile(mcProcess.subordinator_, 1 // 2))
+    type_sub = subordinator_type(mcProcess.subordinator_)
     return drifts, type_sub, mcProcess.sigma * zero(type_sub) * 0 * drift_of_step(drifts, 1)
 end
 

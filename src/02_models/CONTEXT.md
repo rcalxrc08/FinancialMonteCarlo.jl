@@ -17,7 +17,7 @@ Engines and financial models, the shared simulation hooks, Sobol bodies, jumps, 
 | `models/heston.jl`, `models/heston_sobol.jl` | Heston: `heston_step!`, `heston_log_step`, `heston_variance_step`, `variance_floor`; its Sobol body |
 | `models/log_normal_mixture.jl` | `LogNormalMixture` (tuples `η`, `λ`), `lnm_local_variance`, `lnm_step!` |
 | `models/fa_levy.jl`, `models/kou.jl`, `models/merton.jl` | finite-activity Lévy: one `simulate!`, `JumpList`, `JumpUniforms`, `record_jumps`, `add_jump_sizes!`; Kou and Merton supply `jump_quantile` (the size at a uniform, every sampling) and `compute_drift` |
-| `models/subordinated_brownian_motion.jl`, `models/subordinated_brownian_motion_aug.jl`, `models/subordinated_brownian_motion_sobol.jl` | `SubordinatedBrownianMotion` (plain, curve, Sobol) |
+| `models/subordinated_brownian_motion.jl`, `models/subordinated_brownian_motion_aug.jl`, `models/subordinated_brownian_motion_sobol.jl` | `SubordinatedBrownianMotion` (plain, curve, Sobol); `subordinator_type(law)`, the number type of the draws (also VibratoMonteCarlo's) |
 | `models/ia_levy.jl`, `models/variance_gamma.jl`, `models/normal_inverse_gaussian.jl` | infinite-activity Lévy: one `simulate!`; VG and NIG supply `compute_drift`, `compute_subordinator_law` in two forms |
 | `models/diff_eq_monte_carlo.jl` | `MonteCarloDiffEqModel` (the StochasticDiffEq extension simulates it) |
 | `models/shifted_process.jl` | `ShiftedProcess(model, α)`, `add_shift!` |
