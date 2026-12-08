@@ -28,9 +28,9 @@ AD (ForwardDiff, ReverseDiff, Mooncake, Enzyme, DualNumbers, TaylorSeries, Hyper
   for arrays of `Float16/32/64` only; dual numbers and the GPU go through the generic broadcasts. Without them Mooncake
   records every element of every broadcast and Enzyme caches every overwritten value: Mooncake reverse on Heston and the
   lognormal mixture was 3-7 times the price.
-- The jumps of Kou and Merton are drawn first as random numbers (`record_jumps`, a `JumpRecord` of grid points and
-  `RawJump`/`QuantileJump` draws, inactive / zero derivative), their sizes computed after (`jump_size(model, raw)`,
-  `jump_quantile`), and added by `add_jump_sizes!`: no loop of random length per path under AD.
+- The jumps of Kou and Merton are drawn first as uniforms (`record_jumps`, a `JumpRecord` of grid points and uniforms,
+  inactive / zero derivative), their sizes computed after (`jump_quantile(model, u)`, with every sampling, D-019), and
+  added by `add_jump_sizes!`: no loop of random length per path under AD.
 - A new model gets the same treatment: its step as a kernel, the adjoint in `adjoints.jl`, the two rules, and a case in
   `test/ad/mooncake.jl` and `test/ad/enzyme.jl` (reverse and forward against ForwardDiff to 1e-10).
 - Kernels use `@muladd` (MuladdMacro), and so do the Sobol loops (Heston's calls the scalar

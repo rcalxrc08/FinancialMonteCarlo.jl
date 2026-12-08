@@ -164,9 +164,10 @@ MertonProcess(0.2, 3.0, -0.05, 0.1)
 
 A finite activity Lévy process: a Brownian motion plus a compound Poisson process
 (`FiniteActivityProcess`, [fa_levy.jl](https://github.com/rcalxrc08/FinancialMonteCarlo.jl/blob/master/src/02_models/models/fa_levy.jl)).
-The jumps are simulated exactly, not discretised; with antithetic and Sobol sampling their count,
-times and sizes are drawn from uniforms by inversion, so that the paths of a pair mirror each other
-and the Sobol points cover the jumps too.
+The jumps are simulated exactly, not discretised. Their sizes are drawn from uniforms by inversion
+with every sampling, so they are continuous in the parameters of the jump law; with antithetic and
+Sobol sampling the counts and times are drawn by inversion too, so that the paths of a pair mirror
+each other and the Sobol points cover the jumps.
 
 ## Kou
 

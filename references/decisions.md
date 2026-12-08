@@ -179,6 +179,22 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   broadcast) remain on #68.
 - **Status:** active
 
+## D-019 (2026-12-08, #67) Every sampling draws a jump size by inversion: one uniform, `jump_quantile`
+
+- **Decision:** plain Monte Carlo and the Sobol overflow draw the size of a jump as one uniform, sized by
+  `jump_quantile(model, u)`, as antithetic and Sobol sampling already did. `jump_raw`, `jump_raw_type`, `jump_size`,
+  `compute_jump_size`, `RawJump` and `QuantileJump` are gone; a `JumpRecord` is one list (path, grid point, uniform).
+- **Why:** with `StandardMC` the direction of a Kou jump compared a uniform with `p`, so the size was piecewise constant
+  in `p` and its pathwise derivative missed the effect of `p` on the jumps. The quantile is continuous in every
+  parameter of the jump law. One code path for every sampling, one random number per jump.
+- **Consequences:** the random stream of `StandardMC` changes for Kou and Merton: seeded prices move within the Monte
+  Carlo error. A `log` per Kou jump and a `norminvcdf` per Merton jump replace `randexp`/`randn`, on λT jumps per path:
+  no measurable cost (2026-12-08, one process per variant, two rounds, `StandardMC` 100 000 paths × 50 steps, λ = 5:
+  Kou 132–142 → 126–132 ms, Merton 134–142 → 133–138 ms, ForwardDiff gradient of Kou on 20 000 paths 53–56 ms both).
+  The uniform is clamped by `open_unit`, which truncates the exponential jumps at about `36 / λ±`, as antithetic and
+  Sobol did. A new finite activity model needs only `jump_quantile` and `compute_drift`.
+- **Status:** active
+
 ## Search visibility (2026-12-02)
 
 The docs set `canonical` to https://rcalxrc08.github.io/FinancialMonteCarlo.jl/stable/, so the versioned and unversioned copies of a page count as one for search

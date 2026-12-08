@@ -21,8 +21,8 @@ catalogue is `docs/src/manual/bestiary.md`.)
   same scalar function runs inside one broadcast on CPU and GPU (the tuples passed as `(η,)`) and in the Sobol loop;
   Euler on the log price, the local variance from log-sum-exp weights, its limit at `t = 0`.
 - Models are thin: they compute a risk-neutral drift and delegate to an engine, then exponentiate. `fa_levy.jl`
-  implements `simulate!` for all finite-activity Lévy models (Kou, Merton provide `compute_jump_size` and
-  `compute_drift`); `ia_levy.jl` for infinite-activity ones (VarianceGamma, NIG provide `compute_drift` and
+  implements `simulate!` for all finite-activity Lévy models (Kou, Merton provide `jump_quantile`, the
+  quantile of the jump law used by every sampling, and `compute_drift`); `ia_levy.jl` for infinite-activity ones (VarianceGamma, NIG provide `compute_drift` and
   `compute_subordinator_law`, each in two forms: one reading the model's fields, delegating to one taking the parameters
   explicitly, e.g. `compute_drift(model, σ, θ, κ)`, `compute_subordinator_law(model, κ, dt)`, which can be called with
   other values and numeric types, e.g. to build a subordinator without Duals).

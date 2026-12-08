@@ -5,8 +5,13 @@ the index an agent reads first._ Updated: 2026-12-08
 
 ## Current focus
 
-Docs (2026-12-08, branch `docs-symbolics`, for review): `api.md` lists `parameter_count` and `underlying`; the
-bestiary points to FinancialFFT's docs, which derive `ψ(1)` with Symbolics and check it against `compute_drift`.
+#67 (2026-12-08, D-019): every sampling draws a jump size as one uniform sized by `jump_quantile`, so the derivative of
+a Kou price with respect to `p` is complete with `StandardMC` too; `jump_raw`, `jump_size`, `compute_jump_size`,
+`RawJump`, `QuantileJump` removed, `JumpRecord` is one list. Seeded `StandardMC` Kou and Merton prices move within the
+Monte Carlo error; no measurable cost.
+
+Docs (2026-12-08, merged): `api.md` lists `parameter_count` and `underlying`; the bestiary points to FinancialFFT's
+docs, which derive `ψ(1)` with Symbolics and check it against `compute_drift`.
 
 #68 (2026-12-07, released in 0.10.4): Mooncake reverse in `CudaMode` for Black-Scholes, Bachelier, Heston, normal inverse
 Gaussian and variance gamma (D-018): Mooncake rules for the device draws (`FinancialMonteCarloCUDAMooncakeExt`, the
