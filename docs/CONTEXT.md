@@ -9,7 +9,6 @@ in `stable/`).
 |:--|:--|
 | `make.jl` | pages in order (tutorials, manual `Manual NN`, extending, API), Literate rendering, no `deploydocs` |
 | `figures.jl` | figures simulated at build time (light and dark SVG), `hero_figure` |
-| `formulas.jl` | the martingale drifts `ψ(1)` of the Lévy models, generated with Symbolics from `compute_drift` for the bestiary and checked against it |
 | `literate/getting_started.jl`, `literate/exotics_and_greeks.jl`, `literate/portfolios.jl` | the tutorials |
 | `references/docs_design.md` | the shared design, the manual structure, the bestiaries |
 | `references/workflows.md` | the deployment of master and `stable/` |

@@ -21,11 +21,6 @@ end
 module DocumentationFigures
 include(joinpath(@__DIR__, "figures.jl"))
 end
-# The derived formulas are generated with Symbolics (formulas.jl, called by the @eval blocks of the pages), in a module
-# of their own too.
-module DocumentationFormulas
-include(joinpath(@__DIR__, "formulas.jl"))
-end
 
 makedocs(
     sitename = "FinancialMonteCarlo.jl",

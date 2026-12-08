@@ -13,19 +13,18 @@ parameters, how it is simulated and what it supports. How models are built and s
 <div class="fc-meta"><span>diffusions</span><span>normal</span><span>stochastic volatility</span><span>jumps</span><span>Lévy</span><span>local volatility</span><span>copulas</span></div>
 <nav class="fc-toc">
 <a href="#At-a-glance"><b>01</b>At a glance</a>
-<a href="#Martingale-drifts"><b>02</b>Martingale drifts</a>
-<a href="#Black-Scholes"><b>03</b>Black-Scholes</a>
-<a href="#Bachelier"><b>04</b>Bachelier</a>
-<a href="#Heston"><b>05</b>Heston</a>
-<a href="#Merton"><b>06</b>Merton</a>
-<a href="#Kou"><b>07</b>Kou</a>
-<a href="#Variance-Gamma"><b>08</b>Variance Gamma</a>
-<a href="#Normal-Inverse-Gaussian"><b>09</b>Normal Inverse Gaussian</a>
-<a href="#LogNormal-mixture"><b>10</b>LogNormal mixture</a>
-<a href="#Shifted-models"><b>11</b>Shifted models</a>
-<a href="#Gaussian-copulas"><b>12</b>Gaussian copulas</a>
-<a href="#Any-SDE"><b>13</b>Any SDE</a>
-<a href="#Not-yet-here"><b>14</b>Not yet here</a>
+<a href="#Black-Scholes"><b>02</b>Black-Scholes</a>
+<a href="#Bachelier"><b>03</b>Bachelier</a>
+<a href="#Heston"><b>04</b>Heston</a>
+<a href="#Merton"><b>05</b>Merton</a>
+<a href="#Kou"><b>06</b>Kou</a>
+<a href="#Variance-Gamma"><b>07</b>Variance Gamma</a>
+<a href="#Normal-Inverse-Gaussian"><b>08</b>Normal Inverse Gaussian</a>
+<a href="#LogNormal-mixture"><b>09</b>LogNormal mixture</a>
+<a href="#Shifted-models"><b>10</b>Shifted models</a>
+<a href="#Gaussian-copulas"><b>11</b>Gaussian copulas</a>
+<a href="#Any-SDE"><b>12</b>Any SDE</a>
+<a href="#Not-yet-here"><b>13</b>Not yet here</a>
 </nav>
 </div>
 ```
@@ -63,24 +62,11 @@ with the three samplings (standard, antithetic, Sobol), with rate and dividend c
   [FinancialFFT.jl](https://github.com/rcalxrc08/FinancialFFT.jl) (from the characteristic function),
   [FinancialCalibrator.jl](https://github.com/rcalxrc08/FinancialCalibrator.jl) (`AnalyticMethod`), or the formula
   given in the card.
-
-## Martingale drifts
-
-For the Lévy models below (Black-Scholes, Merton, Kou, Variance Gamma, Normal Inverse Gaussian) the log return is
-``X_t = (μ_t - ψ(1)) t + L_t``, with ``L`` a Lévy process without drift. Since ``E[e^{L_t}] = e^{t ψ(1)}`` with
-``ψ(1) = \log E[e^{L_1}]``, this drift makes ``E[S_t] = S_0 e^{μ_t t}``: the discounted price, with its dividends, is a
-martingale (the ``ω`` of the Variance Gamma and Normal Inverse Gaussian cards below is ``-ψ(1)``). The corrections the
-simulations use are below, generated when this site is built with
-[Symbolics.jl](https://github.com/JuliaSymbolics/Symbolics.jl) by calling the package's own code on models with symbolic
-parameters, and checked numerically against it:
-
-```@eval
-Main.DocumentationFormulas.martingale_drifts()
-```
-
-They are the values at ``u = 1`` of the characteristic exponents of
-[FinancialFFT.jl](https://github.com/rcalxrc08/FinancialFFT.jl), whose documentation checks that the two packages agree,
-so the Monte Carlo and the Fourier prices of a model are prices of the same model.
+- **Martingale drift**: the drift of each Lévy card (Black-Scholes, Merton, Kou, Variance Gamma, Normal Inverse
+  Gaussian) is ``-ψ(1)``, the characteristic exponent at ``u = 1``. The documentation of FinancialFFT.jl derives
+  ``ψ(1)`` with Symbolics and checks at build time that it equals the drift these simulations use
+  ([Martingale correction](https://rcalxrc08.github.io/FinancialFFT.jl/models/#Martingale-correction)), so the
+  Monte Carlo and the Fourier prices of a model are prices of the same model.
 
 ## Black-Scholes
 

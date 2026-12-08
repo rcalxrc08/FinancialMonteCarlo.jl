@@ -23,6 +23,3 @@ _The site, the manual, the shared design._ (Layer 3 reference.)
   autodiff tables) say on which machine they were taken; refresh them when a change moves them.
 - Closed forms in the docs come from FinancialToolbox, never written by hand.
 - The logo and favicon live in `etc/` (drawn by `etc/logo.jl`).
-- Derived formulas are generated with Symbolics at build time (`docs/formulas.jl`, a module `DocumentationFormulas` of
-  its own in `make.jl`, called by `@eval` blocks), from the package's own functions, and each is checked numerically
-  against the package before it is shown (as in VibratoMonteCarlo.jl): no derived formula is typed by hand.
