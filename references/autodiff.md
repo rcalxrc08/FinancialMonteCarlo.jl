@@ -92,7 +92,7 @@ Needs no extension: its `isless` makes the `max`/`min` of Base work, and payoffs
 
 ## GPU
 
-In `CudaMode` (#68) ForwardDiff works for every model, and Mooncake reverse (2026-12-07, CUDA 6.6.0, Mooncake 0.5.74)
+In `CudaMode` (#68; open: #100 Mooncake, #101 Enzyme) ForwardDiff works for every model, and Mooncake reverse (2026-12-07, CUDA 6.6.0, Mooncake 0.5.74)
 for Black-Scholes, Bachelier, Heston, normal inverse Gaussian and variance gamma, equal to ForwardDiff to 1e-13. It needs
 two things on the device. First, rules for the draws (`ext/FinancialMonteCarloCUDAMooncakeExt.jl`), because Mooncake
 cannot differentiate CURAND (a ScopedValue) or a kernel launch (a pointer bitcast). The normals carry no derivative. The

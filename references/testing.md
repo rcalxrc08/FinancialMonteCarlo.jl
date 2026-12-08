@@ -28,7 +28,7 @@ _The harness, the shared data, reference values, durations._ (Layer 3 reference.
   shift prices without being a bug.
 - `test/cuda/` (needs a GPU) and `test/wip/` (scratch, outdated API) are not run. `test/cuda/test_ad_cuda.jl` checks the
   AD backends in `CudaMode` against finite differences (needs Enzyme and Mooncake in the environment, about 3 hours);
-  the upstream causes are in the comment above `BROKEN` in that file (#68, `autodiff.md`). Mooncake reverse is broken
+  the upstream causes are in the comment above `BROKEN` in that file (#68, now #100 and #101, `autodiff.md`). Mooncake reverse is broken
   only for Kou and the lognormal mixture (`BROKEN_MODELS`).
 - Closed forms in tests and docs come from FinancialToolbox (`blsprice`, `blsbin`, `blsimpv`), never written by hand; it
   is a dependency of `docs/` and `test/`. The Bachelier closed form waits for rcalxrc08/FinancialToolbox.jl#84.

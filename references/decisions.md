@@ -176,7 +176,7 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   works for five of the seven models of `test/cuda/test_ad_cuda.jl`, equal to ForwardDiff to 1e-13.
 - **Consequences:** a new device payoff or draw follows the same pattern; the host engines keep their closures. The pair
   extension is an exception to one extension per weak dependency. Kou (jump kernel) and the lognormal mixture (tuple
-  broadcast) remain on #68.
+  broadcast) remain on #68 (continued in #100 after #68 was closed).
 - **Status:** active
 
 ## D-019 (2026-12-08, #67) Every sampling draws a jump size by inversion: one uniform, `jump_quantile`

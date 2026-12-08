@@ -45,7 +45,7 @@ StochasticDiffEq), #85 (`@non_differentiable` validations, D-013), `parameter_co
 
 | Issue | Symptom | Workaround |
 |:--|:--|:--|
-| #68 | AD in `CudaMode`: ForwardDiff for every model; Mooncake reverse for all but Kou and the lognormal mixture (2026-12-07); Enzyme broken | `@test_broken` in `test/cuda/test_ad_cuda.jl` |
+| #100, #101 (#68 closed 2026-12-08) | AD in `CudaMode`: ForwardDiff for every model; Mooncake reverse for all but Kou and the lognormal mixture (#100); Enzyme blocked upstream (#101) | `@test_broken` in `test/cuda/test_ad_cuda.jl` |
 | #99 | ForwardDiff in κ of `VarianceGammaProcess` fails (`quantile` of the gamma law for the increment type) | differentiate σ, θ only; Mooncake on the GPU works |
 | #82 | arrays of payoffs/positions price an off-grid maturity at the nearest node (5-7%) | `Nstep` with the maturity on the grid |
 | #74 | pathwise Greeks of barrier options biased | `@test_broken` |
