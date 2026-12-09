@@ -5,7 +5,8 @@ using Distributions
 
 Confidence interval at level `alpha` for the price of `payoff`, based on the Student t approximation
 of the Monte Carlo estimator, from the independent samples: the paths, or the antithetic pairs with
-[`FinancialMonteCarlo.AntitheticMC`](@ref) (see [`variance`](@ref)). Not an error estimate with
+[`FinancialMonteCarlo.AntitheticMC`](@ref) (see [`variance`](@ref)); with [`FinancialMonteCarlo.ControlVariates`](@ref)
+those of the control variate estimator. Not an error estimate with
 [`FinancialMonteCarlo.SobolMC`](@ref), whose points are not independent. Returns a tuple `(lower, upper)`, or a vector of them for a vector of payoffs or a smile.
 
 # Arguments

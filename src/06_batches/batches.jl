@@ -3,6 +3,8 @@
 
 paths_per_draw(::AbstractSampling) = 1
 paths_per_draw(::AntitheticMC) = 2
+# the main run of the control variates draws with the inner sampling (#88)
+paths_per_draw(cv::ControlVariates) = paths_per_draw(cv.sampling)
 
 # the message is built only when the check fails
 check_batch_size(size_, Nsim, nb) = size_ > 0 || throw_argument_error("$Nsim paths are not enough for $nb batches")
@@ -55,17 +57,26 @@ function pricer(market::MarketDataSet, rfCurve::AbstractZeroRateCurve, mcConfig:
     return average_on_batches(config -> pricer(market, rfCurve, config, portfolio), mcConfig)
 end
 
-# The main run of the control variates is what goes on the batches
-function pricer(mcProcess::BaseProcess, und::UnderlyingArg, rfCurve::AbstractZeroRateCurve, mcConfig::MonteCarloConfiguration{<:ControlVariates, <:AbstractBatchedMode}, abstractPayoff::AbstractPayoff)
-    return pricer_control_variates(mcProcess, und, rfCurve, mcConfig, abstractPayoff)
-end
-
-# The means and the variances of the paths of all the batches, without bringing the paths together
-function mean_and_variance(mcProcess::BaseProcess, und::UnderlyingArg, rfCurve::AbstractZeroRateCurve, mcConfig::BatchedConfig, abstractPayoffs)
+# The means and the variances of the paths of all the batches, without bringing the paths together: moments_of(config)
+# gives the moments of one batch
+function pooled_mean_and_variance(moments_of, mcConfig::BatchedConfig)
     configs = batch_configs(mcConfig)
-    moments = batch_results(config -> payoff_moments(mcProcess, und, rfCurve, config, abstractPayoffs), configs, mcConfig.mode)
+    moments = batch_results(moments_of, configs, mcConfig.mode)
     means = weighted_average(configs, first.(moments), mcConfig)
     # each batch holds sample_count(config) independent samples (whole antithetic pairs, see batch_sizes)
     squares = sum(muladd.(sample_count(config), abs2.(moment[1] .- means), moment[2]) for (config, moment) in zip(configs, moments))
     return means, per_path_variance(squares, mcConfig)
+end
+mean_and_variance(mcProcess::BaseProcess, und::UnderlyingArg, rfCurve::AbstractZeroRateCurve, mcConfig::BatchedConfig, abstractPayoffs) = pooled_mean_and_variance(config -> payoff_moments(mcProcess, und, rfCurve, config, abstractPayoffs), mcConfig)
+
+# Control variates: the pilot runs once, then the main run goes on the batches, each with the same c and E[V] (#88)
+function pricer(mcProcess::BaseProcess, und::UnderlyingArg, rfCurve::AbstractZeroRateCurve, mcConfig::MonteCarloConfiguration{<:ControlVariates, <:AbstractBatchedMode}, abstractPayoff::AbstractPayoff)
+    main, c, price_var = control_variate_setup(mcProcess, und, rfCurve, mcConfig, abstractPayoff)
+    variate = mcConfig.sampling.variate
+    return average_on_batches(config -> mean(control_variate_values(mcProcess, und, rfCurve, config, abstractPayoff, variate, c, price_var)), main)
+end
+function mean_and_variance(mcProcess::BaseProcess, und::UnderlyingArg, rfCurve::AbstractZeroRateCurve, mcConfig::MonteCarloConfiguration{<:ControlVariates, <:AbstractBatchedMode}, abstractPayoff::AbstractPayoff)
+    main, c, price_var = control_variate_setup(mcProcess, und, rfCurve, mcConfig, abstractPayoff)
+    variate = mcConfig.sampling.variate
+    return pooled_mean_and_variance(config -> path_moments(control_variate_values(mcProcess, und, rfCurve, config, abstractPayoff, variate, c, price_var), config), main)
 end

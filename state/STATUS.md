@@ -1,9 +1,14 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-12-08
+the index an agent reads first._ Updated: 2026-12-09
 
 ## Current focus
+
+#88 (2026-12-09, D-022, branch `claude/issue-88-control-variates`): the control variate main run simulates once with the
+payoff and its control concretely typed (`control_variate_values`, `Y = X + c (V - E[V])`); `variance`/`confinter` report
+the moments of the estimator, also batched; `paths_per_draw` of the inner sampling. Prices equal up to rounding. #89 (the
+method redesign) builds on it.
 
 #100 (2026-12-09, D-020, master, unreleased): Mooncake reverse in `CudaMode` for Kou, Merton and the lognormal mixture
 (the device jumps through `add_jump_sizes!` with a rule, the device mixture step with a rule from the host partials):

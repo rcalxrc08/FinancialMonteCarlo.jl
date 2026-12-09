@@ -14,6 +14,9 @@ The method needs the exact (discounted) price of the control: pass it as `price`
 closed forms of FinancialToolbox (`blsprice`, `blsbin`, the barriers). It is known without it only
 for a [`Forward`](@ref). Without it the price of the control is the mean of the pilot, which is
 about as noisy as the main estimate and cancels most of the variance reduction (#75).
+
+The main run prices the payoff and the control on the same paths; [`variance`](@ref) and [`confinter`](@ref) are those
+of the estimator `X + c (V - E[V])`, with the samples of `sampling` (antithetic pairs with `AntitheticMC`).
 """
 struct ControlVariates{abstractPayoff <: AbstractPayoff{<:Number}, abstractMonteCarloConfiguration <: AbstractMonteCarloConfiguration, abstractSampling <: AbstractSampling, P <: Union{Nothing, Number}} <: AbstractSampling
     variate::abstractPayoff

@@ -10,7 +10,7 @@ The pricing pipeline and every metric built on it, and the output number types.
 | `metrics/seed.jl` | `set_seed!`, `reseed!`, `seed_device!` |
 | `metrics/utils.jl` | `compute_indices` (included by `metrics/pricer.jl`) |
 | `metrics/pricer.jl` | `pricer` for payoffs, arrays, positions, smiles, vectorial processes, market data sets |
-| `metrics/pricer_cv.jl` | control variates: `pricer_control_variates`, `control_price` |
+| `metrics/pricer_cv.jl` | control variates: `control_variate_setup` (the pilot), `control_variate_values` (Y per path), `control_price`, their `pricer` and `payoff_moments` (#88) |
 | `metrics/distribution.jl` | `distribution` |
 | `metrics/delta.jl`, `metrics/rho.jl` | bump-and-reprice with `@set` |
 | `metrics/confinterval.jl` | `confinter`, Student intervals |

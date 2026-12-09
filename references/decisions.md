@@ -209,6 +209,22 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   ForwardDiff to 1e-10 (2026-12-09, MX150). Prices are bit-identical to before (same draws, same order).
 - **Status:** active
 
+## D-022 (2026-12-09, #88) Control variates: one main run, the moments of the estimator
+
+- **Decision:** the main run of `ControlVariates` simulates once and prices the payoff and its control on the same
+  paths, each with its concrete type, into the per-path values `Y = X + c (V - E[V])` (`control_variate_values`); the
+  price is `mean(Y)`, and `payoff_moments` (the batched `mean_and_variance` with one pilot for all batches) takes the
+  moments of `Y`. `paths_per_draw(::ControlVariates)` is that of the inner sampling. `ControlVariates` stays a sampling
+  (the method redesign is #89).
+- **Why:** the main run went through the array `pricer` on `[payoff, control]`, a vector with an abstract element type
+  (run-time dispatch, an allocation, a conversion), and `variance`/`confinter` fell through to the generic
+  `payoff_moments`, which gave the moments of the plain payoff with `paths_per_draw = 1`, even with `AntitheticMC`
+  inside. Given the independent pilot, `c` and `E[V]` are constants, so the `Y_i` are independent samples and their
+  variance is that of the price.
+- **Consequences:** prices equal to the former ones up to rounding, not bit for bit (`mean` is linear). `variance` and
+  `confinter` with `ControlVariates` report the reduced variance.
+- **Status:** active
+
 ## Search visibility (2026-12-02)
 
 The docs set `canonical` to https://rcalxrc08.github.io/FinancialMonteCarlo.jl/stable/, so the versioned and unversioned copies of a page count as one for search

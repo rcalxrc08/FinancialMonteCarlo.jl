@@ -15,7 +15,12 @@ returns discounted per-path payoffs → `mean`. `pricer` is overloaded for: a si
 
 `ControlVariates(variate, pilot, sampling; price)` takes the exact discounted price of the control (`control_price`: the
 given one, the forward's closed form, else the pilot mean, which cancels most of the reduction, #75); the pilot only
-estimates the coefficient `c`.
+estimates the coefficient `c`. `control_variate_setup` runs the pilot (once, outside the batches) and returns `c`,
+`E[V]` and the main configuration (the inner sampling); `control_variate_values` simulates the main run once and returns
+the per-path values `Y = X + c (V - E[V])`, the payoff and the control each with its concrete type (#88, D-022). The
+price is `mean(Y)` (equal to the former `mean(X) + c (mean(V) - E[V])` up to rounding); `payoff_moments` and the
+batched `mean_and_variance` take the moments of `Y`, so `variance`/`confinter` report the reduced variance;
+`paths_per_draw(::ControlVariates)` is that of the inner sampling.
 
 ## Variance and intervals (`variance.jl`, `confinterval.jl`)
 
