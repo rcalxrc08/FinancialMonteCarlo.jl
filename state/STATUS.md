@@ -1,9 +1,12 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-12-08
+the index an agent reads first._ Updated: 2026-12-09
 
 ## Current focus
+
+#104 (2026-12-09, D-021, unreleased): `Function`/`Type`/`Vararg` arguments only passed on are type parameters
+(`MonteCarloDiffEqModel{M, F}`, `on_sobol_paths`, `device_launch!`, the surface metrics); not measured.
 
 #100 (2026-12-09, D-020, master, unreleased): Mooncake reverse in `CudaMode` for Kou, Merton and the lognormal mixture
 (the device jumps through `add_jump_sizes!` with a rule, the device mixture step with a rule from the host partials):

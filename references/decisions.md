@@ -209,6 +209,18 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   ForwardDiff to 1e-10 (2026-12-09, MX150). Prices are bit-identical to before (same draws, same order).
 - **Status:** active
 
+## D-021 (2026-12-09, #104) Function, Type and Vararg arguments only passed on are type parameters
+
+- **Decision:** an argument of type `Function`, `Type` or `Vararg` that a method only passes on to another call (and
+  does not call itself) is declared as a type parameter: `f::F`, `::Type{T}`, `args::Vararg{Any, N}`; a struct field
+  holding a function is a type parameter too (`MonteCarloDiffEqModel{M, F}`).
+- **Why:** Julia does not specialize a method on such an argument when it is only passed on, so the inner call becomes a
+  dynamic dispatch (found with PatternVectors#28). Fixed in `MonteCarloDiffEqModel.final_trasform`, `on_sobol_paths`,
+  `device_launch!` of the CUDA extension and the surface metrics.
+- **Consequences:** none of these was in a per-path loop; the gain is not measured. `MonteCarloDiffEqModel` has a second
+  type parameter, its default transform is `identity`.
+- **Status:** active
+
 ## Search visibility (2026-12-02)
 
 The docs set `canonical` to https://rcalxrc08.github.io/FinancialMonteCarlo.jl/stable/, so the versioned and unversioned copies of a page count as one for search

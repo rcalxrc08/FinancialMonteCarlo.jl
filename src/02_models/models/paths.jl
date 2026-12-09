@@ -74,8 +74,9 @@ function device_draws_and_partials! end
 
 # The type of a Sobol sequence holds its dimension, known only at run time, so the paths are drawn behind a
 # function barrier: path!(i, normals) fills the path i from the normals of its point of the sequence. Only the first
-# `normals` coordinates are turned into normals, the others stay uniform (the jumps of Kou and Merton).
-on_sobol_paths(path!, dimension::Integer, mcBaseData::MonteCarloConfiguration, numtype::Type; normals::Integer = dimension) = sobol_paths!(path!, SobolSeq(dimension), Vector{numtype}(undef, dimension), normals, mcBaseData)
+# `normals` coordinates are turned into normals, the others stay uniform (the jumps of Kou and Merton). path! and the
+# number type are type parameters: Julia does not specialize on a Function or a Type only passed on (#104).
+on_sobol_paths(path!::P, dimension::Integer, mcBaseData::MonteCarloConfiguration, ::Type{T}; normals::Integer = dimension) where {P, T} = sobol_paths!(path!, SobolSeq(dimension), Vector{T}(undef, dimension), normals, mcBaseData)
 
 # Sobol.skip(seq, n) skips 2^m - 1 points, 2^m <= n + 1 < 2^(m + 1), by drawing every one of them: with n = Nstep * Nsim
 # that was 32 times the points of the simulation, most of its time. After k points the state of the sequence has a closed
