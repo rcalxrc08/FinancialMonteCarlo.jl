@@ -3,6 +3,7 @@ module FinancialMonteCarloMooncakeExt
 using FinancialMonteCarlo, Mooncake
 using Mooncake: @zero_derivative, @is_primitive, MinimalCtx, CoDual, Dual, NoRData, primal, tangent, arrayify, zero_fcodual, zero_dual
 using FinancialMonteCarlo: bm_step!, exp_paths!, affine_carry!, add_carry!, heston_step!, heston_log_step, heston_variance_step, lnm_step!, lnm_euler, path_range
+using FinancialMonteCarlo: SobolSeq, next_sobol_point!, sobol_skip!
 using FinancialMonteCarlo: add_jump_sizes!, add_jump_sizes_adjoint!, record_jumps, bm_step_adjoint!, exp_paths_adjoint!, affine_carry_adjoint!, add_carry_adjoint!, heston_step_adjoint!, lnm_step_adjoint!, lnm_variance_and_partials
 using MuladdMacro: @muladd
 
@@ -12,6 +13,8 @@ using MuladdMacro: @muladd
 @zero_derivative MinimalCtx Tuple{typeof(path_range), Any}
 # The jumps as random numbers and grid points: their sizes are computed after, from the parameters
 @zero_derivative MinimalCtx Tuple{typeof(record_jumps), Any, Any, Any}
+# The state of a Sobol sequence after n points: integers only
+@zero_derivative MinimalCtx Tuple{typeof(sobol_skip!), Any, Any}
 
 # Rules for the kernels of the paths, on arrays of floats (paths.jl, heston.jl, log_normal_mixture.jl, fa_levy.jl).
 # Without them Mooncake differentiates their broadcasts element by element, pushing the data of every element on its
@@ -256,6 +259,38 @@ function Mooncake.rrule!!(::CoDual{typeof(add_jump_sizes!)}, X::CoDual{Matrix{P}
         return NoRData(), NoRData(), NoRData(), NoRData(), NoRData()
     end
     return zero_fcodual(nothing), add_jump_sizes_pb!!
+end
+
+# next_sobol_point!: the next point of a Sobol sequence and the normals of its first coordinates, random numbers with no
+# derivative (#97). Sobol.next! bitcasts the integers of the sequence to floats, which Mooncake refuses on a
+# differentiable vector, so the point is drawn by the primal and its tangent is zero. Reverse: the point and the buffer z
+# are overwritten, so the adjoints of their old values are zero; the pullback restores them and the state of the sequence.
+@is_primitive MinimalCtx Tuple{typeof(next_sobol_point!), Vector{P}, SobolSeq, Vector{P}} where {P <: IEEEFloat}
+function Mooncake.frule!!(::Dual{typeof(next_sobol_point!)}, point::Dual{Vector{P}}, seq::Dual{<:SobolSeq}, z::Dual{Vector{P}}) where {P <: IEEEFloat}
+    p, dp = arrayify(point)
+    zz, dz = arrayify(z)
+    next_sobol_point!(p, primal(seq), zz)
+    fill!(dp, zero(P))
+    fill!(dz, zero(P))
+    return zero_dual(nothing)
+end
+function Mooncake.rrule!!(::CoDual{typeof(next_sobol_point!)}, point::CoDual{Vector{P}}, seq::CoDual{<:SobolSeq}, z::CoDual{Vector{P}}) where {P <: IEEEFloat}
+    p, dp = arrayify(point)
+    zz, dz = arrayify(z)
+    s = primal(seq)
+    p_old, z_old, x_old, b_old, n_old = copy(p), copy(zz), copy(s.x), copy(s.b), s.n
+    next_sobol_point!(p, s, zz)
+    function next_sobol_point_pb!!(::NoRData)
+        copyto!(p, p_old)
+        copyto!(zz, z_old)
+        copyto!(s.x, x_old)
+        copyto!(s.b, b_old)
+        s.n = n_old
+        fill!(dp, zero(P))
+        fill!(dz, zero(P))
+        return NoRData(), NoRData(), NoRData(), NoRData()
+    end
+    return zero_fcodual(nothing), next_sobol_point_pb!!
 end
 
 end
