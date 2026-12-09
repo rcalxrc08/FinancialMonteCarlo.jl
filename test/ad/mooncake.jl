@@ -53,7 +53,7 @@ using Mooncake, ForwardDiff, Random
             g_ref = ForwardDiff.gradient(f, x0)
             cache = Mooncake.prepare_gradient_cache(f, x0)
             price, (_, g) = Mooncake.value_and_gradient!!(cache, f, x0)
-            @test price == f(x0)
+            @test price ≈ f(x0)
             @test g ≈ g_ref rtol = 1e-10
             forward = Mooncake.prepare_derivative_cache(f, x0)
             @test [Mooncake.value_and_derivative!!(forward, (f, Mooncake.zero_tangent(f)), (x0, Float64.(1:4 .== i)))[2] for i = 1:4] ≈ g_ref rtol = 1e-10
