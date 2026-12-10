@@ -143,13 +143,21 @@ function normal_quantiles!(z::AbstractVector{T}, u::AbstractVector{T}) where {T 
 end
 normal_quantiles!(z, u) = (@. z = norminvcdf(u))
 
+# The next point of the sequence, its first length(z) coordinates turned into normals (z is the buffer of the quantiles).
+# Random numbers, with no derivative: the Mooncake extension has a rule for it, since Sobol.next! bitcasts its integers to
+# floats, which Mooncake refuses on a differentiable vector (#97).
+function next_sobol_point!(point, seq, z)
+    next!(seq, point)
+    normals = view(point, 1:length(z))
+    copyto!(normals, normal_quantiles!(z, normals))
+    return nothing
+end
+
 function sobol_paths!(path!, seq, point, Nnormals::Integer, mcBaseData::MonteCarloConfiguration)
     sobol_skip!(seq, mcBaseData.Nstep * mcBaseData.Nsim)
-    normals = view(point, 1:Nnormals)
-    z = similar(normals)
+    z = similar(view(point, 1:Nnormals))
     for i = 1:mcBaseData.Nsim
-        next!(seq, point)
-        copyto!(normals, normal_quantiles!(z, normals))
+        next_sobol_point!(point, seq, z)
         path!(i, point)
     end
     return
