@@ -70,12 +70,15 @@ first rule build is slow (~2 min in `test/ad/mooncake.jl`).
 - The simulations are not meant for Zygote, but the structs are: model constructors, `set_parameters!`,
   `Curve`/`ImpliedCurve`, `integral`, the underlyings. FinancialCalibrator differentiates its `vol_errors` through them
   with Zygote (#80, reopened).
-- Two `ChainRulesCore.rrule`s (the only ones in `src/`): `integral(::Curve, ::Number)` (closed-form partials in
+- Three `ChainRulesCore.rrule`s (the only ones in `src/`): `integral(::Curve, ::Number)` (closed-form partials in
   `integral_partials`, `curves.jl`: trapezoid weights, `value_at`, the times; 483 → 4 μs on the DAX curve) and
   `set_parameters!` (`io_utils.jl`: the tangent of the returned model read back in `get_parameters` order by the
   generated `parameter_tangent_values`, `LogNormalMixture` and `ShiftedProcess` methods; the underlying's tangent passed
-  through; 0.56-0.67 ms → 11-19 μs). Both tested by ChainRulesTestUtils' `test_rrule` in `test/ad/chain_rules.jl` (not
-  on a node, where the integral has a kink).
+  through; 0.56-0.67 ms → 11-19 μs) and `to_mode` on the host modes (`mc_mode.jl`: the identity, so its pullback is the
+  identity on the input; without it Zygote traced `Adapt.adapt` and could not infer the pullback of a `pricer` that calls
+  it; 5.6-7.0 → 2.5-3.2 μs for a smile, #108; the device modes have no rule). All tested by ChainRulesTestUtils'
+  `test_rrule` in `test/ad/chain_rules.jl` (the integral not on a node, where it has a kink). #80 closed 2026-12-09: the
+  pieces it measured are within 1-2× of ForwardDiff; a `Curve` built from a `Vector` is still 51 μs under Zygote (#109).
 - #85: every `@ignore_derivatives` block costs ~11 μs under Zygote 0.7.18 (its closure, Zygote#1753), ~2.5 μs under
   0.7.19, against nothing measurable for a `@non_differentiable` function. All 111 blocks replaced (2026-11-23, Zygote
   0.7.19, i7-8550U, gradient, BenchmarkTools minimum, master against the branch in interleaved processes, two rounds):
