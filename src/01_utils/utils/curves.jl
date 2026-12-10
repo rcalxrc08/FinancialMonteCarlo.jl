@@ -14,8 +14,8 @@ values); two curves can be added and subtracted, which gives a [`FinancialMonteC
 
 The nodes are `SVector`s (StaticArrays), so a curve is an isbits value: a model on a curve can be differentiated by
 Enzyme without runtime activity and captured by a GPU kernel (#79). The number of nodes is part of the type: a curve
-built from vectors has a type known only at run time, so build it once, outside the code that is differentiated or run
-in a loop, or from tuples, whose length is part of their type.
+built from vectors has a type known only at run time, which costs one dynamic dispatch where it is built (about 0.1 μs
+for 10 nodes, and a few μs in a gradient with any backend, #109); from tuples the type is inferred.
 """
 struct Curve{N, num1 <: Number, num2 <: Number} <: AbstractCurve
     times::SVector{N, num1}
@@ -35,12 +35,23 @@ end
 ChainRulesCore.@non_differentiable check_curve(::Any)
 curve_from_nodes(times::SVector{N, num1}, values::SVector{N, num2}, checked...) where {N, num1 <: Number, num2 <: Number} = Curve{N, num1, num2}(times, values, checked...)
 curve_from_nodes(times::NTuple{N, Number}, values::NTuple{N, Number}) where {N} = curve_from_nodes(SVector(times), SVector(values))
-# from vectors the number of nodes is known only at run time
+# From vectors the number of nodes is known only at run time: one dynamic dispatch on Val(N), then the conversion and the
+# constructor are compiled for N (#109). Before, SVector{N}(times), SVector{N}(values) and Curve{N} each dispatched at
+# run time (2.2 μs for 10 nodes, 0.1 μs now).
 function curve_from_nodes(times::AbstractVector, values::AbstractVector)
     check_argument(length(times) == length(values), "a curve needs one value per time")
-    N = length(times)
-    return curve_from_nodes(SVector{N}(times), SVector{N}(values))
+    return curve_from_nodes(Val(length(times)), times, values)
 end
+curve_from_nodes(n::Val, times::AbstractVector, values::AbstractVector) = curve_from_nodes(static_nodes(n, times), static_nodes(n, values))
+# The N nodes of a vector as an SVector. Zygote traces the generic conversion element by element (36 μs for 10 nodes):
+# the conversion is the identity on the values, so the pullback gives the tangent back as a vector (#109)
+static_nodes(::Val{N}, v::AbstractVector) where {N} = SVector{N}(v)
+function ChainRulesCore.rrule(::typeof(static_nodes), n::Val, v::AbstractVector)
+    static_nodes_pullback(Δ) = (NoTangent(), NoTangent(), vector_tangent(unthunk(Δ)))
+    return static_nodes(n, v), static_nodes_pullback
+end
+vector_tangent(Δ::AbstractZero) = Δ
+vector_tangent(Δ) = collect(Δ)
 
 # N times from 0 to T
 uniform_times(T::Number, N::Integer) = N == 1 ? [zero(T / 1)] : [(i - 1) * (T / (N - 1)) for i = 1:N]
@@ -58,6 +69,8 @@ each `T[i]` equals `r[i] * T[i]`: use it to turn zero rates (or dividend yields)
 `T` into a [`FinancialMonteCarlo.Curve`](@ref). `r` and `T` are two vectors or two tuples; with a scalar `T` the
 maturities are `T/N, 2T/N, ..., T`.
 """
+# The arithmetic stays on the vectors given (#109: on SVectors Zygote took 160 μs for 10 nodes, on Vectors 21 μs), the
+# nodes become SVectors at the end, in curve_from_nodes
 function ImpliedCurve(r_::AbstractVector{num1}, T::AbstractVector{num2}) where {num1 <: Number, num2 <: Number}
     check_dimension(length(r_) == length(T), "One rate per maturity")
     check_argument(length(r_) >= 1, "At least one rate")

@@ -72,7 +72,9 @@ default `MersenneTwister` ends in a foreigncall into libdSFMT. Mooncake's first 
   `set_parameters!` (`io_utils.jl`: the tangent of the returned model read back in `get_parameters` order by the
   generated `parameter_tangent_values`, `LogNormalMixture` and `ShiftedProcess` methods; the underlying's tangent passed
   through; 0.56-0.67 ms → 11-19 μs). Both tested by ChainRulesTestUtils' `test_rrule` in `test/ad/chain_rules.jl` (not
-  on a node, where the integral has a kink).
+  on a node, where the integral has a kink). Also `static_nodes` (`curves.jl`, a `Vector` to the `SVector` nodes of a
+  curve: the identity on the values, #109), tested there too; Mooncake and Enzyme differentiate a curve built from
+  vectors inside the function to ForwardDiff to 1e-10 (`test/ad/mooncake.jl`, `test/ad/enzyme.jl`).
 - #85: every `@ignore_derivatives` block costs ~11 μs under Zygote 0.7.18 (its closure, Zygote#1753), ~2.5 μs under
   0.7.19, against nothing measurable for a `@non_differentiable` function. All 111 blocks replaced (2026-11-23, Zygote
   0.7.19, i7-8550U, gradient, BenchmarkTools minimum, master against the branch in interleaved processes, two rounds):

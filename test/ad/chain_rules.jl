@@ -1,5 +1,6 @@
 include("../testutils.jl")
 using ChainRulesTestUtils
+using FinancialMonteCarlo.ChainRulesCore: NoTangent
 
 # The reverse rules of the package (#80), against finite differences: integral of a curve, set_parameters!
 @testset "ChainRules" begin
@@ -12,4 +13,6 @@ using ChainRulesTestUtils
     @testset "set_parameters! $(nameof(typeof(model)))" for model in models
         test_rrule(FinancialMonteCarlo.set_parameters!, model, FinancialMonteCarlo.get_parameters(model) .* 1.01)
     end
+    # the nodes of a curve from a vector (#109): the pullback gives the tangent back as a vector
+    test_rrule(FinancialMonteCarlo.static_nodes, Val(3) ⊢ NoTangent(), [0.01, 0.02, 0.03])
 end
