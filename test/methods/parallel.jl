@@ -120,6 +120,12 @@ end
         end
         cv_method = FMC.ControlVariates(fw, pilot)
         price = pricer(model, und, rfCurve, threaded(4000, cv_method), eu)
+        # the moments of the estimator pooled over the batches, with one pilot for all of them (#88)
+        mean_, var_ = FMC.mean_and_variance(model, und, rfCurve, threaded(4000, cv_method), eu)
+        @test mean_ ≈ price
+        @test var_ < variance(model, und, rfCurve, threaded(4000), eu) / 2
+        lower, upper = confinter(model, und, rfCurve, threaded(4000, cv_method), eu)
+        @test lower < price < upper
         mc_stream = threaded(4000, cv_method; reseed = false)
         @test pricer(model, und, rfCurve, mc_stream, eu) ≈ price
         @test pricer(model, und, rfCurve, mc_stream, eu) != price

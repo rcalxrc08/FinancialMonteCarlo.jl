@@ -8,6 +8,11 @@ the index an agent reads first._ Updated: 2026-12-10
 #104 (2026-12-09, D-021, unreleased): `Function`/`Type`/`Vararg` arguments only passed on are type parameters
 (`MonteCarloDiffEqModel{M, F}`, `on_sobol_paths`, `device_launch!`, the surface metrics); not measured.
 
+#88 (2026-12-09, D-022, master, unreleased): the control variate main run simulates once with the
+payoff and its control concretely typed (`control_variate_values`, `Y = X + c (V - E[V])`); `variance`/`confinter` report
+the moments of the estimator, also batched; `paths_per_draw` of the inner sampling. Prices equal up to rounding. #89 (the
+method redesign) builds on it.
+
 #100 (2026-12-09, D-020, master, unreleased): Mooncake reverse in `CudaMode` for Kou, Merton and the lognormal mixture
 (the device jumps through `add_jump_sizes!` with a rule, the device mixture step with a rule from the host partials):
 equal to ForwardDiff to 1e-10 on the GPU, prices bit-identical. Every model of `test/cuda/test_ad_cuda.jl` now works
