@@ -2,6 +2,18 @@ include("../testutils.jl")
 using Enzyme, ForwardDiff, Random
 
 @testset "Enzyme" begin
+    @testset "curves from vectors (#109)" begin
+        # curves built from vectors inside the function: one dynamic dispatch on the number of nodes, then static code (#109)
+        times = [0.0, 0.5, 1.0, 2.0]
+        curve_cases = (x -> FinancialMonteCarlo.integral(FinancialMonteCarlo.Curve(x, 2.0), 0.7), x -> FinancialMonteCarlo.integral(FinancialMonteCarlo.Curve(x, times), 1.3), x -> FinancialMonteCarlo.integral(FinancialMonteCarlo.Curve([0.01, 0.02, 0.03, 0.02], x), 1.3), x -> FinancialMonteCarlo.integral(FinancialMonteCarlo.ImpliedCurve(x, [0.5, 1.0, 2.0, 3.0]), 1.7), x -> FinancialMonteCarlo.integral(Underlying(S0, FinancialMonteCarlo.Curve(x, 2.0)).d, 0.7))
+        x_cases = ([0.01, 0.02, 0.03, 0.02], [0.01, 0.02, 0.03, 0.02], [0.0, 0.4, 1.1, 2.0], [0.01, 0.012, 0.015, 0.02], [0.01, 0.02, 0.03, 0.02])
+        @testset "case $k" for (k, (f, x)) in enumerate(zip(curve_cases, x_cases))
+            g_ref = ForwardDiff.gradient(f, x)
+            @test Enzyme.gradient(Enzyme.Reverse, Enzyme.Const(f), x)[1] ≈ g_ref rtol = 1e-10
+            @test collect(Enzyme.gradient(Enzyme.Forward, Enzyme.Const(f), x)[1]) ≈ g_ref rtol = 1e-10
+        end
+    end
+
     @testset "Kou European call: gradient matches ForwardDiff" begin
         # The default MersenneTwister: its scalar draws (jump times and sizes) are inactive in the extension.
         # x = [S0, σ, λ, p, λ₊, λ₋, r, d, T]

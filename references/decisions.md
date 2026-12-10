@@ -66,7 +66,7 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
 
 ## D-010 (2026-11-19, user) Zygote scope: the structs, not the simulations
 
-- **Decision:** constructors, `set_parameters!`, curves, `integral`, underlyings are Zygote-differentiable (two rrules);
+- **Decision:** constructors, `set_parameters!`, curves, `integral`, underlyings are Zygote-differentiable (rrules for `integral`, `set_parameters!`, `to_mode` and the curve nodes `static_nodes`);
   simulations are not targeted.
 - **Why:** FinancialCalibrator differentiates `vol_errors` through them (#80).
 - **Status:** active
