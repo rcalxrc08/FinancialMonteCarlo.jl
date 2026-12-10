@@ -74,11 +74,13 @@ first rule build is slow (~2 min in `test/ad/mooncake.jl`).
   `integral_partials`, `curves.jl`: trapezoid weights, `value_at`, the times; 483 → 4 μs on the DAX curve) and
   `set_parameters!` (`io_utils.jl`: the tangent of the returned model read back in `get_parameters` order by the
   generated `parameter_tangent_values`, `LogNormalMixture` and `ShiftedProcess` methods; the underlying's tangent passed
-  through; 0.56-0.67 ms → 11-19 μs) and `to_mode` on the host modes (`mc_mode.jl`: the identity, so its pullback is the
+  through; 0.56-0.67 ms → 11-19 μs), `to_mode` on the host modes (`mc_mode.jl`: the identity, so its pullback is the
   identity on the input; without it Zygote traced `Adapt.adapt` and could not infer the pullback of a `pricer` that calls
-  it; 5.6-7.0 → 2.5-3.2 μs for a smile, #108; the device modes have no rule). All tested by ChainRulesTestUtils'
-  `test_rrule` in `test/ad/chain_rules.jl` (the integral not on a node, where it has a kink). #80 closed 2026-12-09: the
-  pieces it measured are within 1-2× of ForwardDiff; a `Curve` built from a `Vector` is still 51 μs under Zygote (#109).
+  it; 5.6-7.0 → 2.5-3.2 μs for a smile, #108; the device modes have no rule) and `static_nodes` (`curves.jl`, a `Vector`
+  to the `SVector` nodes of a curve: the identity on the values, #109). All tested by ChainRulesTestUtils' `test_rrule`
+  in `test/ad/chain_rules.jl` (the integral not on a node, where it has a kink); Mooncake and Enzyme differentiate a
+  curve built from vectors inside the function to ForwardDiff to 1e-10 (`test/ad/mooncake.jl`, `test/ad/enzyme.jl`).
+  #80 closed 2026-12-09: the pieces it measured are within 1-2× of ForwardDiff.
 - #85: every `@ignore_derivatives` block costs ~11 μs under Zygote 0.7.18 (its closure, Zygote#1753), ~2.5 μs under
   0.7.19, against nothing measurable for a `@non_differentiable` function. All 111 blocks replaced (2026-11-23, Zygote
   0.7.19, i7-8550U, gradient, BenchmarkTools minimum, master against the branch in interleaved processes, two rounds):

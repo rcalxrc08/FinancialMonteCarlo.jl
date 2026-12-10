@@ -1,7 +1,7 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-12-09
+the index an agent reads first._ Updated: 2026-12-10
 
 ## Current focus
 
@@ -47,7 +47,7 @@ StochasticDiffEq), #85 (`@non_differentiable` validations, D-013), `parameter_co
 |:--|:--|:--|:--|
 | Surfaces: `EuropeanOptionSurface` on ArraysOfArrays, a fallback per metric (D-016) | merged | #83 (closed) | released in 0.10.2; FinancialCalibrator's loss on it (FinancialCalibrator#56), FinancialFFT's batched pricer (FinancialFFT#92) |
 | Reactant: traced numbers in models, `set_parameters!` and smiles (weak extension, D-015) | `master`, 0.10.1 | #91 | done; FinancialCalibrator 0.4.4 compiles its closed-form loss with Reactant |
-| Zygote on the structs | `claude/issue-108-to-mode-zygote` | #80 (closed 2026-12-09), #108, #109 | #108: `to_mode` rule on the host modes (PR); #109: `Curve` from a `Vector` (51 μs under Zygote) |
+| Zygote on the structs | `claude/issue-109-curve-from-vector` | #80 (closed 2026-12-09), #108 (closed), #109 | #108: `to_mode` rule on the host modes (PR #110, merged 2026-12-10); #109: curves from vectors, one dispatch on `Val(N)` and a rule for `static_nodes` (PR #111) |
 | New models | — | #103 (continues #62) | Bates, SABR, CEV (Bachelier and ShiftedProcess done) |
 
 ## Known issues

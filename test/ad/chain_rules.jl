@@ -13,6 +13,8 @@ using FinancialMonteCarlo.ChainRulesCore: ChainRulesCore, NoTangent
     @testset "set_parameters! $(nameof(typeof(model)))" for model in models
         test_rrule(FinancialMonteCarlo.set_parameters!, model, FinancialMonteCarlo.get_parameters(model) .* 1.01)
     end
+    # the nodes of a curve from a vector (#109): the pullback gives the tangent back as a vector
+    test_rrule(FinancialMonteCarlo.static_nodes, Val(3) ⊢ NoTangent(), [0.01, 0.02, 0.03])
     # on the host modes to_mode is the identity, and so is its pullback (#108); the device modes have no rule
     @testset "to_mode $(nameof(typeof(mode)))" for mode in (FinancialMonteCarlo.SerialMode(), FinancialMonteCarlo.MultiThreading(2))
         test_rrule(FinancialMonteCarlo.to_mode, [0.9, 1.0, 1.1], mode ⊢ NoTangent())
