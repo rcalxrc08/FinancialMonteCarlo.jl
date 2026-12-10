@@ -10,7 +10,7 @@ Engines and financial models, the shared simulation hooks, Sobol bodies, jumps, 
 | `models/models.jl` | the aggregator: the order of the files below |
 | `models/base_models.jl` | the hierarchy: `BaseProcess`, `AbstractMonteCarloEngine`, `AbstractMonteCarloProcess`, `ItoProcess`, `LevyProcess`, `FiniteActivityProcess`, `InfiniteActivityProcess`, `ScalarMonteCarloProcess`, `VectorialMonteCarloProcess`, `NDimensionalMonteCarloProcess`, `simulate` |
 | `models/utils.jl` | `gausscopulagen` |
-| `models/paths.jl` | the hooks (`step_drifts`, `path_sides`, `draw_buffer`, `draw_normals!`, `draw_subordinator!`, the hook `device_draws_and_partials!` of the CUDA extension, scalar draws), the kernels `bm_step!`, `exp_paths!`, `affine_carry!`, `add_carry!`, `carry_factors`; the Sobol path loop (`sobol_skip!`, `sobol_paths!`) and its inverse normal `normal_quantiles!` (AS241, D-017) |
+| `models/paths.jl` | the hooks (`step_drifts`, `path_sides`, `draw_buffer`, `draw_normals!`, `draw_subordinator!`, the hook `device_draws_and_partials!` of the CUDA extension, scalar draws), the kernels `bm_step!`, `exp_paths!`, `affine_carry!`, `add_carry!`, `carry_factors`; the Sobol path loop (`sobol_skip!`, `next_sobol_point!`, `sobol_paths!`) and its inverse normal `normal_quantiles!` (AS241, D-017) |
 | `models/brownian_motion.jl`, `models/brownian_motion_aug.jl`, `models/brownian_motion_sobol.jl` | `BrownianMotion` (plain, vector/curve drift, Sobol) |
 | `models/geometric_brownian_motion.jl`, `models/geometric_brownian_motion_aug.jl` | `GeometricBrownianMotion`, `GeometricBrownianMotionVec` |
 | `models/black_scholes.jl`, `models/bachelier.jl` | Black–Scholes; Bachelier (Brownian motion times the carry factors) |

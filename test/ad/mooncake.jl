@@ -42,6 +42,24 @@ using Mooncake, ForwardDiff, Random
         end
     end
 
+    @testset "SobolMC: the points have a rule (#97)" begin
+        # Sobol.next! bitcasts integers to floats: the point is drawn by the primal, with a zero tangent
+        x0 = [S0, sigma, r, d]
+        mc_sobol = MonteCarloConfiguration(128, Nstep_small; sampling = FinancialMonteCarlo.SobolMC())
+        legs = EuropeanOption(T, K) + AsianFixedStrikeOption(T, K)
+        models = (x -> BlackScholesProcess(x[2]), x -> HestonProcess(0.5, x[2], 0.0, 2.0, -0.7, 0.04), x -> KouProcess(x[2], 3.0, 0.3, 30.0, 20.0), x -> MertonProcess(x[2], 3.0, -0.05, 0.1), x -> LogNormalMixture((x[2], 0.3), (0.5,)), x -> VarianceGammaProcess(x[2], 0.1, 0.2))
+        @testset "model $k" for (k, build) in enumerate(models)
+            f(x) = pricer(build(x), Underlying(x[1], x[4]), ZeroRate(x[3]), mc_sobol, legs)
+            g_ref = ForwardDiff.gradient(f, x0)
+            cache = Mooncake.prepare_gradient_cache(f, x0)
+            price, (_, g) = Mooncake.value_and_gradient!!(cache, f, x0)
+            @test price ≈ f(x0)
+            @test g ≈ g_ref rtol = 1e-10
+            forward = Mooncake.prepare_derivative_cache(f, x0)
+            @test [Mooncake.value_and_derivative!!(forward, (f, Mooncake.zero_tangent(f)), (x0, Float64.(1:4 .== i)))[2] for i = 1:4] ≈ g_ref rtol = 1e-10
+        end
+    end
+
     @testset "default rng: seeding has a rule, refills go through" begin
         # 2000 paths draw past the 1002 numbers cached by the MersenneTwister.
         x0 = [S0, sigma, r, d]
