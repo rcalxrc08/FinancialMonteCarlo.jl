@@ -39,7 +39,8 @@ function device_partials_kernel!(x, d1, d2, law, seed::UInt32, ::Type{U}) where 
     end
     return
 end
-function device_launch!(kernel!, x::CuArray, mcBaseData::MonteCarloConfiguration, args...)
+# kernel! and args are only passed on to @cuda: typed, so that the host side is compiled for them (#104).
+function device_launch!(kernel!::K, x::CuArray, mcBaseData::MonteCarloConfiguration, args::Vararg{Any, N}) where {K, N}
     seed = rand(host_rng(mcBaseData), UInt32)
     U = typeof(get_rng_type(zero(eltype(x))))
     threads = 256

@@ -15,6 +15,8 @@ _Coding standards that hold in every stage._ (Layer 3 reference.)
   `path_sides`; no LAPACK in differentiated code.
 - `get_parameters`/`set_parameters!` through the generated `parameter_names`/`parameter_values`, never runtime Symbols.
 - Results inferred, also for arrays of payoffs of different types.
+- A `Function`, `Type` or `Vararg` argument only passed on is a type parameter (`f::F`, `::Type{T}`,
+  `args::Vararg{Any, N}`), as is a struct field holding a function (D-021, #104).
 - Reuse before writing: closed forms from FinancialToolbox, never by hand.
 - Each type file does its own `export`.
 - Formatting: JuliaFormatter, `.JuliaFormatter.toml` (margin=1200, long one-line signatures expected).
