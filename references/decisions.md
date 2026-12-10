@@ -206,7 +206,9 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
 - **Why:** Mooncake cannot differentiate a kernel launch (a pointer bitcast), nor thread a broadcast over a tuple of
   tuples; with the tuples as scalars it ran but gave NaN, so the step has its own rule as on the host.
 - **Consequences:** Mooncake reverse in `CudaMode` works for every model of `test/cuda/test_ad_cuda.jl`, equal to
-  ForwardDiff to 1e-10 (2026-12-09, MX150). Prices are bit-identical to before (same draws, same order).
+  ForwardDiff to 1e-10 (2026-12-09, MX150). Prices are bit-identical to before (same draws, same order). Device price
+  times before → after, alternating processes on the MX150: Kou 182-226 → 197-203 ms, Merton 163-234 → 190 ms, the
+  lognormal mixture 187.5 → 168 ms, at par within the spread of the runs.
 - **Status:** active
 
 ## D-021 (2026-12-09, #104) Function, Type and Vararg arguments only passed on are type parameters
