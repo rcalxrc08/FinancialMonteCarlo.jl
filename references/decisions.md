@@ -66,7 +66,7 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
 
 ## D-010 (2026-11-19, user) Zygote scope: the structs, not the simulations
 
-- **Decision:** constructors, `set_parameters!`, curves, `integral`, underlyings are Zygote-differentiable (two rrules);
+- **Decision:** constructors, `set_parameters!`, curves, `integral`, underlyings are Zygote-differentiable (rrules for `integral`, `set_parameters!`, `to_mode` and the curve nodes `static_nodes`);
   simulations are not targeted.
 - **Why:** FinancialCalibrator differentiates `vol_errors` through them (#80).
 - **Status:** active
@@ -207,6 +207,18 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   tuples; with the tuples as scalars it ran but gave NaN, so the step has its own rule as on the host.
 - **Consequences:** Mooncake reverse in `CudaMode` works for every model of `test/cuda/test_ad_cuda.jl`, equal to
   ForwardDiff to 1e-10 (2026-12-09, MX150). Prices are bit-identical to before (same draws, same order).
+- **Status:** active
+
+## D-021 (2026-12-09, #104) Function, Type and Vararg arguments only passed on are type parameters
+
+- **Decision:** an argument of type `Function`, `Type` or `Vararg` that a method only passes on to another call (and
+  does not call itself) is declared as a type parameter: `f::F`, `::Type{T}`, `args::Vararg{Any, N}`; a struct field
+  holding a function is a type parameter too (`MonteCarloDiffEqModel{M, F}`).
+- **Why:** Julia does not specialize a method on such an argument when it is only passed on, so the inner call becomes a
+  dynamic dispatch (found with PatternVectors#28). Fixed in `MonteCarloDiffEqModel.final_trasform`, `on_sobol_paths`,
+  `device_launch!` of the CUDA extension and the surface metrics.
+- **Consequences:** none of these was in a per-path loop; the gain is not measured. `MonteCarloDiffEqModel` has a second
+  type parameter, its default transform is `identity`.
 - **Status:** active
 
 ## D-022 (2026-12-09, #88) Control variates: one main run, the moments of the estimator

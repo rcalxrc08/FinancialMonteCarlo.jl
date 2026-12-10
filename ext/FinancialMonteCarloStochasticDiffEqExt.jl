@@ -21,7 +21,7 @@ function simulate!(X, mcProcess::MonteCarloDiffEqModel, ::AbstractUnderlying, rf
     diffeqmodel = mcProcess.model
     sol = solve(diffeqmodel, SOSRI(), EnsembleThreads(); trajectories = Nsim, dt = Dt, adaptive = false, ensemble_rng(mcBaseData)...)
     X .= [path.u[j] for path in sol.u, j = 1:(Nstep+1)]
-    f(x) = mcProcess.final_trasform(x)
+    f = mcProcess.final_trasform
     @. X = f(X)
     nothing
 end

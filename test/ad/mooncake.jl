@@ -4,6 +4,20 @@ using Mooncake, ForwardDiff, Random
 @testset "Mooncake" begin
     mc_xo = MonteCarloConfiguration(100, Nstep_small; rng = Xoshiro())
 
+    @testset "curves from vectors (#109)" begin
+        # curves built from vectors inside the function: one dynamic dispatch on the number of nodes, then static code (#109)
+        times = [0.0, 0.5, 1.0, 2.0]
+        curve_cases = (x -> FinancialMonteCarlo.integral(FinancialMonteCarlo.Curve(x, 2.0), 0.7), x -> FinancialMonteCarlo.integral(FinancialMonteCarlo.Curve(x, times), 1.3), x -> FinancialMonteCarlo.integral(FinancialMonteCarlo.Curve([0.01, 0.02, 0.03, 0.02], x), 1.3), x -> FinancialMonteCarlo.integral(FinancialMonteCarlo.ImpliedCurve(x, [0.5, 1.0, 2.0, 3.0]), 1.7), x -> FinancialMonteCarlo.integral(Underlying(S0, FinancialMonteCarlo.Curve(x, 2.0)).d, 0.7))
+        x_cases = ([0.01, 0.02, 0.03, 0.02], [0.01, 0.02, 0.03, 0.02], [0.0, 0.4, 1.1, 2.0], [0.01, 0.012, 0.015, 0.02], [0.01, 0.02, 0.03, 0.02])
+        @testset "case $k" for (k, (f, x)) in enumerate(zip(curve_cases, x_cases))
+            g_ref = ForwardDiff.gradient(f, x)
+            cache = Mooncake.prepare_gradient_cache(f, x)
+            @test Mooncake.value_and_gradient!!(cache, f, x)[2][2] ≈ g_ref rtol = 1e-10
+            forward = Mooncake.prepare_derivative_cache(f, x)
+            @test [Mooncake.value_and_derivative!!(forward, (f, Mooncake.zero_tangent(f)), (x, Float64.(1:4 .== i)))[2] for i = 1:4] ≈ g_ref rtol = 1e-10
+        end
+    end
+
     @testset "Kou European call: gradient matches ForwardDiff" begin
         # x = [S0, σ, λ, p, λ₊, λ₋, r, d, T]
         x0 = [S0, sigma, 5.0, 0.3, 30.0, 20.0, r, d, T]

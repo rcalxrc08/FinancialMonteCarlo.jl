@@ -1,14 +1,12 @@
-# simulate! is in the StochasticDiffEq extension.
-struct MonteCarloDiffEqModel{absdiffeqmodel} <: ScalarMonteCarloProcess{Float64}
+# simulate! is in the StochasticDiffEq extension. The transform is a type parameter, so that its calls in simulate! are
+# compiled for it (#104).
+struct MonteCarloDiffEqModel{absdiffeqmodel, F <: Function} <: ScalarMonteCarloProcess{Float64}
     model::absdiffeqmodel
-    final_trasform::Function
-    function MonteCarloDiffEqModel(model::absdiffeqmodel, final_trasform::Function) where {absdiffeqmodel}
-        return new{absdiffeqmodel}(model, final_trasform)
-    end
-    function MonteCarloDiffEqModel(model::absdiffeqmodel) where {absdiffeqmodel}
-        func(x) = identity(x)
-        return new{absdiffeqmodel}(model, func)
+    final_trasform::F
+    function MonteCarloDiffEqModel(model::absdiffeqmodel, final_trasform::F) where {absdiffeqmodel, F <: Function}
+        return new{absdiffeqmodel, F}(model, final_trasform)
     end
 end
+MonteCarloDiffEqModel(model) = MonteCarloDiffEqModel(model, identity)
 
 export MonteCarloDiffEqModel;

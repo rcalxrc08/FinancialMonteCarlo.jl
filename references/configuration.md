@@ -46,8 +46,11 @@ when a metric starts, with `to_mode(x, mode)` (`Adapt.adapt(mode_adaptor(mode), 
   isbits (#79): Enzyme needs no runtime activity, GPU kernels capture them.
 - The algorithms are the generic `AbstractVector` ones (`searchsortedlast`, early returns): a tuple prototype with
   branch-free loops was slower at large N and compiled for tens of seconds (measurements on #79). N is in the type:
-  built from vectors (`Curve(r, T)`, `ImpliedCurve`) the type is known only at run time (one dispatch where the curve is
-  built, e.g. FinancialCalibrator's `adapter`), from tuples it is inferred.
+  built from vectors (`Curve(r, T)`, `ImpliedCurve`) the type is known only at run time: one dispatch on `Val(N)` where
+  the curve is built (`curve_from_nodes`), then the conversion `static_nodes` and the constructor are compiled for N
+  (#109: 2.2 → 0.1 μs for 10 nodes); `static_nodes` has a Zygote rule (the pullback gives the tangent back as a vector,
+  36-52 → 4-8 μs). `ImpliedCurve` keeps its arithmetic on the vectors given (on `SVector`s Zygote took 160 μs). From
+  tuples the type is inferred.
 - Curves combine with `+`, `-`, `*`, `/` with numbers (`map` on the values); between two curves only `+` and `-`, which
   return a lazy `CurveDifference` (`integral` is the difference of the integrals, exact; the drift `r - d` when both
   are curves), no `*` or `/` (#81). `AbstractCurve` is the supertype of both, and what the engines
