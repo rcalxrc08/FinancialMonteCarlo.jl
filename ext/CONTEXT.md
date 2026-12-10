@@ -10,7 +10,7 @@ them.
 | `FinancialMonteCarloCUDAExt/FinancialMonteCarloCUDAExt.jl` | `array_type`, `mode_adaptor`, `seed_device!` for `CudaMode`; `draw_normals!`, `device_draw` and `device_draws_and_partials!` (Gamma, InverseGaussian), the jump kernel, European payoffs over scalars (D-018), Asian `Union` |
 | `FinancialMonteCarloCUDAMooncakeExt.jl` | Mooncake rules of the device draws (#68): normals with no derivative, gamma and inverse Gaussian increments with their pathwise partials; of the device `add_jump_sizes!` (Kou, Merton) and `lnm_step!` (lognormal mixture), #100, D-020 |
 | `FinancialMonteCarloReactantExt.jl` | the validations skip traced conditions, `parameter_at` reads a traced vector (D-015, #91); tests in `test/reactant/` |
-| `FinancialMonteCarloMooncakeExt.jl` | zero-derivative `set_seed!`; `rrule!!`/`frule!!` of the kernels |
+| `FinancialMonteCarloMooncakeExt.jl` | zero-derivative `set_seed!`, `sobol_skip!`; `rrule!!`/`frule!!` of the kernels and of the Sobol points (`next_sobol_point!`, #97) |
 | `FinancialMonteCarloEnzymeCoreExt.jl` | inactive `set_seed!` and scalar draws; `augmented_primal`/`reverse` of the kernels |
 | `FinancialMonteCarloDualNumbersExt.jl` | dual-number methods |
 | `FinancialMonteCarloStochasticDiffEqExt.jl` | simulation of `MonteCarloDiffEqModel` (SOSRI, `EnsembleThreads`) |

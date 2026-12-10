@@ -64,7 +64,7 @@ end
 @testset "other subordinator laws: on the host, copied" begin
     # a law with no device sampler: drawn by Distributions on the host
     model = SubordinatedBrownianMotion(sigma, 0.01, 0.1, Exponential(T / Nstep))
-    S = simulate(model, und, gpu(), T)
+    S = simulate(model, gpu(), T)
     @test S isa CuMatrix{Float64}
-    @test abs(mean(Array(S)[:, end]) - mean(simulate(model, und, cpu(), T)[:, end])) < 0.01
+    @test abs(mean(Array(S)[:, end]) - mean(simulate(model, cpu(), T)[:, end])) < 0.01
 end

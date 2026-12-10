@@ -69,9 +69,9 @@ each `T[i]` equals `r[i] * T[i]`: use it to turn zero rates (or dividend yields)
 `T` into a [`FinancialMonteCarlo.Curve`](@ref). `r` and `T` are two vectors or two tuples; with a scalar `T` the
 maturities are `T/N, 2T/N, ..., T`.
 """
-# The arithmetic stays on the vectors given (#109: on SVectors Zygote took 160 μs for 10 nodes, on Vectors 21 μs), the
-# nodes become SVectors at the end, in curve_from_nodes
 function ImpliedCurve(r_::AbstractVector{num1}, T::AbstractVector{num2}) where {num1 <: Number, num2 <: Number}
+    # The arithmetic stays on the vectors given (#109: on SVectors Zygote took 160 μs for 10 nodes, on Vectors 21 μs),
+    # the nodes become SVectors at the end, in curve_from_nodes
     check_dimension(length(r_) == length(T), "One rate per maturity")
     check_argument(length(r_) >= 1, "At least one rate")
     # the integral of the piecewise linear curve up to T_i is r_i T_i: on each interval the mean of the curve, the mean of

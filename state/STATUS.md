@@ -30,7 +30,7 @@ Left: Kou (jump kernel), the lognormal mixture (tuple broadcast), Enzyme. Found 
 #96 (closed, released in 0.10.3): the Sobol normals from AS241 in two passes (`normal_quantiles!`, D-017), Sobol path-steps
 1.4-1.5x faster (Black-Scholes 42-47 → 31 ns, Heston 79-82 → 55-60); blocks of points and the path layout measured, no
 gain. VibratoMonteCarlo 0.7.4 uses `normal_quantiles!` and `sobol_skip!`.
-FinancialMonteCarlo#97: Mooncake fails with SobolMC (bitcast in `Sobol.next!`), open. #98 (2026-12-07, 0.10.3): the StochasticDiffEq
+#97 (2026-12-09, branch `claude/issue-97-mooncake-sobol`): Mooncake with SobolMC, the Sobol point drawn by `next_sobol_point!` with a zero-tangent rule (the bitcast of `Sobol.next!`). #98 (2026-12-07, 0.10.3): the StochasticDiffEq
 extension seeds the ensemble from the configuration (CI failed on the unseeded Kou forward).
 
 0.10.0 (2026-11-25, breaking, #72, D-014): the underlying is an argument, `pricer(model, underlying, zeroCurve, method,

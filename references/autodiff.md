@@ -40,8 +40,11 @@ AD (ForwardDiff, ReverseDiff, Mooncake, Enzyme, DualNumbers, TaylorSeries, Hyper
 ## Mooncake
 
 Works with any RNG: `FinancialMonteCarloMooncakeExt` makes `set_seed!` a zero-derivative primitive, because seeding the
-default `MersenneTwister` ends in a foreigncall into libdSFMT. Mooncake's first rule build is slow (~2 min in
-`test/ad/mooncake.jl`).
+default `MersenneTwister` ends in a foreigncall into libdSFMT. With `SobolMC` the point of a path is drawn by
+`next_sobol_point!` (`Sobol.next!` and the normals of `normal_quantiles!`), a primitive with a zero tangent: `next!`
+bitcasts the integers of the sequence to floats, which Mooncake refuses on a differentiable vector (#97); the pullback
+restores the point, its normals buffer and the state of the sequence. `sobol_skip!` is zero-derivative. Mooncake's
+first rule build is slow (~2 min in `test/ad/mooncake.jl`).
 
 ## Enzyme (forward and reverse)
 
