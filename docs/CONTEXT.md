@@ -20,6 +20,10 @@ in `stable/`).
 - A new model gets a card in `src/manual/bestiary.md`; a new payoff a row in `src/manual/payoff_bestiary.md`.
 - Measured numbers say on which machine they were taken.
 - `make.jl` sets `canonical = "https://rcalxrc08.github.io/FinancialMonteCarlo.jl/stable/"` in `Documenter.HTML`, so search engines index one copy of each page; change it with the deployment.
+- GR is capped at 0.73.27 in `Project.toml`: from 0.73.28 (0.73.29 included), once a process has drawn a few
+  figures, GR draws new colours with its colormap's (purple, grey) instead of the theme's
+  ([sciapp/gr#210](https://github.com/sciapp/gr/issues/210), closed as fixed in 0.73.29, which still does it;
+  checked 2026-12-11). Remove the cap when a GR release draws `docs/figures.jl` in the theme colours.
 
 ## Outputs
 
