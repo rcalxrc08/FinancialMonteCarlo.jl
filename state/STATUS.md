@@ -1,24 +1,30 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-12-10
+the index an agent reads first._ Updated: 2026-12-12
 
 ## Current focus
 
-#104 (2026-12-09, D-021, unreleased): `Function`/`Type`/`Vararg` arguments only passed on are type parameters
+0.11.1 (2026-12-12, General and LocalRegistry): #100, #104, #88, #97, #108, #109. Timed against 0.11.0 on
+`benchmark/benchmarks.jl` (38 benchmarks, three alternating fresh processes per version, same manifest): minima 1.003
+in geometric mean (0.92 to 1.05), medians 1.010, no benchmark with more allocations. The copula basket, 4-6% slower in
+each pair of that pass (the old version ran first), ties in four more rounds with the order alternated (best 147 ms
+against 151 ms, medians 162-167 against 160-169 ms); #104 has no measurable effect on the suite.
+
+#104 (2026-12-09, D-021, released in 0.11.1): `Function`/`Type`/`Vararg` arguments only passed on are type parameters
 (`MonteCarloDiffEqModel{M, F}`, `on_sobol_paths`, `device_launch!`, the surface metrics); not measured.
 
-#88 (2026-12-09, D-022, master, unreleased): the control variate main run simulates once with the
+#88 (2026-12-09, D-022, released in 0.11.1): the control variate main run simulates once with the
 payoff and its control concretely typed (`control_variate_values`, `Y = X + c (V - E[V])`); `variance`/`confinter` report
 the moments of the estimator, also batched; `paths_per_draw` of the inner sampling. Prices equal up to rounding. #89 (the
 method redesign) builds on it.
 
-#100 (2026-12-09, D-020, master, unreleased): Mooncake reverse in `CudaMode` for Kou, Merton and the lognormal mixture
+#100 (2026-12-09, D-020, released in 0.11.1): Mooncake reverse in `CudaMode` for Kou, Merton and the lognormal mixture
 (the device jumps through `add_jump_sizes!` with a rule, the device mixture step with a rule from the host partials):
 equal to ForwardDiff to 1e-10 on the GPU, prices bit-identical. Every model of `test/cuda/test_ad_cuda.jl` now works
 with Mooncake reverse on the device; Enzyme stays blocked upstream (#101).
 
-0.11.0 (2026-12-08, LocalRegistry only for now; General later): #67 (jump sizes by inversion with every sampling, D-019:
+0.11.0 (2026-12-08, LocalRegistry, General since): #67 (jump sizes by inversion with every sampling, D-019:
 seeded `StandardMC` prices of Kou and Merton move within the Monte Carlo error, hence the minor bump) and
 `subordinator_type(law)`, the number type of subordinator draws, for VibratoMonteCarlo#89 (Float32 VG/NIG).
 
@@ -38,7 +44,7 @@ Left: Kou (jump kernel), the lognormal mixture (tuple broadcast), Enzyme. Found 
 #96 (closed, released in 0.10.3): the Sobol normals from AS241 in two passes (`normal_quantiles!`, D-017), Sobol path-steps
 1.4-1.5x faster (Black-Scholes 42-47 → 31 ns, Heston 79-82 → 55-60); blocks of points and the path layout measured, no
 gain. VibratoMonteCarlo 0.7.4 uses `normal_quantiles!` and `sobol_skip!`.
-#97 (2026-12-09, branch `claude/issue-97-mooncake-sobol`): Mooncake with SobolMC, the Sobol point drawn by `next_sobol_point!` with a zero-tangent rule (the bitcast of `Sobol.next!`). #98 (2026-12-07, 0.10.3): the StochasticDiffEq
+#97 (2026-12-09, merged, released in 0.11.1): Mooncake with SobolMC, the Sobol point drawn by `next_sobol_point!` with a zero-tangent rule (the bitcast of `Sobol.next!`). #98 (2026-12-07, 0.10.3): the StochasticDiffEq
 extension seeds the ensemble from the configuration (CI failed on the unseeded Kou forward).
 
 0.10.0 (2026-11-25, breaking, #72, D-014): the underlying is an argument, `pricer(model, underlying, zeroCurve, method,
@@ -55,7 +61,7 @@ StochasticDiffEq), #85 (`@non_differentiable` validations, D-013), `parameter_co
 |:--|:--|:--|:--|
 | Surfaces: `EuropeanOptionSurface` on ArraysOfArrays, a fallback per metric (D-016) | merged | #83 (closed) | released in 0.10.2; FinancialCalibrator's loss on it (FinancialCalibrator#56), FinancialFFT's batched pricer (FinancialFFT#92) |
 | Reactant: traced numbers in models, `set_parameters!` and smiles (weak extension, D-015) | `master`, 0.10.1 | #91 | done; FinancialCalibrator 0.4.4 compiles its closed-form loss with Reactant |
-| Zygote on the structs | `claude/issue-109-curve-from-vector` | #80 (closed 2026-12-09), #108 (closed), #109 | #108: `to_mode` rule on the host modes (PR #110, merged 2026-12-10); #109: curves from vectors, one dispatch on `Val(N)` and a rule for `static_nodes` (PR #111) |
+| Zygote on the structs | `claude/issue-109-curve-from-vector` | #80 (closed 2026-12-09), #108 (closed), #109 | #108: `to_mode` rule on the host modes (PR #110, merged 2026-12-10); #109: curves from vectors, one dispatch on `Val(N)` and a rule for `static_nodes` (PR #111, merged); both released in 0.11.1 |
 | New models | — | #103 (continues #62) | Bates, SABR, CEV (Bachelier and ShiftedProcess done) |
 
 ## Known issues
