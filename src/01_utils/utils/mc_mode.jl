@@ -54,13 +54,14 @@ struct HostAdaptor end
 mode_adaptor(::AbstractMode) = HostAdaptor()
 to_mode(x, mode::AbstractMode) = Adapt.adapt(mode_adaptor(mode), x)
 # On the host modes the values do not change: the pullback is the identity on x (#108). Without the rule Zygote traces
-# Adapt.adapt and cannot infer the pullback of every pricer that calls to_mode (5 μs, Any). The device modes keep the
-# Adapt path (nothing: no rule), whose tangents live on the device.
+# Adapt.adapt and cannot infer the pullback of every pricer that calls to_mode (5 μs, Any). The device modes opt out and
+# keep the Adapt path, whose tangents live on the device: a method that returns nothing is a rule to Zygote, which
+# destructured it and failed on every gradient in CudaMode (#114, 0.11.1).
 function ChainRulesCore.rrule(::typeof(to_mode), x, mode::AbstractMode)
     to_mode_pullback(Δ) = (NoTangent(), Δ, NoTangent())
     return to_mode(x, mode), to_mode_pullback
 end
-ChainRulesCore.rrule(::typeof(to_mode), x, ::AbstractCudaMode) = nothing
+ChainRulesCore.@opt_out ChainRulesCore.rrule(::typeof(to_mode), ::Any, ::AbstractCudaMode)
 
 # The modes splitting the paths into batches, see batches.jl
 abstract type AbstractBatchedMode <: ParallelMode end

@@ -76,7 +76,8 @@ first rule build is slow (~2 min in `test/ad/mooncake.jl`).
   generated `parameter_tangent_values`, `LogNormalMixture` and `ShiftedProcess` methods; the underlying's tangent passed
   through; 0.56-0.67 ms → 11-19 μs), `to_mode` on the host modes (`mc_mode.jl`: the identity, so its pullback is the
   identity on the input; without it Zygote traced `Adapt.adapt` and could not infer the pullback of a `pricer` that calls
-  it; 5.6-7.0 → 2.5-3.2 μs for a smile, #108; the device modes have no rule) and `static_nodes` (`curves.jl`, a `Vector`
+  it; 5.6-7.0 → 2.5-3.2 μs for a smile, #108; the device modes opt out with `@opt_out`, since a method returning
+  `nothing` is a rule to Zygote, which failed on it in 0.11.1, #114) and `static_nodes` (`curves.jl`, a `Vector`
   to the `SVector` nodes of a curve: the identity on the values, #109). All tested by ChainRulesTestUtils' `test_rrule`
   in `test/ad/chain_rules.jl` (the integral not on a node, where it has a kink); Mooncake and Enzyme differentiate a
   curve built from vectors inside the function to ForwardDiff to 1e-10 (`test/ad/mooncake.jl`, `test/ad/enzyme.jl`).
