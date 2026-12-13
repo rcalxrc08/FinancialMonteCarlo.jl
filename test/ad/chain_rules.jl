@@ -15,10 +15,13 @@ using FinancialMonteCarlo.ChainRulesCore: ChainRulesCore, NoTangent
     end
     # the nodes of a curve from a vector (#109): the pullback gives the tangent back as a vector
     test_rrule(FinancialMonteCarlo.static_nodes, Val(3) ⊢ NoTangent(), [0.01, 0.02, 0.03])
-    # on the host modes to_mode is the identity, and so is its pullback (#108); the device modes have no rule
+    # on the host modes to_mode is the identity, and so is its pullback (#108); the device modes opt out (#114)
     @testset "to_mode $(nameof(typeof(mode)))" for mode in (FinancialMonteCarlo.SerialMode(), FinancialMonteCarlo.MultiThreading(2))
         test_rrule(FinancialMonteCarlo.to_mode, [0.9, 1.0, 1.1], mode ⊢ NoTangent())
         test_rrule(FinancialMonteCarlo.to_mode, 0.5, mode ⊢ NoTangent())
     end
-    @test ChainRulesCore.rrule(FinancialMonteCarlo.to_mode, [1.0], FinancialMonteCarlo.CudaMode()) === nothing
+    # an opt-out, not a method returning nothing: Zygote takes such a method for a rule and fails on it (#114)
+    opt_out(mode) = parentmodule(which(ChainRulesCore.no_rrule, Tuple{typeof(FinancialMonteCarlo.to_mode), Vector{Float64}, typeof(mode)})) === FinancialMonteCarlo
+    @test opt_out(FinancialMonteCarlo.CudaMode())
+    @test !opt_out(FinancialMonteCarlo.SerialMode())
 end

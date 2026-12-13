@@ -1,9 +1,14 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-12-12
+the index an agent reads first._ Updated: 2026-12-13
 
 ## Current focus
+
+#114 (2026-12-13, unreleased): Zygote failed on every gradient in `CudaMode` in 0.11.1 (`MethodError: iterate(::Nothing)`):
+the device modes of `to_mode` had a method `rrule(…) = nothing`, which Zygote takes for a rule; now an `@opt_out`.
+Found by FinancialFFT's GPU suite (48 Zygote errors); the reproducer of #114 gives the gradient with the fix.
+Needs a patch release (0.11.2).
 
 0.11.1 (2026-12-12, General and LocalRegistry): #100, #104, #88, #97, #108, #109. Timed against 0.11.0 on
 `benchmark/benchmarks.jl` (38 benchmarks, three alternating fresh processes per version, same manifest): minima 1.003
