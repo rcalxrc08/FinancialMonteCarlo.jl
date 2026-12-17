@@ -1,9 +1,15 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-12-13
+the index an agent reads first._ Updated: 2026-12-17
 
 ## Current focus
+
+#117 (2026-12-17, D-023, PR open on `claude/issue-117-namedtuple`, version 0.12.0, not registered): `get_parameters`
+returns a `NamedTuple` (no allocation; `ShiftedProcess` a flat merge with `α`), `set_parameters!(model, ::NamedTuple)`,
+`parameter_vector` flattens for optimizers (`NEWS.md`). Breaking: FinancialCalibrator (`calibrate.jl:117`,
+`sensitivities.jl:200`), FinancialChebyshev (by name), FinancialFFT, VibratoMonteCarlo, FinancialClosedForms need
+compat bumps, released with the user's OK.
 
 0.11.2 (2026-12-13, General and LocalRegistry): #114, Zygote failed on every gradient in `CudaMode` in 0.11.1
 (`MethodError: iterate(::Nothing)`): the device modes of `to_mode` had a method `rrule(…) = nothing`, which Zygote
@@ -67,6 +73,7 @@ StochasticDiffEq), #85 (`@non_differentiable` validations, D-013), `parameter_co
 | Surfaces: `EuropeanOptionSurface` on ArraysOfArrays, a fallback per metric (D-016) | merged | #83 (closed) | released in 0.10.2; FinancialCalibrator's loss on it (FinancialCalibrator#56), FinancialFFT's batched pricer (FinancialFFT#92) |
 | Reactant: traced numbers in models, `set_parameters!` and smiles (weak extension, D-015) | `master`, 0.10.1 | #91 | done; FinancialCalibrator 0.4.4 compiles its closed-form loss with Reactant |
 | Zygote on the structs | `claude/issue-109-curve-from-vector` | #80 (closed 2026-12-09), #108 (closed), #109 | #108: `to_mode` rule on the host modes (PR #110, merged 2026-12-10); #109: curves from vectors, one dispatch on `Val(N)` and a rule for `static_nodes` (PR #111, merged); both released in 0.11.1 |
+| Parameters as a NamedTuple (D-023) | `claude/issue-117-namedtuple` | #117 | review the PR; then the downstream updates and the release of 0.12.0 |
 | New models | — | #103 (continues #62) | Bates, SABR, CEV (Bachelier and ShiftedProcess done) |
 
 ## Known issues

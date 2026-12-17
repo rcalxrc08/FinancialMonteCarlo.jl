@@ -67,7 +67,7 @@ using Enzyme, ForwardDiff, Random
         shifted = ShiftedProcess(LogNormalMixture((0.2, 0.3), (0.6,)), 0.1)
         @noinline escape_mixture(m, u) = m.model.η[1] * u.S0 + m.model.λ[1] * m.α
         f_nested(x) = escape_mixture(FinancialMonteCarlo.set_parameters!(shifted, x), underlying)
-        x0 = FinancialMonteCarlo.get_parameters(shifted)
+        x0 = FinancialMonteCarlo.parameter_vector(FinancialMonteCarlo.get_parameters(shifted))
         @test Enzyme.gradient(Enzyme.Reverse, Enzyme.Const(f_nested), x0)[1] ≈ ForwardDiff.gradient(f_nested, x0) rtol = 1e-12
         # a price on the curve
         mc_xo = MonteCarloConfiguration(500, Nstep_small; rng = Xoshiro())

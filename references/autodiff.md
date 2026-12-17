@@ -73,7 +73,8 @@ first rule build is slow (~2 min in `test/ad/mooncake.jl`).
 - Three `ChainRulesCore.rrule`s (the only ones in `src/`): `integral(::Curve, ::Number)` (closed-form partials in
   `integral_partials`, `curves.jl`: trapezoid weights, `value_at`, the times; 483 → 4 μs on the DAX curve) and
   `set_parameters!` (`io_utils.jl`: the tangent of the returned model read back in `get_parameters` order by the
-  generated `parameter_tangent_values`, `LogNormalMixture` and `ShiftedProcess` methods; the underlying's tangent passed
+  generated `parameter_tangent_values`, `LogNormalMixture` and `ShiftedProcess` methods; the rule is on the vector
+  method, the one optimizers call, the `NamedTuple` method has none; the underlying's tangent passed
   through; 0.56-0.67 ms → 11-19 μs), `to_mode` on the host modes (`mc_mode.jl`: the identity, so its pullback is the
   identity on the input; without it Zygote traced `Adapt.adapt` and could not infer the pullback of a `pricer` that calls
   it; 5.6-7.0 → 2.5-3.2 μs for a smile, #108; the device modes opt out with `@opt_out`, since a method returning

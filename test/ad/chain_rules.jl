@@ -11,7 +11,7 @@ using FinancialMonteCarlo.ChainRulesCore: ChainRulesCore, NoTangent
     end
     models = (BlackScholesProcess(sigma), HestonProcess(0.3, 0.2, 0.0, 1.5, -0.5, 0.04), LogNormalMixture((0.2, 0.3), (0.6,)), ShiftedProcess(LogNormalMixture((0.2, 0.3, 0.25), (0.4, 0.3)), 0.1), ShiftedProcess(BlackScholesProcess(sigma), 0.2))
     @testset "set_parameters! $(nameof(typeof(model)))" for model in models
-        test_rrule(FinancialMonteCarlo.set_parameters!, model, FinancialMonteCarlo.get_parameters(model) .* 1.01)
+        test_rrule(FinancialMonteCarlo.set_parameters!, model, FinancialMonteCarlo.parameter_vector(FinancialMonteCarlo.get_parameters(model)) .* 1.01)
     end
     # the nodes of a curve from a vector (#109): the pullback gives the tangent back as a vector
     test_rrule(FinancialMonteCarlo.static_nodes, Val(3) ⊢ NoTangent(), [0.01, 0.02, 0.03])

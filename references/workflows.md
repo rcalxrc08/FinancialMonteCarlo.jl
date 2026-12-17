@@ -40,7 +40,7 @@ julia -e 'using JuliaFormatter; format(".")'                                   #
 
 1. Bump `version` in `Project.toml` on master (breaking changes: minor bump while 0.x), wait for CI to be green.
 2. Register by commenting on the release commit on GitHub, with release notes (sections: Breaking changes, New features,
-   Performance, Bug fixes): `gh api repos/rcalxrc08/FinancialMonteCarlo.jl/commits/<sha>/comments -F body=@notes.md`,
+   Performance, Bug fixes; from `NEWS.md` since 0.12, which collects them as changes land): `gh api repos/rcalxrc08/FinancialMonteCarlo.jl/commits/<sha>/comments -F body=@notes.md`,
    where `notes.md` starts with `@JuliaRegistrator register` then `Release notes:`. AutoMerge merges in ~20 minutes.
 3. **Tag by hand**, TagBot usually does not: `git tag -a vX.Y.Z -m "FinancialMonteCarlo vX.Y.Z" <sha>`,
    `git push GitHub vX.Y.Z`, then `gh release create vX.Y.Z -R rcalxrc08/FinancialMonteCarlo.jl --title vX.Y.Z

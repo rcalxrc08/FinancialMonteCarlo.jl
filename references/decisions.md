@@ -131,8 +131,9 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   of a `set_parameters!` method for traced arrays, which would be ambiguous with the model-specific ones.
 - **Consequences:** an invalid traced parameter gives NaN prices, not a `DomainError`; `set_parameters!` reads its
   vector only through `parameter_at`. A condition with two comparisons is written `(a <= x) & (x <= b)`, not chained (`a <= x <= b`
-  is `&&`, a branch on a traced value: Heston's ρ, Kou's p). `get_parameters` of a `ShiftedProcess` does not trace
-  (`vcat` of a traced vector and number, EnzymeAD/Reactant.jl#3857); the calibrations only call `set_parameters!` inside. The smile keeps `isCall <: AbstractVector{Bool}` (flags on the host); traced flag
+  is `&&`, a branch on a traced value: Heston's ρ, Kou's p). `parameter_vector` of a `ShiftedProcess`'s parameters
+  does not trace when they mix a traced vector and number (`vcat`, EnzymeAD/Reactant.jl#3857; `get_parameters` is a
+  NamedTuple since #117); the calibrations only call `set_parameters!` inside. The smile keeps `isCall <: AbstractVector{Bool}` (flags on the host); traced flag
   arrays wait for a caller that needs them.
 - **Status:** active
 
@@ -237,6 +238,21 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   variance is that of the price.
 - **Consequences:** prices equal to the former ones up to rounding, not bit for bit (`mean` is linear). `variance` and
   `confinter` with `ControlVariates` report the reduced variance.
+- **Status:** active
+
+## D-023 (2026-12-17, #117) Parameters are a NamedTuple; flattened only for optimizers
+
+- **Decision:** `get_parameters(x)` returns `NamedTuple{parameter_names(T)}(parameter_values(x))` (a tuple field stays
+  a tuple); a `ShiftedProcess` gives the flat merge of its model's parameters and `α`. `set_parameters!` takes that
+  NamedTuple (a subset keeps the other values) next to the flat `AbstractVector` method, which keeps the Zygote rule.
+  `parameter_vector(params)` is the one helper flattening a NamedTuple into a vector in order.
+- **Why:** the vector cost one to eight heap allocations per call and lost the names: FinancialChebyshev looked the
+  parameters up with `findfirst` on `parameter_names` at every `pricer` call. A NamedTuple is isbits for a model, read
+  by name at compile time, and passes to the GPU and the AD back-ends as a value.
+- **Consequences:** breaking (0.12): code indexing `get_parameters(x)[i]` or handing it to an optimizer calls
+  `parameter_vector` first (FinancialCalibrator `calibrate.jl`, `sensitivities.jl`; FinancialChebyshev reads by name).
+  A shift of a shifted model is not supported (the name `α` would repeat). The flat vector of a model without
+  parameters (`Spot`) is a `Vector{Union{}}`.
 - **Status:** active
 
 ## Search visibility (2026-12-02)
