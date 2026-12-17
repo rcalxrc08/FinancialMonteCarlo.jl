@@ -7,5 +7,5 @@ Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 FinancialMonteCarlo = {path = "../.."}
 
 [compat]
-FinancialMonteCarlo = "0.10"
+FinancialMonteCarlo = "0.12"
 Reactant = "0.2.309"

@@ -11,7 +11,8 @@ for a `MarketDataSet`, which holds the underlyings by name), the mode inside the
 changed with `with_mode`), device placement through `to_mode`/`mode_adaptor` and dispatch on `AbstractCudaMode`. A
 change of these names is a breaking change for those packages too. VibratoMonteCarlo also reuses the jump helpers
 (`JumpList`, `add_jump!`, `jump_quantile`, `on_sobol_paths`) and `smile_to_options`; FinancialCalibrator the curves,
-`set_parameters!`/`get_parameters` and their Zygote rules.
+`set_parameters!`/`get_parameters` (a `NamedTuple` since 0.12, #117), `parameter_vector` and the Zygote rule of
+`set_parameters!`. FinancialChebyshev reads the parameters by name.
 
 ## Exports (checked 2026-11-22 with `names(FinancialMonteCarlo)`)
 
@@ -28,4 +29,4 @@ Not exported, used qualified (`FinancialMonteCarlo.X`) by users and the other pa
 `MultiThreading`, `MultiProcess`, `CudaMode`, `AbstractCudaMode`), the samplings (`StandardMC`, `AntitheticMC`,
 `SobolMC`, `ControlVariates`), `execution_mode`, `with_mode`, `to_mode`, `Curve`, `ImpliedCurve`, `underlying(market, key)`, the smiles
 (`EuropeanOptionSmile`, `BinaryEuropeanOptionSmile`), `Position`, `Portfolio`, `distribution`, `get_parameters`,
-`set_parameters!`, `integral`. `docs/src/api.md` lists every exported or documented name.
+`set_parameters!`, `parameter_vector`, `parameter_count`, `integral`. `docs/src/api.md` lists every exported or documented name.

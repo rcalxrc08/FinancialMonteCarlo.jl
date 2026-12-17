@@ -17,7 +17,7 @@ end
     ref(isCall, strike = K) = bachelier_price(F, v, strike, exp(-r * T), isCall)
 
     @testset "parameters" begin
-        @test FinancialMonteCarlo.get_parameters(model) == [σ_N]
+        @test FinancialMonteCarlo.get_parameters(model) === (σ = σ_N,)
         @test occursin("BachelierProcess", capture_stdout(() -> display(model)))
         @test_throws DomainError BachelierProcess(-σ_N)
     end
