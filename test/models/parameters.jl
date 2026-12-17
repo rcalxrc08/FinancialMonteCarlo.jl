@@ -4,13 +4,16 @@ using ForwardDiff
 # get_parameters / set_parameters! round trip for every model, by name and through the flat vector of an optimizer; all
 # must be inferred (callers such as calibration loops rely on it), with Float64 and with dual parameters.
 const FMC = FinancialMonteCarlo
+allocations_of_get(model) = @allocated FMC.get_parameters(model)
 @testset "get_parameters and set_parameters!" begin
     models = [BlackScholesProcess(sigma), HestonProcess(0.2, 0.2, 0.1, 1.5, -0.5, 0.04), KouProcess(0.2, 3.0, 0.3, 9.0, 5.0), MertonProcess(0.2, 3.0, -0.05, 0.1), VarianceGammaProcess(0.2, -0.03, 0.16), NormalInverseGaussianProcess(0.2, -0.03, 0.16), LogNormalMixture((0.2, 0.3, 0.25), (0.3, 0.4)), BachelierProcess(20.0), ShiftedProcess(HestonProcess(0.2, 0.2, 0.1, 1.5, -0.5, 0.04), 0.1), ShiftedProcess(LogNormalMixture((0.2, 0.3, 0.25), (0.3, 0.4)), 0.1), BrownianMotion(0.2, 0.01)]
     @testset "$(nameof(typeof(model)))" for model in models
         params = @inferred FMC.get_parameters(model)
         @test params isa NamedTuple
         @test isbits(params)
-        @test (@allocated FMC.get_parameters(model)) == 0
+        # measured inside a function after a warm-up call: on Julia 1.10 @allocated at testset scope counts the call itself
+        allocations_of_get(model)
+        @test allocations_of_get(model) == 0
         @test (@inferred FMC.set_parameters!(model, params)) == model
         flat = @inferred FMC.parameter_vector(params)
         @test flat isa Vector{Float64}
