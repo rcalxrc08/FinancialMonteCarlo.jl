@@ -36,7 +36,8 @@ jobs:
       # generates code for the features it saw at precompile time, and a cache restored on a runner with another CPU
       # made LLVM abort on Julia 1.10 ("Do not know how to split", #113). The cache is keyed on the CPU model.
       - id: cpu
-        run: echo "model=$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | sha256sum | cut -c1-12)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "model=$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | sha256sum | cut -c1-12)" >> "$GITHUB_OUTPUT"
       - uses: julia-actions/cache@v3
         with:
           cache-name: julia-cache-${{ matrix.version }}-${{ steps.cpu.outputs.model }}
