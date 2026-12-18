@@ -23,13 +23,12 @@ _Why each dependency exists, hard or weak, and its compat floor._ (Layer 3 refer
 | `Mooncake` | weak | zero-derivative `set_seed!`, kernel rules | 0.5 |
 | `VectorizedRNG` | weak | an alternative rng | 0.2 |
 
-Julia floor 1.10 (CI 1.10 and 1.13.3).
+Julia floor 1.10 (CI 1.10 and 1).
 
 Upstream workarounds (cite issue and version; recheck on every upstream release, remove when fixed):
 
 | Workaround | Upstream issue | Affected versions | Last checked |
 |:--|:--|:--|:--|
-| CI pinned to Julia 1.13.3 | EnzymeAD/Enzyme.jl#4051 (fixed in Enzyme 0.13.220) | Enzyme < 0.13.220 on Julia 1.13.4 | 2026-11-18 |
 | `set_runtime_activity` for positions on Julia 1.10 | Enzyme on 1.10 (#66) | Julia 1.10 | 2026-11-19 |
 | `@test_broken` Enzyme in `CudaMode` | JuliaGPU/CUDA.jl#3332, EnzymeAD/Enzyme.jl#3741, #4094 (#68, now #101) | CUDA 6.5.1, Enzyme 0.13.221 | 2026-11-19 |
 | Mooncake rules for the device draws, European payoffs over scalars on the device (D-018) | Mooncake rejects ScopedValues (CURAND), pointer bitcasts (kernel launch) and closures in device broadcasts (#68) | Mooncake 0.5.74, CUDA 6.6.0 | 2026-12-07 |

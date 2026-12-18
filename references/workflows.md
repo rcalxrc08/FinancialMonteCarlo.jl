@@ -30,9 +30,9 @@ julia -e 'using JuliaFormatter; format(".")'                                   #
 
 - The main remote is GitHub (`github.com/rcalxrc08/FinancialMonteCarlo.jl`, the `GitHub` remote); GitLab (`origin`,
   whose push URLs also include GitHub) is a legacy mirror, not pushed since 0.5.2: push to `GitHub`.
-- GitHub Actions: CI (Julia 1.10 and 1.13.3), Benchmarks, Documentation, CompatHelper, TagBot. Since 2026-11-14 CI pins
-  1.13.3 instead of 1: Enzyme aborted on Julia 1.13.4 (EnzymeAD/Enzyme.jl#4051, fixed in Enzyme 0.13.220, which
-  FinancialToolbox already relies on): put '1' back once the Enzyme tests pass on 1.13.4 (`state/STATUS.md`).
+- GitHub Actions: CI (Julia 1.10 and 1), Benchmarks, Documentation, CompatHelper, TagBot. From 2026-11-14 to 2026-12-18
+  CI pinned 1.13.3, because Enzyme aborted on Julia 1.13.4 (EnzymeAD/Enzyme.jl#4051). Enzyme 0.13.220 fixed it, and the
+  test environment requires that version.
 - The CI and Documentation runs of 54ecd0b (2026-11-11) stayed `queued` for hours with Actions reported operational,
   and `gh run cancel` answered that they were completed: the next push started fresh runs normally.
 

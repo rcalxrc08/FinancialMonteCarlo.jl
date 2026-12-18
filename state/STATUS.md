@@ -96,8 +96,8 @@ StochasticDiffEq), #85 (`@non_differentiable` validations, D-013), `parameter_co
 
 ## Technical debt
 
-- CI pins Julia 1.13.3 (Enzyme abort on 1.13.4, EnzymeAD/Enzyme.jl#4051, fixed in Enzyme 0.13.220): put '1' back once
-  the Enzyme tests pass on 1.13.4.
+- CI back on Julia '1' (2026-12-18): the pin to 1.13.3 (EnzymeAD/Enzyme.jl#4051) is gone, and the test environment
+  requires Enzyme 0.13.220.
 - #66 drop the Julia 1.10 Enzyme workarounds; #67 Kou derivative in `p` with StandardMC; #28 European payoffs without the whole path
   matrix.
 - Untracked local files: `lit.jl`, `lit2.jl`, `path.jl`, `examples/`, `benchmark/bench_black_ql.jl`, `benchmark/wip/`,
