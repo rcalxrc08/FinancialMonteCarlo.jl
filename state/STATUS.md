@@ -1,9 +1,15 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-12-17
+the index an agent reads first._ Updated: 2026-12-18
 
 ## Current focus
+
+#120 (2026-12-18, PR open on `claude/issue-120-surfaces-time`, tests only): `metrics/surfaces.jl` spent 172 of its
+186 s compiling the surface's Mooncake (85 s) and Enzyme (84 s) gradients (second calls 0 s; Julia 1.12, 4 CPUs). Both
+checks moved next to the two-leg position of `ad/mooncake.jl` and `ad/enzyme.jl`, which already compile Black-Scholes on
+Xoshiro; `surfaces.jl` keeps ForwardDiff against the smiles (15 s). The three files in one process: 813/818 s before,
+764/724 after; full suite on one machine: 1140 s before, 1083/1070 after.
 
 #117 (2026-12-17, D-023, PR open on `claude/issue-117-namedtuple`, version 0.12.0, not registered): `get_parameters`
 returns a `NamedTuple` (no allocation; `ShiftedProcess` a flat merge with `α`), `set_parameters!(model, ::NamedTuple)`,

@@ -28,7 +28,7 @@ using Enzyme, ForwardDiff, Random
         @test g[2] > 0 # vega
     end
 
-    @testset "two-leg position built inside the function (#36, #40)" begin
+    @testset "two-leg position and a surface built inside the function (#36, #40, #83)" begin
         mc_xo = MonteCarloConfiguration(200, Nstep_small; rng = Xoshiro())
         f(x) = pricer(BlackScholesProcess(x[2]), Underlying(x[1], d), ZeroRate(r), mc_xo, 2 * EuropeanOption(T, x[3]) - EuropeanOption(T, x[3], false))
         x0 = [S0, sigma, K]
@@ -36,6 +36,12 @@ using Enzyme, ForwardDiff, Random
         # inactive, and asks for runtime activity
         mode = VERSION < v"1.11" ? Enzyme.set_runtime_activity(Enzyme.Reverse) : Enzyme.Reverse
         @test Enzyme.gradient(mode, Enzyme.Const(f), x0)[1] ≈ ForwardDiff.gradient(f, x0) rtol = 1e-10
+        # a surface of options (#83, #120), that of test/metrics/surfaces.jl, whose ForwardDiff gradient is checked there
+        # against the smiles; the constant smiles next to the active prices also need runtime activity on Julia 1.10
+        surface = FinancialMonteCarlo.EuropeanOptionSurface([0.25, 0.5, 1.0], [[90.0, 100.0], [80.0, 100.0, 120.0], [100.0]], [[false, true], [false, true, true], [true]])
+        f_surface(x) = sum(pricer(BlackScholesProcess(x[2]), Underlying(x[1], d), ZeroRate(x[3]), mc_xo, surface))
+        x1 = [S0, sigma, r]
+        @test Enzyme.gradient(mode, Enzyme.Const(f_surface), x1)[1] ≈ ForwardDiff.gradient(f_surface, x1) rtol = 1e-8
     end
 
     @testset "the rules of the kernels: reverse and forward mode match ForwardDiff" begin

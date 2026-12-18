@@ -1,5 +1,5 @@
 include("../testutils.jl")
-using ForwardDiff, Mooncake, Enzyme, Random
+using ForwardDiff, Random
 using ArraysOfArrays: flatview
 import Adapt
 using Adapt: adapt
@@ -9,7 +9,9 @@ const FMC = FinancialMonteCarlo
 struct ToFloat32 end
 Adapt.adapt_storage(::ToFloat32, x::AbstractArray{Float64}) = Float32.(x)
 
-# Surfaces (#83): every metric is that of the smiles one after the other, for every method; the AD backends go through it
+# Surfaces (#83): every metric is that of the smiles one after the other, for every method; ForwardDiff goes through it.
+# The Mooncake and Enzyme gradients of the same surface are in ad/mooncake.jl and ad/enzyme.jl (#120): compiling them
+# here took most of the file's time.
 @testset "Surfaces" begin
     Ts = [0.25, 0.5, 1.0]
     Ks = [[90.0, 100.0], [80.0, 100.0, 120.0], [100.0]]
@@ -64,7 +66,7 @@ Adapt.adapt_storage(::ToFloat32, x::AbstractArray{Float64}) = Float32.(x)
         end
     end
 
-    @testset "gradients through a surface: ForwardDiff, Mooncake, Enzyme" begin
+    @testset "gradients through a surface: ForwardDiff" begin
         surface = FMC.EuropeanOptionSurface(Ts, Ks, calls)
         mc_xo = MonteCarloConfiguration(200, Nstep_small; rng = Xoshiro())
         f(x) = sum(pricer(BlackScholesProcess(x[2]), Underlying(x[1], d), ZeroRate(x[3]), mc_xo, surface))
@@ -72,11 +74,5 @@ Adapt.adapt_storage(::ToFloat32, x::AbstractArray{Float64}) = Float32.(x)
         x0 = [S0, sigma, r]
         g = ForwardDiff.gradient(f, x0)
         @test g ≈ ForwardDiff.gradient(f_smiles, x0) rtol = 1e-12
-        cache = Mooncake.prepare_gradient_cache(f, x0)
-        @test Mooncake.value_and_gradient!!(cache, f, x0)[2][2] ≈ g rtol = 1e-8
-        # on Julia 1.10 Enzyme cannot prove statically that the constant smiles next to the active prices are inactive, and
-        # asks for runtime activity (as test/ad/enzyme.jl)
-        mode = VERSION < v"1.11" ? Enzyme.set_runtime_activity(Enzyme.Reverse) : Enzyme.Reverse
-        @test Enzyme.gradient(mode, Enzyme.Const(f), x0)[1] ≈ g rtol = 1e-8
     end
 end
