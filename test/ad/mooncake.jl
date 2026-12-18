@@ -38,6 +38,15 @@ using Mooncake, ForwardDiff, Random
         @test g ≈ ForwardDiff.gradient(f, x0) rtol = 1e-8
     end
 
+    @testset "a surface of options (#83, #120)" begin
+        # the surface of test/metrics/surfaces.jl, whose ForwardDiff gradient is checked there against the smiles
+        surface = FinancialMonteCarlo.EuropeanOptionSurface([0.25, 0.5, 1.0], [[90.0, 100.0], [80.0, 100.0, 120.0], [100.0]], [[false, true], [false, true, true], [true]])
+        f(x) = sum(pricer(BlackScholesProcess(x[2]), Underlying(x[1], d), ZeroRate(x[3]), mc_xo, surface))
+        x0 = [S0, sigma, r]
+        cache = Mooncake.prepare_gradient_cache(f, x0)
+        @test Mooncake.value_and_gradient!!(cache, f, x0)[2][2] ≈ ForwardDiff.gradient(f, x0) rtol = 1e-8
+    end
+
     @testset "the rules of the kernels: reverse and forward mode match ForwardDiff" begin
         # every kernel with a rule in the extension (bm_step!, exp_paths!, affine_carry!, add_carry!, heston_step!,
         # lnm_step!, add_jump_sizes!, path_range), antithetic, with a rate curve and three payoffs on the same paths

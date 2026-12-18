@@ -8,7 +8,10 @@ _The harness, the shared data, reference values, durations._ (Layer 3 reference.
   (flushed): a hung file shows up by name in a local log or on CI.
 - A full local run takes about 20 minutes; run the groups one by one to see a summary per group. Most of the duration is
   compilation (`test/ad/enzyme.jl` alone is about 2.5 minutes, `test/ad/mooncake.jl` 1.5), so a new combination of
-  model, payoff and numeric type costs more than its `Nsim`.
+  model, payoff and numeric type costs more than its `Nsim`. A Mooncake or Enzyme gradient through a new payoff type
+  compiles for about 85 s each on Julia 1.12 (the surface of #83, measured in #120), so such checks go into
+  `test/ad/mooncake.jl` and `test/ad/enzyme.jl` next to a closure of the same shape, and the payoff's own file keeps
+  the ForwardDiff check.
 - `test/aqua.jl` (Structs group) runs Aqua.jl: method ambiguities, type piracy, unbound type parameters, stale
   dependencies and compat bounds must stay clean. `test/context.jl` (Structs group) checks the context layers. For type
   stability, JET's `report_opt` on `pricer`/`variance` finds only the intended runtime dispatch at the Sobol function
