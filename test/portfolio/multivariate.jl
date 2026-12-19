@@ -10,6 +10,10 @@ using Statistics: cor
         model = GaussianCopulaNVariateProcess(bs(), bs(), 0.4)
         @test GaussianCopulaNVariateProcess(bs(), bs()).rho == GaussianCopulaNVariateProcess(bs(), bs(), 0.0).rho
         @test !isempty(FinancialMonteCarlo.get_parameters(model))
+        # set_parameters! rebuilds the copula from its fields (Accessors.setproperties: the constructor from rho and the
+        # tuple of the models)
+        rebuilt = FinancialMonteCarlo.set_parameters!(model, (rho = [1.0 0.2; 0.2 1.0],))
+        @test rebuilt.rho == [1.0 0.2; 0.2 1.0] && rebuilt.models == model.models
         @test occursin("GaussianCopulaNVariateProcess", capture_stdout(() -> display(model)))
         @test abs(pricer(("ENJ", "ABPL") → (model, (und, und)), rfCurve, mc_small, ("ENJ", "ABPL") → eu_nd) - pricer(model, (und, und), rfCurve, mc_small, eu_nd)) < 1e-8
     end

@@ -24,6 +24,9 @@ The groups, the shared data, what CI runs.
 - A new test file is added to `TEST_GROUPS` and starts with `include("../testutils.jl")`.
 - Reference prices from FinancialToolbox closed forms; seeded comparisons within an absolute tolerance (a change in RNG
   consumption can shift prices without being a bug).
+- Coverage through the public API only (#127): a test reaches code through exported functions or documented extension
+  points (a user's `PathDependentPayoff` in `models/black_scholes.jl`, `set_parameters!` of a copula in
+  `portfolio/multivariate.jl`), not by calling internals, so that uncovered code shows dead code.
 - `test/wip/` is scratch with an outdated API, not run.
 
 ## Outputs
