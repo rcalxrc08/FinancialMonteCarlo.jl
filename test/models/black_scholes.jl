@@ -73,3 +73,17 @@ include("../testutils.jl")
         check_prices(model_curve, Underlying(S0, FinancialMonteCarlo.Curve([0.019, 0.019, 0.02], T)), rf_curve, mc, payoffs, BS_CALL_REF; toll = 1.8)
     end
 end
+
+# A payoff of the user (docs/src/extending.md, "A new payoff"): a PathDependentPayoff that no built-in family covers is
+# priced by the generic engine of the family (general_path_dependent_engine.jl). Its payout reads the whole path; on the
+# last value it is the European call, so on the same seed the two prices are equal.
+struct TerminalCall{num <: Number} <: FinancialMonteCarlo.PathDependentPayoff{num}
+    T::num
+    K::num
+end
+FinancialMonteCarlo.payout(S::AbstractArray, p::TerminalCall) = max(S[end] - p.K, zero(eltype(S)))
+
+@testset "a path-dependent payoff of the user" begin
+    model = BlackScholesProcess(sigma)
+    @test pricer(model, und, rfCurve, mc, TerminalCall(T, K)) ≈ pricer(model, und, rfCurve, mc, EuropeanOption(T, K)) rtol = 1e-12
+end
