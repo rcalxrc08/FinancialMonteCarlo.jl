@@ -37,7 +37,7 @@ end
         @test pricer(model, und, rfCurve, mc_mp, [eu, fw]) isa Vector{Float64}
         @test pricer(model, und, rfCurve, mc_mp, smile) isa Vector{Float64}
         @test pricer("A" → (model, und), rfCurve, mc_mp, "A" → eu) ≈ on_serial(mc -> pricer("A" → (model, und), rfCurve, mc, "A" → eu))
-        model_nd = GaussianCopulaNVariateProcess(model, model, 0.4)
+        model_nd = MultivariateBlackScholesProcess(model, model, 0.4)
         eu_nd = EuropeanOptionND(T, K)
         @test pricer(model_nd, (und, und), rfCurve, mc_mp, eu_nd) ≈ on_serial(mc -> pricer(model_nd, (und, und), rfCurve, mc, eu_nd))
     end

@@ -3,12 +3,12 @@ __precompile__()
 module FinancialMonteCarlo
 
 using Random # for randn! and related
-using LinearAlgebra # isposdef and I for the correlation of the copulas
+using LinearAlgebra # isposdef, I and cholesky for the correlations of the multivariate models
 using Accessors # setting fields
 import Adapt # moving the arrays of the inputs to the device of the mode
 using ChainRulesCore
 using MuladdMacro: @muladd # fused multiply-adds in the kernels of the paths
-using StaticArrays: SVector, pushfirst # the nodes of the curves: isbits (#79)
+using StaticArrays: SMatrix, SVector, pushfirst # isbits: the nodes of the curves (#79), the correlation matrix of a model (#86)
 using OrderedCollections: OrderedDict # the entries of portfolios and market data sets, in insertion order
 using ArraysOfArrays: ArraysOfArrays, VectorOfVectors, VectorOfArrays, flatview # the ragged layout of the surfaces (#83)
 include("01_utils/utils.jl")

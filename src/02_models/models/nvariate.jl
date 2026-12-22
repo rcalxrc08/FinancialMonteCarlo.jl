@@ -5,7 +5,13 @@
 
 Multivariate model joining single name `models` through a Gaussian copula with correlation matrix `ρ`
 (the identity when omitted; for two models the scalar correlation `ρ₁₂` can be passed instead).
-Each component keeps its own marginal distribution.
+
+A model of the law at **one date**, not of the paths: at each date of the grid, each component has the distribution of
+its own model and the dependence between them is a Gaussian copula, but the values of a path at two dates are
+unrelated ([#23](https://github.com/rcalxrc08/FinancialMonteCarlo.jl/issues/23)). Use it for payoffs that depend on
+the prices at maturity only. Asian, barrier, American and Bermudan payoffs get wrong prices, on a basket and on a single
+component. For Black-Scholes components, [`MultivariateBlackScholesProcess`](@ref) has the same law at each date and
+valid paths.
 
 # Arguments
 - `ρ`: symmetric positive definite correlation matrix, one row per model.

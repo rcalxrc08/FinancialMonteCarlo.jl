@@ -9,14 +9,12 @@ using DualNumbers
         rho_1 = [1.0 0.0 0.1; 0.0 1.0 0.0; 0.1 0.0 1.0]
         model_enj = BlackScholesProcess(sigma)
         und_dual = Underlying(dual(S0, 1.0), d)
-        basket = GaussianCopulaNVariateProcess(rho_1, model_enj, model_enj, model_enj)
+        basket = MultivariateBlackScholesProcess(rho_1, model_enj, model_enj, model_enj)
         am = AmericanOption(T, K)
         portfolio_basket = basket_name → EuropeanOptionND(T, K)
         portfolio_single = name_1 → am
         # the spot of name_1 is a dual number: the derivative of the price in it is the delta
         basket_market(u1) = basket_name → (basket, (u1, und, und))
-
-        @test occursin("GaussianCopulaNVariateProcess", capture_stdout(() -> display(basket)))
 
         delta_basket = FinancialMonteCarlo.delta(basket_market(und), rfCurve, mc, portfolio_basket, name_1, 1e-7)
         delta_single = FinancialMonteCarlo.delta(name_1 → (model_enj, und), rfCurve, mc, portfolio_single, name_1, 1e-7)

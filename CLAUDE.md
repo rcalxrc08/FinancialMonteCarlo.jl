@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 **FinancialMonteCarlo.jl** prices equity derivatives and their risk by Monte Carlo, single-name and multivariate
-(Gaussian copula), through `pricer(model, underlying, zeroCurve, method, payoff)`, the interface FinancialFFT, VibratoMonteCarlo and
+(correlated Black–Scholes, Gaussian copulas), through `pricer(model, underlying, zeroCurve, method, payoff)`, the interface FinancialFFT, VibratoMonteCarlo and
 FinancialCalibrator extend with their own methods. Every model and payoff is differentiable by every Julia AD back-end
 and runs serially, on threads, on processes and on CUDA. Closed forms in tests and docs come from FinancialToolbox.
 Registered in General. Goals and non-goals: `references/mission.md`; why things are the way they are:

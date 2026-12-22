@@ -1,6 +1,6 @@
 ```@raw html
 <div class="fc-page-head">
-<p class="fc-kicker"><span>Manual 09</span> Positions, market data sets, copulas</p>
+<p class="fc-kicker"><span>Manual 09</span> Positions, market data sets, correlated names</p>
 ```
 
 # Portfolios and multivariate
@@ -78,10 +78,10 @@ A multivariate model is linked to the tuple of the names of its components, whos
 
 ```julia
 ρ = [1.0 0.3; 0.3 1.0]
-market = ("ENI", "AAPL") → (GaussianCopulaNVariateProcess(ρ, model_eni, model_aapl), (und_eni, und_aapl))
+market = ("ENI", "AAPL") → (MultivariateBlackScholesProcess(ρ, model_eni, model_aapl), (und_eni, und_aapl))
 ```
 
-[`delta`](@ref) of a name bumps its underlying, so every model that uses it, alone or in a copula, moves.
+[`delta`](@ref) of a name bumps its underlying, so every model that uses it, alone or in a multivariate model, moves.
 
 A portfolio on such a market can contain
 

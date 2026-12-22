@@ -55,20 +55,21 @@ pricer(market, rfCurve, mcConfig, portfolio)
 delta(market, rfCurve, mcConfig, portfolio, "AAPL")
 
 # ## Multivariate models
-# Correlated underlyings are modelled with a Gaussian copula on top of single name models.
+# `MultivariateBlackScholesProcess` correlates the Brownian motions of Black-Scholes models. (The Gaussian copulas
+# couple any single name models, but only for payoffs at one date, see the bestiary.)
 # A multivariate model is linked to the tuple of the names of its components, and simulated from their
 # underlyings, a tuple in the same order.
 ρ = [1.0 0.5; 0.5 1.0]
-basket_model = GaussianCopulaNVariateProcess(ρ, BlackScholesProcess(0.2), BlackScholesProcess(0.3))
+basket_model = MultivariateBlackScholesProcess(ρ, BlackScholesProcess(0.2), BlackScholesProcess(0.3))
 basket_market = ("ENI", "AAPL") → (basket_model, (Underlying(S0, d), Underlying(S0, d)))
 
 # `simulate` returns one path matrix per component. The log returns at maturity of the two components are
-# correlated as the copula prescribes, while each keeps the distribution of its own model (the second is wider,
+# correlated by `ρ`, while each keeps the distribution of its own model (the second is wider,
 # since its volatility is 30%):
 S_basket = simulate(basket_model, (Underlying(S0, d), Underlying(S0, d)), rfCurve, mcConfig, T)
 returns_1 = log.(S_basket[1][:, end] ./ S0)
 returns_2 = log.(S_basket[2][:, end] ./ S0)
-scatter(returns_1[1:2_000], returns_2[1:2_000]; color = "#2a78d6", markersize = 3, markerstrokewidth = 0, alpha = 0.4, label = "", xlabel = "log return of ENI", ylabel = "log return of AAPL", title = "Log returns at maturity of a Gaussian copula with ρ = 0.5 (2000 paths)")
+scatter(returns_1[1:2_000], returns_2[1:2_000]; color = "#2a78d6", markersize = 3, markerstrokewidth = 0, alpha = 0.4, label = "", xlabel = "log return of ENI", ylabel = "log return of AAPL", title = "Log returns at maturity of correlated Black-Scholes, ρ = 0.5 (2000 paths)")
 
 # Basket payoffs such as `EuropeanOptionND` refer to the whole basket, while single name payoffs
 # can still refer to a single component.

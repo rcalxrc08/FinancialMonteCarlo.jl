@@ -7,10 +7,10 @@
 [![Aqua QA](https://raw.githubusercontent.com/JuliaTesting/Aqua.jl/master/badge.svg)](https://github.com/JuliaTesting/Aqua.jl)
 
 Monte Carlo pricing and risk of equity derivatives in Julia: single-name models from Black–Scholes to stochastic
-volatility and jumps, Gaussian copulas for baskets, every payoff from forwards to American options, on threads,
+volatility and jumps, correlated underlyings for baskets, every payoff from forwards to American options, on threads,
 processes or a GPU, and differentiable end to end by seven automatic differentiation backends.
 
-Every metric is one function of four arguments, **model, zero rate curve, method, payoff**:
+Every metric is one function of five arguments, **model, underlying, zero rate curve, method, payoff**:
 
 ```julia
 using FinancialMonteCarlo
@@ -36,7 +36,7 @@ confinter(model, und, rfCurve, mcConfig, option, 0.95)          # 95% confidence
 | | |
 |:--|:--|
 | **Models** | Black–Scholes, Bachelier, Heston, Kou, Merton, Variance Gamma, Normal Inverse Gaussian, lognormal mixture (Brigo–Mercurio), any of them shifted (`ShiftedProcess`); any SDE written with [StochasticDiffEq.jl](https://github.com/SciML/StochasticDiffEq.jl) |
-| **Multivariate** | Gaussian copulas over any single-name models (`GaussianCopulaNVariateProcess`), basket payoffs |
+| **Multivariate** | correlated Black–Scholes (`MultivariateBlackScholesProcess`), Gaussian copulas over any single-name models for payoffs at one date (`GaussianCopulaNVariateProcess`), basket payoffs |
 | **Payoffs** | forwards, European and binary European, barriers, Asian, Bermudan and American (Longstaff–Schwartz), baskets; smiles of many strikes on one simulation |
 | **Contracts** | positions (`2 * call - put`) and portfolios on many underlyings, priced against a market data set |
 | **Metrics** | `pricer`, `variance`, `confinter`, `delta`, `rho`, `distribution`, `simulate` |

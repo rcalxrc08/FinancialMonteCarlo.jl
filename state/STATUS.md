@@ -1,9 +1,15 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-12-18
+the index an agent reads first._ Updated: 2026-12-22
 
 ## Current focus
+
+#86 (2026-12-22, branch `correlated-black-scholes`, D-024): `MultivariateBlackScholesProcess`, the first multivariate model whose
+paths are paths, on the kernel of one Brownian motion (`bm_step!`), so every back-end and `CudaMode` work; the ND machinery is
+tested on it. The copulas are documented as models of one date, with measurements (bestiary). Found on the way and fixed:
+the log copula started its paths from 0, a payoff on a component was a `MethodError` in `CudaMode`; left: #130 (a dual `ρ`
+changes the random numbers of the copulas). Suite 2111/2111 on Julia 1.13.4, the new GPU testset 16/16 (MX150).
 
 #120 (2026-12-18, PR open on `claude/issue-120-surfaces-time`, tests only): `metrics/surfaces.jl` spent 172 of its
 186 s compiling the surface's Mooncake (85 s) and Enzyme (84 s) gradients (second calls 0 s; Julia 1.12, 4 CPUs). Both
@@ -80,7 +86,7 @@ StochasticDiffEq), #85 (`@non_differentiable` validations, D-013), `parameter_co
 | Reactant: traced numbers in models, `set_parameters!` and smiles (weak extension, D-015) | `master`, 0.10.1 | #91 | done; FinancialCalibrator 0.4.4 compiles its closed-form loss with Reactant |
 | Zygote on the structs | `claude/issue-109-curve-from-vector` | #80 (closed 2026-12-09), #108 (closed), #109 | #108: `to_mode` rule on the host modes (PR #110, merged 2026-12-10); #109: curves from vectors, one dispatch on `Val(N)` and a rule for `static_nodes` (PR #111, merged); both released in 0.11.1 |
 | Parameters as a NamedTuple (D-023) | `claude/issue-117-namedtuple` | #117 | review the PR; then the downstream updates and the release of 0.12.0 |
-| New models | — | #103 (continues #62) | Bates, SABR, CEV (Bachelier and ShiftedProcess done) |
+| New models | — | #103 (continues #62) | Bates, SABR, CEV (Bachelier, ShiftedProcess and correlated Black-Scholes done) |
 
 ## Known issues
 
@@ -92,7 +98,7 @@ StochasticDiffEq), #85 (`@non_differentiable` validations, D-013), `parameter_co
 | #74 | pathwise Greeks of barrier options biased | `@test_broken` |
 | #55 | Heston biased ~10% when Feller is badly violated | — |
 | #65 | Enzyme fails on a Position with legs of different payoff types | — |
-| #23, #46 | Gaussian copula: path continuity, `quantile!` cost | — |
+| #23, #46, #130 | Gaussian copula: path continuity, `quantile!` cost, other random numbers with a dual `ρ` | `MultivariateBlackScholesProcess` for Black-Scholes components |
 
 ## Technical debt
 

@@ -39,7 +39,7 @@ end
     end
 
     @testset "multivariate" begin
-        model_nd = GaussianCopulaNVariateProcess(model, model, 0.4)
+        model_nd = MultivariateBlackScholesProcess(model, model, 0.4)
         eu_nd = EuropeanOptionND(T, K)
         @test pricer(model_nd, (und, und), rfCurve, mc_mt, eu_nd) ≈ on_serial(mc -> pricer(model_nd, (und, und), rfCurve, mc, eu_nd))
         @test pricer(("A", "B") → (model_nd, (und, und)), rfCurve, mc_mt, ("A", "B") → eu_nd) ≈ on_serial(mc -> pricer(("A", "B") → (model_nd, (und, und)), rfCurve, mc, ("A", "B") → eu_nd))

@@ -77,6 +77,7 @@ VarianceGammaProcess
 NormalInverseGaussianProcess
 LogNormalMixture
 ShiftedProcess
+MultivariateBlackScholesProcess
 GaussianCopulaNVariateProcess
 GaussianCopulaNVariateLogProcess
 ```

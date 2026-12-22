@@ -20,7 +20,7 @@ Every computation in FinancialMonteCarlo.jl combines four objects:
 
 | Object | Role | Examples |
 |:--|:--|:--|
-| model | how the underlying evolves | [`BlackScholesProcess`](@ref), [`HestonProcess`](@ref), [`GaussianCopulaNVariateProcess`](@ref) |
+| model | how the underlying evolves | [`BlackScholesProcess`](@ref), [`HestonProcess`](@ref), [`MultivariateBlackScholesProcess`](@ref) |
 | underlying | spot price and dividends | [`Underlying`](@ref) |
 | zero rate curve | discounting and risk neutral drift | [`ZeroRate`](@ref) of a number or of a curve |
 | Monte Carlo configuration | number of paths and steps, method, rng, parallelism | [`MonteCarloConfiguration`](@ref) |

@@ -9,7 +9,7 @@ The groups, the shared data, what CI runs.
 | `runtests.jl` | `TEST_GROUPS` (Structs, Models, Methods, Metrics, AD, Portfolio); each file in its own module, logged |
 | `testutils.jl` | market data, `mc`/`mc_anti`/`mc_small`/`mc_small_anti`, `BS_CALL_REF`/`BS_PUT_REF`, `standard_payoffs`, `check_prices`, `capture_stdout` |
 | `structs.jl`, `engines.jl`, `aqua.jl`, `context.jl` | Structs group: constructors and checks, Longstaff–Schwartz against a BigFloat fit, Aqua, the context layers |
-| `models/black_scholes.jl`, `models/barrier_closed_form.jl`, `models/bachelier.jl`, `models/heston.jl`, `models/kou.jl`, `models/merton.jl`, `models/variance_gamma.jl`, `models/normal_inverse_gaussian.jl`, `models/lognormal_mixture.jl`, `models/shifted.jl`, `models/parameters.jl`, `models/diffeq.jl` | Models group |
+| `models/black_scholes.jl`, `models/barrier_closed_form.jl`, `models/bachelier.jl`, `models/heston.jl`, `models/kou.jl`, `models/merton.jl`, `models/variance_gamma.jl`, `models/normal_inverse_gaussian.jl`, `models/lognormal_mixture.jl`, `models/shifted.jl`, `models/multivariate_black_scholes.jl`, `models/parameters.jl`, `models/diffeq.jl` | Models group |
 | `methods/sobol.jl`, `methods/control_variates.jl`, `methods/parallel.jl`, `methods/multiprocess.jl` | Methods group |
 | `metrics/statistics.jl`, `metrics/greeks.jl`, `metrics/surfaces.jl` | Metrics group (Float32 in, Float32 out; surfaces: layout, validation, the metrics of the smiles, ForwardDiff; the surface's Mooncake and Enzyme gradients are in `ad/mooncake.jl` and `ad/enzyme.jl`, #120) |
 | `ad/dual_numbers.jl`, `ad/forward_diff.jl`, `ad/reverse_diff.jl`, `ad/mooncake.jl`, `ad/enzyme.jl`, `ad/taylor_series.jl`, `ad/chain_rules.jl` | AD group |

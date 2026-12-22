@@ -8,7 +8,7 @@ Engines and financial models, the shared simulation hooks, Sobol bodies, jumps, 
 |:--|:--|
 | `models.jl` | includes `models/models.jl` |
 | `models/models.jl` | the aggregator: the order of the files below |
-| `models/base_models.jl` | the hierarchy: `BaseProcess`, `AbstractMonteCarloEngine`, `AbstractMonteCarloProcess`, `ItoProcess`, `LevyProcess`, `FiniteActivityProcess`, `InfiniteActivityProcess`, `ScalarMonteCarloProcess`, `VectorialMonteCarloProcess`, `NDimensionalMonteCarloProcess`, `simulate` |
+| `models/base_models.jl` | the hierarchy: `BaseProcess`, `AbstractMonteCarloEngine`, `AbstractMonteCarloProcess`, `ItoProcess`, `LevyProcess`, `FiniteActivityProcess`, `InfiniteActivityProcess`, `ScalarMonteCarloProcess`, `VectorialMonteCarloProcess`, `NDimensionalMonteCarloProcess`, `component_count`, `simulate` |
 | `models/utils.jl` | `gausscopulagen` |
 | `models/paths.jl` | the hooks (`step_drifts`, `path_sides`, `draw_buffer`, `draw_normals!`, `draw_subordinator!`, the hook `device_draws_and_partials!` of the CUDA extension, scalar draws), the kernels `bm_step!`, `exp_paths!`, `affine_carry!`, `add_carry!`, `carry_factors`; the Sobol path loop (`sobol_skip!`, `next_sobol_point!`, `sobol_paths!`) and its inverse normal `normal_quantiles!` (AS241, D-017) |
 | `models/brownian_motion.jl`, `models/brownian_motion_aug.jl`, `models/brownian_motion_sobol.jl` | `BrownianMotion` (plain, vector/curve drift, Sobol) |
@@ -22,7 +22,8 @@ Engines and financial models, the shared simulation hooks, Sobol bodies, jumps, 
 | `models/diff_eq_monte_carlo.jl` | `MonteCarloDiffEqModel` (the StochasticDiffEq extension simulates it) |
 | `models/shifted_process.jl` | `ShiftedProcess(model, α)`, `add_shift!` |
 | `models/adjoints.jl` | closed-form adjoints `*_adjoint!` of the kernels, used by the Mooncake and Enzyme rules |
-| `models/nvariate.jl`, `models/nvariate_log.jl` | `GaussianCopulaNVariateProcess`, `GaussianCopulaNVariateLogProcess` |
+| `models/multivariate_black_scholes.jl` | `MultivariateBlackScholesProcess` (tuples `σ`, `ρ`), `correlation_matrix`, `step_factors`, `correlated_step!` on `bm_step!`, its Sobol body |
+| `models/nvariate.jl`, `models/nvariate_log.jl` | `GaussianCopulaNVariateProcess`, `GaussianCopulaNVariateLogProcess`: models of one date, no law across dates (#23) |
 | `references/models.md` | hierarchy, hooks, Sobol, jumps, parameters, adding a model |
 | `references/autodiff.md` | kernels with rules, Enzyme draws, Mooncake seeding |
 | `references/conventions.md` | before adding a model |

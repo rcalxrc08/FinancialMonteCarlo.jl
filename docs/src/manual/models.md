@@ -46,7 +46,7 @@ BaseProcess
     │       ├── FiniteActivityProcess  KouProcess, MertonProcess
     │       └── InfiniteActivityProcess VarianceGammaProcess, NormalInverseGaussianProcess
     └── VectorialMonteCarloProcess
-        └── NDimensionalMonteCarloProcess GaussianCopulaNVariateProcess, GaussianCopulaNVariateLogProcess
+        └── NDimensionalMonteCarloProcess MultivariateBlackScholesProcess, GaussianCopulaNVariateProcess, GaussianCopulaNVariateLogProcess
 </pre>
 ```
 
@@ -92,7 +92,16 @@ Multivariate processes take a tuple of underlyings, one per component, and retur
 
 ## Multivariate models
 
-[`GaussianCopulaNVariateProcess`](@ref) and [`GaussianCopulaNVariateLogProcess`](@ref) couple
+[`MultivariateBlackScholesProcess`](@ref) is the correlated Black-Scholes model: Black-Scholes components whose Brownian
+motions have correlation matrix `ρ`. Its paths have the joint law of the model at all the dates, so every payoff can
+be priced on them, on a component or on a basket:
+
+```julia
+MultivariateBlackScholesProcess(ρ, BlackScholesProcess(0.2), BlackScholesProcess(0.3), BlackScholesProcess(0.25))
+MultivariateBlackScholesProcess(BlackScholesProcess(0.2), BlackScholesProcess(0.3), ρ₁₂)   # bivariate shortcut
+```
+
+[`GaussianCopulaNVariateProcess`](@ref) and [`GaussianCopulaNVariateLogProcess`](@ref) couple any
 single name models through a Gaussian copula with correlation matrix `ρ`:
 
 ```julia
@@ -100,8 +109,14 @@ GaussianCopulaNVariateProcess(ρ, model_1, model_2, model_3)
 GaussianCopulaNVariateProcess(model_1, model_2, ρ₁₂)   # bivariate shortcut
 ```
 
-The log variant applies the copula to the log returns of the components. See
-[Portfolios and multivariate](@ref) for how to price contracts on them.
+The log variant applies the copula to the log returns of the components.
+
+!!! warning "The copulas are models of one date"
+    They give the prices at maturity a joint law, not the paths: the values of a path at two dates are unrelated. Use
+    them only for payoffs that depend on the prices at maturity. The [bestiary](@ref Gaussian-copulas) has the
+    details and the measurements.
+
+See [Portfolios and multivariate](@ref) for how to price contracts on these models.
 
 ## Parameters
 

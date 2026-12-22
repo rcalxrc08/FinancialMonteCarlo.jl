@@ -255,6 +255,20 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   parameters (`Spot`) is a `Vector{Union{}}`.
 - **Status:** active
 
+## D-024 (2026-12-22, #86) Correlated Black-Scholes is a model of its parameters, on the kernel of one Brownian motion
+
+- **Decision:** `MultivariateBlackScholesProcess` holds two tuples, the volatilities and the correlations of the pairs, not
+  the models of its components and a matrix as the copulas do. Each correlated step is a chain of `bm_step!`, one per
+  normal, through two buffers. The copulas stay, documented as models of one date; the machinery of the multivariate
+  models is tested on the new model.
+- **Why:** with tuples the model is isbits: its parameters are the ones of an optimizer (`parameter_count` from the type), it
+  can enter a GPU kernel, and a struct of arrays next to active numbers is what Enzyme asks runtime activity for. A
+  chain of `bm_step!` reads each normal once per component that uses it, more passes than one fused kernel, but needs no new
+  adjoint and no rule in three extensions, and every back-end that works on Black-Scholes works on it.
+- **Consequences:** `component_count(model)` instead of `length(model.models)`; the constructor from `BlackScholesProcess`es
+  keeps only their volatilities.
+- **Status:** active
+
 ## Search visibility (2026-12-02)
 
 The docs set `canonical` to https://rcalxrc08.github.io/FinancialMonteCarlo.jl/stable/, so the versioned and unversioned copies of a page count as one for search

@@ -108,6 +108,11 @@ function set_parameters!(model::LogNormalMixture{N, M}, param::AbstractVector{nu
     return LogNormalMixture(ntuple(i -> parameter_at(param, i), Val(N)), ntuple(i -> parameter_at(param, N + i), Val(M)))
 end
 
+function set_parameters!(model::MultivariateBlackScholesProcess{N, M}, param::AbstractVector{num}) where {N, M, num <: Number}
+    check_dimension(length(param) == N + M, "Check number of parameters of the model")
+    return MultivariateBlackScholesProcess(ntuple(i -> parameter_at(param, i), Val(N)), ntuple(i -> parameter_at(param, N + i), Val(M)))
+end
+
 # The parameters of the model, then the shift, in one flat NamedTuple (a method of its own: through the generic one,
 # get_parameters would return the model itself as a parameter)
 get_parameters(model::ShiftedProcess) = merge(get_parameters(model.model), (α = model.α,))
@@ -134,6 +139,7 @@ tangent_field(Δ::AbstractZero, ::Symbol) = Δ
 @generated parameter_tangent_values(Δ, ::Type{T}) where {T} = Expr(:tuple, (:(tangent_number(tangent_field(Δ, $(QuoteNode(name))))) for name in parameter_fields(T))...)
 parameter_tangent(model::BaseProcess, Δ) = [parameter_tangent_values(Δ, typeof(model))...]
 parameter_tangent(::LogNormalMixture{N, M}, Δ) where {N, M} = vcat(tangent_numbers(tangent_field(Δ, :η), N), tangent_numbers(tangent_field(Δ, :λ), M))
+parameter_tangent(::MultivariateBlackScholesProcess{N, M}, Δ) where {N, M} = vcat(tangent_numbers(tangent_field(Δ, :σ), N), tangent_numbers(tangent_field(Δ, :ρ), M))
 parameter_tangent(model::ShiftedProcess, Δ) = vcat(parameter_tangent(model.model, tangent_field(Δ, :model)), tangent_number(tangent_field(Δ, :α)))
 function ChainRulesCore.rrule(::typeof(set_parameters!), model::BaseProcess, param::AbstractVector{<:Number})
     project = ProjectTo(param)
