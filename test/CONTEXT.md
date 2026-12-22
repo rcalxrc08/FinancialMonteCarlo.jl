@@ -11,7 +11,8 @@ The groups, the shared data, what CI runs.
 | `structs.jl`, `engines.jl`, `aqua.jl`, `context.jl` | Structs group: constructors and checks, Longstaff–Schwartz against a BigFloat fit, Aqua, the context layers |
 | `models/black_scholes.jl`, `models/barrier_closed_form.jl`, `models/bachelier.jl`, `models/heston.jl`, `models/kou.jl`, `models/merton.jl`, `models/variance_gamma.jl`, `models/normal_inverse_gaussian.jl`, `models/lognormal_mixture.jl`, `models/shifted.jl`, `models/multivariate_black_scholes.jl`, `models/parameters.jl`, `models/diffeq.jl` | Models group |
 | `methods/sobol.jl`, `methods/control_variates.jl`, `methods/parallel.jl`, `methods/multiprocess.jl` | Methods group |
-| `metrics/statistics.jl`, `metrics/greeks.jl`, `metrics/surfaces.jl` | Metrics group (Float32 in, Float32 out; surfaces: layout, validation, the metrics of the smiles, ForwardDiff; the surface's Mooncake and Enzyme gradients are in `ad/mooncake.jl` and `ad/enzyme.jl`, #120) |
+| `metrics/statistics.jl`, `metrics/greeks.jl`, `metrics/surfaces.jl`, `metrics/plans.jl` | Metrics group (plans: every payoff as `pricer`, a method with a plan of its own; Float32 in, Float32 out; surfaces: layout, validation, the metrics of the smiles, ForwardDiff; the surface's Mooncake and Enzyme gradients are in `ad/mooncake.jl` and `ad/enzyme.jl`, #120) |
+| `plan_method.jl` | a method with a plan of its own (a midpoint rule), for `metrics/plans.jl`, `ad/mooncake.jl` and `ad/enzyme.jl` (#94) |
 | `ad/dual_numbers.jl`, `ad/forward_diff.jl`, `ad/reverse_diff.jl`, `ad/mooncake.jl`, `ad/enzyme.jl`, `ad/taylor_series.jl`, `ad/chain_rules.jl` | AD group |
 | `portfolio/algebra.jl`, `portfolio/multivariate.jl` | Portfolio group |
 | `cuda/test_ad_cuda.jl`, `cuda/test_black_cuda.jl`, `cuda/test_device_paths_cuda.jl`, `cuda/test_fa_levy_cuda.jl`, `cuda/test_new_models_cuda.jl`, `cuda/test_smile_cuda.jl`, `cuda/test_surface_cuda.jl` | local GPU tests, not run by `runtests.jl` |

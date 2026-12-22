@@ -11,6 +11,18 @@ returns discounted per-path payoffs → `mean`. `pricer` is overloaded for: a si
 `delta`, `rho`, `variance`, `confinter`, `distribution` build on top (delta/rho are bump-and-reprice using
 `Accessors.@set` on the immutable model structs).
 
+## Pricing plans (`plan.jl`, #94, D-025)
+
+`init(method, model, und, zero_rate)` returns a `PricingPlan`, `solve(plan, payoffs)` prices with it, `with_model` and
+`with_market` return a plan on other inputs. Two layers besides the inputs: the `structure`, a constant for
+differentiation kept by both (grids, FFT plans, sizes per maturity), and the `values`, a function of the parameters of the
+model, recomputed by `with_model`. The methods of this package have neither: `solve` is `pricer`.
+
+What the Monte Carlo methods could keep, measured (10,000 paths, 50 steps, one thread of a cloud container, 2026-12-22):
+Black-Scholes prices in 3.4 ms, of which the normals 0.8 and the payoff of a European option 0.005; Heston 5.9 ms and
+variance gamma 17.8, normals 0.8 in both. Keeping the normals (4 MB) saves 5-25% of a price on new parameters; keeping
+the paths makes one more European payoff on the same model 600 times cheaper, which the array of payoffs already does.
+
 ## Control variates (`pricer_cv.jl`)
 
 `ControlVariates(variate, pilot, sampling; price)` takes the exact discounted price of the control (`control_price`: the

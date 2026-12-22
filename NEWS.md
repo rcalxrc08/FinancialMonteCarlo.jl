@@ -3,6 +3,16 @@
 Release notes of FinancialMonteCarlo.jl (sections: Breaking changes, New features, Performance, Bug fixes). Older
 releases: the GitHub releases page.
 
+## 0.12.2 (unreleased)
+
+### New features
+
+- Pricing plans (#94): `plan = init(method, model, underlying, zero_rate)`, `solve(plan, payoffs)`,
+  `with_model(plan, model)`, `with_market(plan, underlying, zero_rate)`. `init` and `solve` are the functions of
+  CommonSolve.jl (a new dependency). `solve` gives the prices of `pricer`, which is unchanged. The Monte Carlo methods keep
+  nothing in their plans yet; a package with its own methods says what to keep with `FinancialMonteCarlo.plan_structure`,
+  `plan_values`, `plan_price` and `widen!`.
+
 ## 0.12.1 (2026-12-22)
 
 ### New features

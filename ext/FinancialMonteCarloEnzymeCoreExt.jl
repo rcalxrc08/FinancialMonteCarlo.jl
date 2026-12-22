@@ -20,6 +20,12 @@ EnzymeRules.inactive(::typeof(FinancialMonteCarlo.record_jumps), args...) = noth
 # and the record itself never carries derivatives
 EnzymeRules.inactive_type(::Type{<:FinancialMonteCarlo.JumpRecord}) = true
 
+# The structure of a plan is a constant (#94), chosen and widened on the values
+EnzymeRules.inactive_type(::Type{<:FinancialMonteCarlo.AbstractPlanStructure}) = true
+EnzymeRules.inactive(::typeof(FinancialMonteCarlo.plan_structure), args...) = nothing
+EnzymeRules.inactive(::typeof(FinancialMonteCarlo.kept_structure), args...) = nothing
+EnzymeRules.inactive(::typeof(FinancialMonteCarlo.widen!), args...) = nothing
+
 # Reverse rules for the kernels of the paths, on arrays of floats: the adjoints in closed form of adjoints.jl, instead of
 # Enzyme's caching of every value the broadcasts overwrite. Forward mode has no rule: Enzyme differentiates the kernels
 # themselves, which is already fast.

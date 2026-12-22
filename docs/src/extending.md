@@ -5,14 +5,15 @@
 
 # Extending the package
 
-Models and payoffs are open for extension: implement a struct and one method, and all metrics,
+Models, payoffs and pricing methods are open for extension: implement a struct and one method, and all metrics,
 simulation methods, positions and portfolios work with it.
 
 ```@raw html
 <nav class="fc-toc">
 <a href="#A-new-model"><b>01</b>A new model</a>
 <a href="#A-new-payoff"><b>02</b>A new payoff</a>
-<a href="#Automatic-differentiation-friendliness"><b>03</b>Automatic differentiation friendliness</a>
+<a href="#A-new-pricing-method"><b>03</b>A new pricing method</a>
+<a href="#Automatic-differentiation-friendliness"><b>04</b>Automatic differentiation friendliness</a>
 </nav>
 </div>
 ```
@@ -92,6 +93,47 @@ The new payoff takes part in the contract algebra like the built-in ones:
 
 ```@example extending
 pricer(model, underlying, ZeroRate(0.02), mcConfig, 2.0 * capped - EuropeanOption(1.0, 110.0))
+```
+
+## A new pricing method
+
+A method is a subtype of `FinancialMonteCarlo.AbstractMethod` with its own `pricer`, as those of FinancialFFT.jl and
+VibratoMonteCarlo.jl. [Plans](@ref pricing-plans) work with it as they are: `solve` calls `pricer`. A method that computes
+something it could reuse says what in up to four functions:
+
+- `FinancialMonteCarlo.plan_structure(method, model, underlying, zero_rate)`: what stays when the model changes (nodes,
+  an FFT plan, a dictionary of the sizes chosen for each maturity), a subtype of `FinancialMonteCarlo.AbstractPlanStructure`. It is
+  a constant for every AD back-end;
+- `FinancialMonteCarlo.plan_values(method, structure, model)`: what depends on the parameters of the model only, computed
+  again by `with_model`, with their number type;
+- `FinancialMonteCarlo.plan_price(model, underlying, zero_rate, method, structure, values, payoff)`: the price from them.
+  The smiles of a surface are priced one after the other through it;
+- `FinancialMonteCarlo.widen!(model, underlying, zero_rate, method, structure, payoff)`, for a method that chooses its
+  sizes from a tolerance: whether they no longer meet it, after making them larger.
+
+A midpoint rule for European options under Black-Scholes, whose nodes are kept by the plan:
+
+```@example extending
+struct MidpointMethod <: FinancialMonteCarlo.AbstractMethod
+    N::Int
+end
+struct MidpointNodes <: FinancialMonteCarlo.AbstractPlanStructure
+    z::Vector{Float64}
+end
+nodes(method::MidpointMethod) = [8 * (2 * i - 1 - method.N) / method.N for i = 1:method.N]
+
+function midpoint_price(z, model, underlying, zero_rate, option)
+    T = option.T
+    rT, dT = FinancialMonteCarlo.integral(zero_rate.r, T), FinancialMonteCarlo.integral(underlying.d, T)
+    S = @. underlying.S0 * exp(rT - dT - model.σ^2 * T / 2 + model.σ * sqrt(T) * z)
+    return exp(-rT) * (z[2] - z[1]) / sqrt(2 * pi) * sum(@. exp(-z^2 / 2) * max(S - option.K, 0))
+end
+FinancialMonteCarlo.pricer(model::BlackScholesProcess, underlying::Underlying, zero_rate::ZeroRate, method::MidpointMethod, option::EuropeanOption) = midpoint_price(nodes(method), model, underlying, zero_rate, option)
+FinancialMonteCarlo.plan_structure(method::MidpointMethod, model, underlying, zero_rate) = MidpointNodes(nodes(method))
+FinancialMonteCarlo.plan_price(model, underlying, zero_rate, ::MidpointMethod, structure::MidpointNodes, values, option::EuropeanOption) = midpoint_price(structure.z, model, underlying, zero_rate, option)
+
+plan = init(MidpointMethod(10_000), BlackScholesProcess(0.2), underlying, ZeroRate(0.02))
+solve.(plan, [EuropeanOption(T, 100.0) for T in (0.5, 1.0)])
 ```
 
 ## Automatic differentiation friendliness
