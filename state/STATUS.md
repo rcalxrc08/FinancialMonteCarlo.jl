@@ -106,9 +106,6 @@ StochasticDiffEq), #85 (`@non_differentiable` validations, D-013), `parameter_co
   requires Enzyme 0.13.220.
 - #66 drop the Julia 1.10 Enzyme workarounds; #67 Kou derivative in `p` with StandardMC; #28 European payoffs without the whole path
   matrix.
-- Untracked local files: `lit.jl`, `lit2.jl`, `path.jl`, `examples/`, `benchmark/bench_black_ql.jl`, `benchmark/wip/`,
-  `src/02_models/models/ivm/`, `src/03_options/options/payoffs/basket/n_average_forward.jl`, `test/wip/` additions; an
-  uncommitted change in `test/models/diffeq.jl`.
 
 ## Working notes
 

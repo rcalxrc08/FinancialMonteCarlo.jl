@@ -36,7 +36,6 @@ Engines and financial models, the shared simulation hooks, Sobol bodies, jumps, 
   `augmented_primal`/`reverse` (EnzymeCore), AD tests against ForwardDiff to 1e-10, a bestiary card, `get_parameters`
   consistency.
 - Scalar draws through `draw_uniform`/`draw_exponential`/`draw_normal`; `foreach` over `path_sides`.
-- `models/ivm/` is an untracked experiment, not included.
 
 ## Outputs
 

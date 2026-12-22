@@ -30,7 +30,6 @@ The payoff hierarchy, the generic engines per family, the concrete payoffs and t
   Asian one a place in the `Union` of the CUDA extension; a row in the payoff bestiary.
 - A new smile family: `payout_strike` and its struct.
 - Payoffs expose `.T`.
-- `options/payoffs/basket/n_average_forward.jl` is an untracked experiment, not included.
 
 ## Outputs
 

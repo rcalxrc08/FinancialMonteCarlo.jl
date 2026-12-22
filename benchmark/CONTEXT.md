@@ -13,7 +13,6 @@
 
 - `julia --project=benchmark -t auto benchmark/run.jl [groups]`, `BENCHMARK_SECONDS` per benchmark.
 - A new feature with a cost of its own gets a benchmark; compare commits within one machine (runners vary 10-20%).
-- `bench_black_ql.jl` and `wip/` are untracked.
 
 ## Outputs
 
