@@ -107,8 +107,8 @@ function payoff(::AbstractMatrix, ::AbstractPayoff, ::AbstractZeroRateCurve, ::A
     error("Function used just for documentation")
 end
 
-function payoff(S::Array{Array{num, 2}, 1}, optionData::Union{SingleNamePayoff, AbstractSmile}, rfCurve::abstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T1::num2 = optionData.T) where {abstractZeroRateCurve <: AbstractZeroRateCurve, num <: Number, num2 <: Number}
-    #switch to only in julia 1.4
+# The paths of one component of a multivariate model, on the device of the mode
+function payoff(S::Vector{<:AbstractMatrix{<:Number}}, optionData::Union{SingleNamePayoff, AbstractSmile}, rfCurve::abstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T1::num2 = optionData.T) where {abstractZeroRateCurve <: AbstractZeroRateCurve, num2 <: Number}
     check_dimension(length(S) == 1, "One matrix of paths for a single-name payoff")
     return payoff(S[1], optionData, rfCurve, mcBaseData, T1)
 end

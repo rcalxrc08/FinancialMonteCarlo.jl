@@ -21,7 +21,7 @@ change of these names is a breaking change for those packages too. VibratoMonteC
 | metrics | `pricer`, `variance`, `confinter`, `delta`, `rho`, `simulate`, `payoff`, `→` |
 | configuration and market | `MonteCarloConfiguration`, `ZeroRate`, `Underlying` |
 | engines | `BrownianMotion`, `GeometricBrownianMotion`, `GeometricBrownianMotionVec`, `SubordinatedBrownianMotion` |
-| models | `BlackScholesProcess`, `BachelierProcess`, `HestonProcess`, `KouProcess`, `MertonProcess`, `VarianceGammaProcess`, `NormalInverseGaussianProcess`, `LogNormalMixture`, `ShiftedProcess`, `GaussianCopulaNVariateProcess`, `GaussianCopulaNVariateLogProcess`, `MonteCarloDiffEqModel` |
+| models | `BlackScholesProcess`, `BachelierProcess`, `HestonProcess`, `KouProcess`, `MertonProcess`, `VarianceGammaProcess`, `NormalInverseGaussianProcess`, `LogNormalMixture`, `ShiftedProcess`, `MultivariateBlackScholesProcess`, `GaussianCopulaNVariateProcess`, `GaussianCopulaNVariateLogProcess`, `MonteCarloDiffEqModel` |
 | payoffs | `Spot`, `Forward`, `EuropeanOption`, `BinaryEuropeanOption`, `BarrierOptionDownIn`, `BarrierOptionDownOut`, `BarrierOptionUpIn`, `BarrierOptionUpOut`, `DoubleBarrierOption`, `AmericanOption`, `BinaryAmericanOption`, `BermudanOption`, `AsianFixedStrikeOption`, `AsianFloatingStrikeOption`, `EuropeanOptionND` |
 | portfolios | `MarketDataSet` |
 

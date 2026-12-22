@@ -10,7 +10,7 @@ parameters, how it is simulated and what it supports. How models are built and s
 `simulate`, parameters) is in [Models](@ref); this page is the catalogue.
 
 ```@raw html
-<div class="fc-meta"><span>diffusions</span><span>normal</span><span>stochastic volatility</span><span>jumps</span><span>Lévy</span><span>local volatility</span><span>copulas</span></div>
+<div class="fc-meta"><span>diffusions</span><span>normal</span><span>stochastic volatility</span><span>jumps</span><span>Lévy</span><span>local volatility</span><span>multivariate</span></div>
 <nav class="fc-toc">
 <a href="#At-a-glance"><b>01</b>At a glance</a>
 <a href="#Black-Scholes"><b>02</b>Black-Scholes</a>
@@ -22,9 +22,10 @@ parameters, how it is simulated and what it supports. How models are built and s
 <a href="#Normal-Inverse-Gaussian"><b>08</b>Normal Inverse Gaussian</a>
 <a href="#LogNormal-mixture"><b>09</b>LogNormal mixture</a>
 <a href="#Shifted-models"><b>10</b>Shifted models</a>
-<a href="#Gaussian-copulas"><b>11</b>Gaussian copulas</a>
-<a href="#Any-SDE"><b>12</b>Any SDE</a>
-<a href="#Not-yet-here"><b>13</b>Not yet here</a>
+<a href="#Correlated-Black-Scholes"><b>11</b>Correlated Black-Scholes</a>
+<a href="#Gaussian-copulas"><b>12</b>Gaussian copulas</a>
+<a href="#Any-SDE"><b>13</b>Any SDE</a>
+<a href="#Not-yet-here"><b>14</b>Not yet here</a>
 </nav>
 </div>
 ```
@@ -48,8 +49,9 @@ with the three samplings (standard, antithetic, Sobol), with rate and dividend c
 | [`NormalInverseGaussianProcess`](@ref) | infinite activity Lévy | 3 | exact | tested | yes | FinancialFFT |
 | [`LogNormalMixture`](@ref) | local volatility | ``2n - 1`` | Euler | tested | yes | FinancialCalibrator |
 | [`ShiftedProcess`](@ref) | any of the above, shifted | model + 1 | the model's | tested | yes | strike shift |
-| [`GaussianCopulaNVariateProcess`](@ref) | multivariate | ``ρ`` + marginals | the models' | | | |
-| [`GaussianCopulaNVariateLogProcess`](@ref) | multivariate | ``ρ`` + marginals | the models' | | | |
+| [`MultivariateBlackScholesProcess`](@ref) | multivariate diffusion | ``n (n + 1) / 2`` | exact | tested | yes | Margrabe (exchange option) |
+| [`GaussianCopulaNVariateProcess`](@ref) | one date, multivariate | ``ρ`` + marginals | the models' | | | |
+| [`GaussianCopulaNVariateLogProcess`](@ref) | one date, multivariate | ``ρ`` + marginals | the models' | | | |
 
 - **Scheme**: *exact* means the law of the paths at the time steps is the one of the model, so a European payoff
   needs one step; *Euler* converges as the steps grow.
@@ -307,6 +309,35 @@ A call of strike ``K`` on ``S_T`` is a call of strike ``K - α F`` on the unshif
 ``(1 - α) S_0``, ``F`` the forward: any closed form of `model` prices the shifted one. For Black-Scholes it is
 `blsprice((1 - α) * S0, K - α * F, r, T, σ, d)` when ``K > α F``. A shifted Bachelier is the Bachelier itself.
 
+## Correlated Black-Scholes
+
+Black-Scholes components driven by correlated Brownian motions:
+
+```math
+dX^i_t = \left(μ^i_t - \frac{σ_i^2}{2}\right) dt + σ_i\,dW^i_t, \qquad d⟨W^i, W^j⟩_t = ρ_{ij}\,dt
+```
+
+```julia
+MultivariateBlackScholesProcess(ρ, model_1, model_2, model_3)   # ρ: correlation matrix
+MultivariateBlackScholesProcess(model_1, model_2, ρ₁₂)          # bivariate shortcut
+MultivariateBlackScholesProcess((σ_1, σ_2, σ_3), (ρ_12, ρ_13, ρ_23))
+```
+
+| Parameter | Meaning | Constraint |
+|:--|:--|:--|
+| `σ` | tuple of the ``n`` volatilities | all positive |
+| `ρ` | tuple of the ``n (n - 1) / 2`` correlations of the pairs ``i < j``, row by row | the correlation matrix is positive definite |
+
+Simulated exactly, with one normal per component and step, correlated by the Cholesky factor of ``ρ``: a European or
+a basket payoff needs one step. The paths have the joint law of the model at every date, so path-dependent and early
+exercise payoffs are priced correctly, on a component and on a basket. One component alone is
+[`BlackScholesProcess`](@ref), path for path. The parameters are tuples, so the model can be rebuilt by an optimizer
+([`FinancialMonteCarlo.set_parameters!`](@ref)) and differentiated in the volatilities and in the correlations.
+
+An exchange option, ``(S^1_T - S^2_T)^+``, has a closed form (Margrabe): with the second asset as the numeraire it is the
+Black-Scholes call `blsprice(S1, S2, d2, T, sqrt(σ1^2 + σ2^2 - 2ρ * σ1 * σ2), d1)`. The test suite checks the prices and their
+derivatives in ``σ_1``, ``σ_2`` and ``ρ`` against it.
+
 ## Gaussian copulas
 
 ```julia
@@ -320,12 +351,41 @@ GaussianCopulaNVariateLogProcess(ρ, model_1, model_2)    # copula on the log re
 | `ρ` | correlation matrix, one row per component | symmetric positive definite |
 | `models` | any single name models above, also different ones | |
 
-Each component ``X^i`` follows its own model, so it keeps its marginal law; at every time step its values are then
-replaced by their empirical quantiles at the uniforms of a Gaussian copula with correlation ``ρ``. They price
-baskets ([`EuropeanOptionND`](@ref)) and the positions of a [Portfolios and multivariate](@ref) set.
-Known limitations: the ranks are drawn again at each step, so a path does not stay continuous
-([#23](https://github.com/rcalxrc08/FinancialMonteCarlo.jl/issues/23)), and the reordering sorts
-every column at every step ([#46](https://github.com/rcalxrc08/FinancialMonteCarlo.jl/issues/46)).
+A **static** model: it describes the joint law of the prices at one date, not of the paths. At each date of the grid the
+values of each component are replaced by their empirical quantiles at the uniforms of a Gaussian copula with correlation
+``ρ``, drawn again at each date. Hence:
+
+- **At each date** each component has the distribution of its own model, and the dependence is a Gaussian copula with
+  correlation ``ρ``. Payoffs that depend on the prices at maturity only are meaningful: baskets
+  ([`EuropeanOptionND`](@ref)) and European payoffs on a component.
+- **Across dates** there is no joint law: the values of a path at two dates are unrelated
+  ([#23](https://github.com/rcalxrc08/FinancialMonteCarlo.jl/issues/23)). Asian, barrier, lookback, American and
+  Bermudan payoffs are wrong, also on a single component.
+- **It is not a dynamic model.** With Black-Scholes components, the law of each date is the one of
+  [`MultivariateBlackScholesProcess`](@ref), which has valid paths too: prefer it. With other components, no
+  market model is known to have these laws at every date.
+
+The error on a component, volatility 0.3, spot 90, one year, 12 steps, 50 000 paths, coupled with ``ρ = 0.5``:
+
+| Payoff on the component | Single name (standard error) | Correlated Black-Scholes | Copula |
+|:--|--:|--:|--:|
+| Asian call, strike 90 | 6.39 (0.05) | 6.39 | 2.50 |
+| Down-and-out call, strike 90, barrier 75 | 10.68 (0.09) | 10.72 | 0.98 |
+| American put, strike 90 | 9.88 (0.05) | 9.92 | 23.5 |
+
+- **Few paths.** The values are interpolated between order statistics, which cuts the tails: a basket call of 17.5 was
+  low by 0.8 with 100 paths and by 0.2 with 1000, and unbiased within the noise (0.02) with 10 000. The standard
+  deviation of its price was 1.3 times the one of the correlated Black-Scholes model.
+- **Samplings.** The copula draws ignore the sampling: with antithetic variates the standard deviation of the basket went
+  from 0.79 to 0.72 with 2000 paths, against 0.68 to 0.53 for the correlated Black-Scholes model.
+- **Derivatives.** Automatic differentiation goes through the quantiles. In the spot and the volatility of a component it equals
+  a finite difference on the same random numbers. In ``ρ`` the derivative is right too, within the Monte Carlo error, but
+  a dual ``ρ`` changes the random numbers, so the price next to it is not the one of a plain ``ρ``
+  ([#130](https://github.com/rcalxrc08/FinancialMonteCarlo.jl/issues/130)).
+- **The two variants** agree within 1e-4 on that basket: the copula does not change under increasing maps, only the
+  interpolation differs.
+- **Cost.** Every column is sorted at every step
+  ([#46](https://github.com/rcalxrc08/FinancialMonteCarlo.jl/issues/46)).
 
 ## Any SDE
 

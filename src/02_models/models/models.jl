@@ -40,5 +40,6 @@ include("shifted_process.jl")
 include("adjoints.jl")
 
 ### MultiDimensional
+include("multivariate_black_scholes.jl")
 include("nvariate.jl")
 include("nvariate_log.jl")

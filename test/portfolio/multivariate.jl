@@ -6,6 +6,18 @@ using Statistics: cor
     bs() = BlackScholesProcess(sigma)
     eu_nd = EuropeanOptionND(T, K)
 
+    @testset "bivariate correlated Black-Scholes" begin
+        model = MultivariateBlackScholesProcess(bs(), bs(), 0.4)
+        @test occursin("MultivariateBlackScholesProcess", capture_stdout(() -> display(model)))
+        market = ("ENJ", "ABPL") → (model, (und, und))
+        @test abs(pricer(market, rfCurve, mc_small, ("ENJ", "ABPL") → eu_nd) - pricer(model, (und, und), rfCurve, mc_small, eu_nd)) < 1e-8
+        # a basket and the payoffs of its components on the same paths: a position per subset of the components
+        single = AsianFixedStrikeOption(T, K)
+        portfolio = (("ENJ", "ABPL") → eu_nd) + ("ABPL" → 2.0 * single)
+        S = (FinancialMonteCarlo.set_seed!(mc_small); simulate(model, (und, und), rfCurve, mc_small, T))
+        @test pricer(market, rfCurve, mc_small, portfolio) ≈ sum(payoff(S, eu_nd, rfCurve, mc_small)) / Nsim_small + 2 * sum(payoff(S[2], single, rfCurve, mc_small)) / Nsim_small
+    end
+
     @testset "bivariate Gaussian copula" begin
         model = GaussianCopulaNVariateProcess(bs(), bs(), 0.4)
         @test GaussianCopulaNVariateProcess(bs(), bs()).rho == GaussianCopulaNVariateProcess(bs(), bs(), 0.0).rho
@@ -19,14 +31,26 @@ using Statistics: cor
     end
 
     # The log returns at maturity of two Black-Scholes legs are Gaussian, so their correlation is the copula's
-    @testset "$(nameof(Process)) follows the correlation" for Process in (GaussianCopulaNVariateProcess, GaussianCopulaNVariateLogProcess)
+    @testset "$(nameof(Process)) follows the correlation" for Process in (GaussianCopulaNVariateProcess, GaussianCopulaNVariateLogProcess, MultivariateBlackScholesProcess)
         mc_corr = MonteCarloConfiguration(5_000, 2)
         @testset "rho = $rho" for rho in (-0.5, 0.0, 0.75)
             FinancialMonteCarlo.set_seed!(mc_corr)
             S = simulate(Process(bs(), bs(), rho), (und, und), rfCurve, mc_corr, T)
             @test abs(cor(log.(S[1][:, end]), log.(S[2][:, end])) - rho) < 0.05
             @test !issorted(S[1][:, end])
+            @test all(s -> all(==(S0), s[:, 1]), S) # the paths start from the spot (the log copula started from 0, #86)
         end
+    end
+
+    # With Black-Scholes marginals the law of a single date is the one of the correlated Black-Scholes model (#86): the
+    # terminal prices agree, within the Monte Carlo error of the copulas
+    @testset "$(nameof(Process)) at maturity is correlated Black-Scholes" for Process in (GaussianCopulaNVariateProcess, GaussianCopulaNVariateLogProcess)
+        bs_2, und_2 = BlackScholesProcess(0.3), Underlying(90.0)
+        basket = EuropeanOptionND(T, 190.0)
+        reference = pricer(MultivariateBlackScholesProcess(bs(), bs_2, 0.5), (und, und_2), rfCurve, MonteCarloConfiguration(2^16, 1; sampling = FinancialMonteCarlo.SobolMC()), basket)
+        mc_date = MonteCarloConfiguration(20_000, 1)
+        model = Process(bs(), bs_2, 0.5)
+        @test abs(pricer(model, (und, und_2), rfCurve, mc_date, basket) - reference) < 4 * sqrt(variance(model, (und, und_2), rfCurve, mc_date, basket) / mc_date.Nsim)
     end
 
     @testset "bivariate log copula: single name legs" begin

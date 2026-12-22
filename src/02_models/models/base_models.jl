@@ -18,6 +18,10 @@ abstract type VectorialMonteCarloProcess{T <: Number} <: AbstractMonteCarloProce
 # Abstract type representing N dimensional montecarlo processes (??)
 abstract type NDimensionalMonteCarloProcess{T <: Number} <: VectorialMonteCarloProcess{T} end
 
+# The number of components of a multivariate model: its underlyings, its names in a market data set and the matrices of
+# its paths. A model that does not hold the models of its components has a method of its own.
+component_count(model::VectorialMonteCarloProcess) = length(model.models)
+
 # Abstract type for Levy (useful in FinancialFFT.jl)
 abstract type LevyProcess{T <: Number} <: ScalarMonteCarloProcess{T} end
 
@@ -51,8 +55,8 @@ end
 function simulate(mcProcess::VectorialMonteCarloProcess, unds::UnderlyingTuple, zeroCurve::AbstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T::Number)
     check_underlyings(mcProcess, unds)
     matrix_type = get_matrix_type(mcBaseData, mcProcess, price_type(mcProcess, unds, zeroCurve, T))
-    S = matrix_type(undef, length(mcProcess.models))
-    for i = 1:length(mcProcess.models)
+    S = matrix_type(undef, component_count(mcProcess))
+    for i in eachindex(S)
         S[i] = eltype(S)(undef, mcBaseData.Nsim, mcBaseData.Nstep + 1)
     end
     simulate!(S, mcProcess, unds, zeroCurve, mcBaseData, T)
@@ -60,7 +64,7 @@ function simulate(mcProcess::VectorialMonteCarloProcess, unds::UnderlyingTuple, 
 end
 
 # One underlying per component of a multivariate model
-check_underlyings(mcProcess::VectorialMonteCarloProcess, unds) = check_dimension(length(unds) == length(mcProcess.models), "one underlying per component of the model: $(length(mcProcess.models)) models, $(length(unds)) underlyings")
+check_underlyings(mcProcess::VectorialMonteCarloProcess, unds) = check_dimension(length(unds) == component_count(mcProcess), "one underlying per component of the model: $(component_count(mcProcess)) components, $(length(unds)) underlyings")
 ChainRulesCore.@non_differentiable check_underlyings(::Any, ::Any)
 
 """

@@ -40,13 +40,15 @@ SUITE["payoffs"]["Smile of 9 strikes"] = @benchmarkable pricer($(models.BlackSch
 const position = EuropeanOption(T, 90.0) - 2 * EuropeanOption(T, K) + EuropeanOption(T, 110.0)
 SUITE["payoffs"]["Butterfly position"] = @benchmarkable pricer($(models.BlackScholes), $underlying, $zero_rate, $mc, $position)
 
-# Rate curves, a basket on a Gaussian copula and a portfolio
+# Rate curves, a basket on a Gaussian copula and on correlated Black-Scholes, and a portfolio
 SUITE["markets"] = BenchmarkGroup()
 const curve_rate = ZeroRate(FinancialMonteCarlo.Curve(collect(range(0.01, 0.03; length = 12)), T))
 SUITE["markets"]["BlackScholes on a rate curve"] = @benchmarkable pricer($(models.BlackScholes), $underlying, $curve_rate, $mc, $european)
 const copula = GaussianCopulaNVariateProcess(models.BlackScholes, models.Kou, 0.4)
 const basket = EuropeanOptionND(T, K)
 SUITE["markets"]["Basket on a copula"] = @benchmarkable pricer($copula, $((underlying, underlying)), $zero_rate, $mc, $basket)
+const correlated = MultivariateBlackScholesProcess(models.BlackScholes, models.BlackScholes, 0.4)
+SUITE["markets"]["Basket on correlated Black-Scholes"] = @benchmarkable pricer($correlated, $((underlying, underlying)), $zero_rate, $mc, $basket)
 const market = ("A" → (models.BlackScholes, underlying)) + ("B" → (models.Heston, underlying)) + (("C", "D") → (GaussianCopulaNVariateProcess(models.BlackScholes, models.Kou, 0.4), (underlying, underlying)))
 const portfolio = ("A" → european) + ("B" → AmericanOption(T, K, false)) + (("C", "D") → basket)
 SUITE["markets"]["Portfolio on four underlyings"] = @benchmarkable pricer($market, $zero_rate, $mc, $portfolio)

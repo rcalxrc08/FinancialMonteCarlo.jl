@@ -65,6 +65,26 @@ using Mooncake, ForwardDiff, Random
         end
     end
 
+    @testset "correlated Black-Scholes: a basket and a payoff of a component (#86)" begin
+        # x = [S_1, σ_1, σ_2, ρ, r]: the correlated steps are one bm_step! per normal, so its rule covers them
+        x0 = [S0, 0.2, 0.3, 0.5, r]
+        und_2 = Underlying(90.0)
+        @testset "$(nameof(typeof(sampling)))" for sampling in (FinancialMonteCarlo.AntitheticMC(), FinancialMonteCarlo.SobolMC())
+            mc_nd = MonteCarloConfiguration(128, Nstep_small; sampling = sampling, rng = Xoshiro())
+            function f(x)
+                model, unds = MultivariateBlackScholesProcess((x[2], x[3]), (x[4],)), (Underlying(x[1], d), und_2)
+                FinancialMonteCarlo.set_seed!(mc_nd)
+                S = simulate(model, unds, ZeroRate(x[5]), mc_nd, T)
+                return sum(payoff(S, EuropeanOptionND(T, 190.0), ZeroRate(x[5]), mc_nd)) + sum(payoff(S[2], AsianFixedStrikeOption(T, 90.0), ZeroRate(x[5]), mc_nd))
+            end
+            g_ref = ForwardDiff.gradient(f, x0)
+            cache = Mooncake.prepare_gradient_cache(f, x0)
+            @test Mooncake.value_and_gradient!!(cache, f, x0)[2][2] ≈ g_ref rtol = 1e-10
+            forward = Mooncake.prepare_derivative_cache(f, x0)
+            @test [Mooncake.value_and_derivative!!(forward, (f, Mooncake.zero_tangent(f)), (x0, Float64.(1:5 .== i)))[2] for i = 1:5] ≈ g_ref rtol = 1e-10
+        end
+    end
+
     @testset "SobolMC: the points have a rule (#97)" begin
         # Sobol.next! bitcasts integers to floats: the point is drawn by the primal, with a zero tangent
         x0 = [S0, sigma, r, d]

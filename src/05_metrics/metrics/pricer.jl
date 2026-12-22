@@ -70,7 +70,7 @@ end
 # One position per subset of the components of the model, in the order of compute_indices; undefined or empty where
 # there is none. The paths of a subset are those of its components.
 function pricer(mcProcess::VectorialMonteCarloProcess, und::UnderlyingTuple, rfCurve::AbstractZeroRateCurve, mcConfig::MonteCarloConfiguration, positions::Array{<:Position})
-    subsets = compute_indices(length(mcProcess.models))
+    subsets = compute_indices(component_count(mcProcess))
     priced = [i for i in eachindex(positions) if isassigned(positions, i) && !isempty(positions[i])]
     T_price = price_type(mcProcess, und, rfCurve, positions[priced])
     isempty(priced) && return zero(T_price)

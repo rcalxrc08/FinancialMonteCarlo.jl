@@ -84,7 +84,7 @@ end
     end
 
     @testset "market data and portfolios" begin
-        model = GaussianCopulaNVariateProcess(BlackScholesProcess(sigma), BlackScholesProcess(sigma), 0.0)
+        model = MultivariateBlackScholesProcess(BlackScholesProcess(sigma), BlackScholesProcess(sigma), 0.0)
         mkt = ("eni", "aap") → model
         @test_throws ArgumentError mkt + mkt
         @test_throws ArgumentError mkt + ("aap" → BlackScholesProcess(sigma)) # a name appears once

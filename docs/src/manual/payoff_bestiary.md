@@ -134,7 +134,7 @@ the paths on the host, also in `CudaMode`.
 EuropeanOptionND(T, K, isCall = true)          # pays (ω (Σᵢ Sⁱ_T - K))⁺
 ```
 
-On a multivariate model ([`GaussianCopulaNVariateProcess`](@ref), [`GaussianCopulaNVariateLogProcess`](@ref)),
+On a multivariate model ([`MultivariateBlackScholesProcess`](@ref), [`GaussianCopulaNVariateProcess`](@ref), [`GaussianCopulaNVariateLogProcess`](@ref)),
 whose components it sums at maturity; see [Portfolios and multivariate](@ref).
 
 ## Smiles

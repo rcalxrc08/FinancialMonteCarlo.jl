@@ -3,6 +3,25 @@
 Release notes of FinancialMonteCarlo.jl (sections: Breaking changes, New features, Performance, Bug fixes). Older
 releases: the GitHub releases page.
 
+## Unreleased
+
+### New features
+
+- `MultivariateBlackScholesProcess(ρ, models...)`: correlated Black-Scholes, the first multivariate model whose paths are
+  paths (#86). Every payoff can be priced on it, path-dependent and early exercise ones included, on a component or on a
+  basket, with every sampling, rate and dividend curves, the parallel modes and every AD back-end.
+
+### Bug fixes
+
+- `GaussianCopulaNVariateLogProcess` left the first column of the correlated paths at 0 instead of the spot: a barrier or
+  an Asian payoff on them was wrong for this reason too.
+- In `CudaMode` a payoff on a component of a multivariate model was a `MethodError`.
+
+### Documentation
+
+- The Gaussian copulas are models of one date, not of the paths (#23): what they guarantee and what they do not, with
+  measurements, is in the bestiary.
+
 ## 0.12.0 (2026-12-17)
 
 ### Breaking changes

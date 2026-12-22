@@ -59,7 +59,8 @@ function →(name, (model, und)::Tuple{AbstractMonteCarloProcess, Union{Abstract
 end
 function →(name, model::NDimensionalMonteCarloProcess)
     key = underlying_key(name)
-    (key isa Tuple && length(key) == length(model.models)) || throw(ArgumentError("a model of $(length(model.models)) underlyings needs a tuple of $(length(model.models)) names, not $key"))
+    n = component_count(model)
+    (key isa Tuple && length(key) == n) || throw(ArgumentError("a model of $n underlyings needs a tuple of $n names, not $key"))
     return model_set(key, model)
 end
 

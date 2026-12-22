@@ -10,8 +10,9 @@ catalogue is `docs/src/manual/bestiary.md`.)
 - `AbstractMonteCarloProcess`: financial models holding an `underlying::AbstractUnderlying` (S0, dividend);
   `simulate!(X, process, zeroCurve, mcConfig, T)`. Subtypes: `ItoProcess` (BlackScholes, Heston, LogNormalMixture…),
   `FiniteActivityProcess` (Kou, Merton), `InfiniteActivityProcess` (VarianceGamma, NIG), and
-  `VectorialMonteCarloProcess`/`NDimensionalMonteCarloProcess` (copula-based `GaussianCopulaNVariateProcess` in
-  `nvariate*.jl`).
+  `VectorialMonteCarloProcess`/`NDimensionalMonteCarloProcess` (`MultivariateBlackScholesProcess`; the copulas
+  `GaussianCopulaNVariateProcess` and `GaussianCopulaNVariateLogProcess` in `nvariate*.jl`). `component_count(model)` is their
+  number of components, whether the model holds the models of its components (the copulas) or not.
 - Wrappers: `BachelierProcess` is a `BrownianMotion` (zero drift) times the carry factors `carry_factors(μ, mcConfig, T)`
   (`e^{∫₀ᵗ (r - d)}` on the grid, a row on the device of the mode, `paths.jl`); `ShiftedProcess(model, α)` wraps any
   `ScalarMonteCarloProcess`: it simulates `model` from `Underlying((1 - α) S0, d)`, built from the underlying it is
@@ -26,6 +27,19 @@ catalogue is `docs/src/manual/bestiary.md`.)
   `compute_subordinator_law`, each in two forms: one reading the model's fields, delegating to one taking the parameters
   explicitly, e.g. `compute_drift(model, σ, θ, κ)`, `compute_subordinator_law(model, κ, dt)`, which can be called with
   other values and numeric types, e.g. to build a subordinator without Duals).
+
+## Multivariate (#86, D-024)
+
+- `MultivariateBlackScholesProcess{N, M}`: tuples of the `N` volatilities and of the `M = N (N - 1) / 2` correlations (pairs
+  `i < j`, row by row: `pair_index`, `pair_at`), isbits. `step_factors` gives, per component `i`, the tuple `σ_i √dt L_ik`,
+  `k ≤ i`, from the Cholesky factor of a static matrix (StaticArrays: unrolled Julia code, every number type). A step of a component
+  is one `bm_step!` per normal (`correlated_step!`), the partial sums in two buffers in turn, since a kernel must not read the
+  array it writes (the adjoint of `bm_step!` resets the shadow of its destination). So the rules of `bm_step!` cover it: no
+  kernel, adjoint or rule of its own. Sobol: dimension `N Nstep`, the `N` normals of a step next to each other.
+- The copulas are models of one date: marginals and copula right at each date, no law across dates (#23). Measured in the
+  bestiary card (`docs/src/manual/bestiary.md`, "Gaussian copulas"), with the prices of path-dependent payoffs on a component.
+- New multivariate models must be consistent dynamic market models (user, 2026-11-22): a joint path law under which the
+  discounted prices are martingales. No coupling of the terminal values only.
 
 ## One `simulate!` body per model (`paths.jl`)
 
