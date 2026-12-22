@@ -5,7 +5,7 @@ the index an agent reads first._ Updated: 2026-12-22
 
 ## Current focus
 
-#86 (2026-12-22, branch `correlated-black-scholes`, D-024): `MultivariateBlackScholesProcess`, the first multivariate model whose
+0.12.1 (2026-12-22, LocalRegistry; General later), #86 (PR #131, D-024): `MultivariateBlackScholesProcess`, the first multivariate model whose
 paths are paths, on the kernel of one Brownian motion (`bm_step!`), so every back-end and `CudaMode` work; the ND machinery is
 tested on it. The copulas are documented as models of one date, with measurements (bestiary). Found on the way and fixed:
 the log copula started its paths from 0, a payoff on a component was a `MethodError` in `CudaMode`; left: #130 (a dual `ρ`
