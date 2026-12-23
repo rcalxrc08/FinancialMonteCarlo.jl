@@ -5,6 +5,11 @@ the index an agent reads first._ Updated: 2026-12-22
 
 ## Current focus
 
+#94 (2026-12-22, PR open on `claude/ecstatic-einstein-pxb4xu`, version 0.12.2, D-025): pricing plans, `init`/`solve` of
+CommonSolve with `with_model` and `with_market`, and the hooks of a method with a plan of its own. FinancialFFT (its
+plans) and FinancialCalibrator (its loss on a plan) follow and need this version registered first. Left for later, in
+its own issue, #132: Monte Carlo plans that keep the paths or the normals.
+
 0.12.1 (2026-12-22, LocalRegistry; General later), #86 (PR #131, D-024): `MultivariateBlackScholesProcess`, the first multivariate model whose
 paths are paths, on the kernel of one Brownian motion (`bm_step!`), so every back-end and `CudaMode` work; the ND machinery is
 tested on it. The copulas are documented as models of one date, with measurements (bestiary). Found on the way and fixed:

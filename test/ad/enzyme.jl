@@ -1,4 +1,5 @@
 include("../testutils.jl")
+include("../plan_method.jl")
 using Enzyme, ForwardDiff, Random
 
 @testset "Enzyme" begin
@@ -42,6 +43,22 @@ using Enzyme, ForwardDiff, Random
         f_surface(x) = sum(pricer(BlackScholesProcess(x[2]), Underlying(x[1], d), ZeroRate(x[3]), mc_xo, surface))
         x1 = [S0, sigma, r]
         @test Enzyme.gradient(mode, Enzyme.Const(f_surface), x1)[1] ≈ ForwardDiff.gradient(f_surface, x1) rtol = 1e-8
+    end
+
+    @testset "through a plan (#94)" begin
+        # the default plan, and a method with a plan of its own: its structure is constant (inactive_type), without
+        # runtime activity; the plan given as a constant or built inside the function
+        option = EuropeanOption(T, K)
+        reference = ForwardDiff.derivative(σ -> pricer(BlackScholesProcess(σ), und, rfCurve, mc_small, option), sigma)
+        cases = ((mc_small, reference), (MidpointMethod(2_000), ForwardDiff.derivative(σ -> pricer(BlackScholesProcess(σ), und, rfCurve, MidpointMethod(2_000), option), sigma)))
+        @testset "$(nameof(typeof(method)))" for (method, ref) in cases
+            plan = init(method, BlackScholesProcess(sigma), und, rfCurve)
+            on_plan(σ, plan) = solve(with_model(plan, BlackScholesProcess(σ)), option)
+            from_scratch(σ) = solve(init(method, BlackScholesProcess(σ), und, rfCurve), option)
+            @test Enzyme.autodiff(Enzyme.Reverse, Enzyme.Const(on_plan), Enzyme.Active, Enzyme.Active(sigma), Enzyme.Const(plan))[1][1] ≈ ref rtol = 1e-10
+            @test Enzyme.autodiff(Enzyme.Forward, Enzyme.Const(on_plan), Enzyme.Duplicated(sigma, 1.0), Enzyme.Const(plan))[1] ≈ ref rtol = 1e-10
+            @test Enzyme.autodiff(Enzyme.Reverse, Enzyme.Const(from_scratch), Enzyme.Active, Enzyme.Active(sigma))[1][1] ≈ ref rtol = 1e-10
+        end
     end
 
     @testset "the rules of the kernels: reverse and forward mode match ForwardDiff" begin

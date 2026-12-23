@@ -42,4 +42,35 @@ For a market data set and a portfolio, [`delta`](@ref) takes the name of the und
 delta(market, rfCurve, mcConfig, portfolio, "ENI")
 ```
 
+## [Pricing plans](@id pricing-plans)
+
+A plan is a method set up for a model and its market. [`init`](@ref) builds it, before any payoff is known, and
+[`solve`](@ref) prices payoffs with it, the same prices as [`pricer`](@ref):
+
+```@example plans
+using FinancialMonteCarlo
+model, underlying, rfCurve = BlackScholesProcess(0.2), Underlying(100.0, 0.01), ZeroRate(0.02)
+mcConfig, call = MonteCarloConfiguration(10_000, 30), EuropeanOption(1.0, 100.0)
+
+plan = init(mcConfig, model, underlying, rfCurve)
+solve(plan, call) == pricer(model, underlying, rfCurve, mcConfig, call)
+```
+
+[`with_model`](@ref) and [`with_market`](@ref) return a plan for other parameters or another market, sharing what does not
+depend on them, and leave the first plan as it is. The new model holds any number type, so a plan is
+differentiated by every back-end like a price:
+
+```@example plans
+solve(with_model(plan, BlackScholesProcess(0.3)), call)
+```
+
+What this saves depends on the method. The Monte Carlo methods of this package keep nothing in their plans yet: `solve`
+costs what `pricer` does. The Fourier methods of FinancialFFT.jl keep the grids they choose from a tolerance, their FFT
+plans and the characteristic exponent of a Lévy model, which all the maturities share. Code written on plans gets the
+savings with the methods that have them: this is what a calibration does, thousands of models on the same payoffs.
+
+`init` and `solve` are the functions of CommonSolve.jl, those of the SciML packages: loading both
+FinancialMonteCarlo and StochasticDiffEq does not make the names ambiguous. To write a method with a plan of its own,
+see [A new pricing method](@ref).
+
 See [Metrics](@ref api-metrics) in the API reference.

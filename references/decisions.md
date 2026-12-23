@@ -269,6 +269,26 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   keeps only their volatilities.
 - **Status:** active
 
+## D-025 (2026-12-22, #94) Pricing plans: CommonSolve's verbs, a constant structure and values of the model
+
+- **Decision:** `plan = init(method, model, und, zero_rate)`, `solve(plan, payoffs)`, `with_model(plan, model)`,
+  `with_market(plan, und, zero_rate)`; the five-argument `pricer` is unchanged. A `PricingPlan` holds the inputs, a
+  `structure` (constant for differentiation, may grow at the first payoff that needs it) and `values` (functions of the
+  parameters of the model, computed with their number type). A method takes part through `plan_structure`,
+  `plan_values`, `plan_price`, `widen!`; the default prices with `pricer`.
+- **Why:** the payoffs are not in `init`, so a size chosen from a tolerance, which needs the maturity and the strikes,
+  is chosen at the first `solve` and kept. `with_model` returns a new plan instead of a `reinit!` that writes in the first
+  one: dual numbers do not fit in a plan of `Float64`, a mutation stops Zygote, and `reinit!` is SciMLBase's, not
+  CommonSolve's. CommonSolve brings the names, not speed: its `init` and `solve` are the ones SciML exports, so both
+  packages can be loaded; names of our own exported next to StochasticDiffEq would clash.
+- **Rejected:** a cache inside `pricer` (hidden state, keyed on the parameters); payoffs in `init` (one plan per
+  smile, nothing shared by the maturities); a macro package or SciMLBase as the dependency (52 packages in its manifest).
+- **Consequences:** the structure is an argument of `plan_price`, not a field next to active numbers, and the four verbs
+  are inlined, with the structure behind a compiler barrier (`kept_structure`): the arrays of a plan that is a global
+  constant would be inlined in the broadcasts with active numbers. Enzyme goes through a plan without runtime activity. The default plans of the Monte Carlo and
+  Vibrato methods save nothing yet (measurements in `references/metrics.md`).
+- **Status:** active
+
 ## Search visibility (2026-12-02)
 
 The docs set `canonical` to https://rcalxrc08.github.io/FinancialMonteCarlo.jl/stable/, so the versioned and unversioned copies of a page count as one for search

@@ -1,4 +1,5 @@
 include("../testutils.jl")
+include("../plan_method.jl")
 using Mooncake, ForwardDiff, Random
 
 @testset "Mooncake" begin
@@ -45,6 +46,20 @@ using Mooncake, ForwardDiff, Random
         x0 = [S0, sigma, r]
         cache = Mooncake.prepare_gradient_cache(f, x0)
         @test Mooncake.value_and_gradient!!(cache, f, x0)[2][2] ≈ ForwardDiff.gradient(f, x0) rtol = 1e-8
+    end
+
+    @testset "through a plan (#94)" begin
+        # the default plan, and a method with a plan of its own, whose structure has no tangent
+        option = EuropeanOption(T, K)
+        @testset "$(nameof(typeof(method)))" for method in (mc_xo, MidpointMethod(2_000))
+            plan = init(method, BlackScholesProcess(sigma), und, rfCurve)
+            on_plan(σ) = solve(with_model(plan, BlackScholesProcess(σ)), option)
+            ref = ForwardDiff.derivative(σ -> pricer(BlackScholesProcess(σ), und, rfCurve, method, option), sigma)
+            cache = Mooncake.prepare_gradient_cache(on_plan, sigma)
+            @test Mooncake.value_and_gradient!!(cache, on_plan, sigma)[2][2] ≈ ref rtol = 1e-10
+            forward = Mooncake.prepare_derivative_cache(on_plan, sigma)
+            @test Mooncake.value_and_derivative!!(forward, (on_plan, Mooncake.zero_tangent(on_plan)), (sigma, 1.0))[2] ≈ ref rtol = 1e-10
+        end
     end
 
     @testset "the rules of the kernels: reverse and forward mode match ForwardDiff" begin

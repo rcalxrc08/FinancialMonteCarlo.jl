@@ -34,6 +34,23 @@ rho
 FinancialMonteCarlo.distribution
 ```
 
+### [Pricing plans](@id api-plans)
+
+See [Pricing plans](@ref pricing-plans) in the manual; the unexported names are for the packages that add a method.
+
+```@docs
+init
+solve
+with_model
+with_market
+FinancialMonteCarlo.PricingPlan
+FinancialMonteCarlo.AbstractPlanStructure
+FinancialMonteCarlo.plan_structure
+FinancialMonteCarlo.plan_values
+FinancialMonteCarlo.plan_price
+FinancialMonteCarlo.widen!
+```
+
 ## [Market data](@id api-market-data)
 
 ```@docs

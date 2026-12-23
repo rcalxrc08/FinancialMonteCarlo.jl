@@ -14,11 +14,16 @@ change of these names is a breaking change for those packages too. VibratoMonteC
 `set_parameters!`/`get_parameters` (a `NamedTuple` since 0.12, #117), `parameter_vector` and the Zygote rule of
 `set_parameters!`. FinancialChebyshev reads the parameters by name.
 
+The plans (since 0.12.2, #94): `init`/`solve` of CommonSolve, `with_model`, `with_market`, and the functions a method
+package overloads, `plan_structure`, `plan_values`, `plan_price`, `widen!`, `AbstractPlanStructure`. Their signatures are
+part of this interface.
+
 ## Exports (checked 2026-11-22 with `names(FinancialMonteCarlo)`)
 
 | Group | Names |
 |:--|:--|
 | metrics | `pricer`, `variance`, `confinter`, `delta`, `rho`, `simulate`, `payoff`, `→` |
+| pricing plans | `init`, `solve` (CommonSolve's), `with_model`, `with_market` |
 | configuration and market | `MonteCarloConfiguration`, `ZeroRate`, `Underlying` |
 | engines | `BrownianMotion`, `GeometricBrownianMotion`, `GeometricBrownianMotionVec`, `SubordinatedBrownianMotion` |
 | models | `BlackScholesProcess`, `BachelierProcess`, `HestonProcess`, `KouProcess`, `MertonProcess`, `VarianceGammaProcess`, `NormalInverseGaussianProcess`, `LogNormalMixture`, `ShiftedProcess`, `MultivariateBlackScholesProcess`, `GaussianCopulaNVariateProcess`, `GaussianCopulaNVariateLogProcess`, `MonteCarloDiffEqModel` |

@@ -16,6 +16,14 @@ using MuladdMacro: @muladd
 # The state of a Sobol sequence after n points: integers only
 @zero_derivative MinimalCtx Tuple{typeof(sobol_skip!), Any, Any}
 
+# The structure of a plan is a constant (#94): no tangent, whatever the method keeps in it (a dictionary, a lock, an FFT
+# plan). Choosing or widening it runs on the values.
+Mooncake.tangent_type(::Type{<:FinancialMonteCarlo.AbstractPlanStructure}) = Mooncake.NoTangent
+@zero_derivative MinimalCtx Tuple{typeof(FinancialMonteCarlo.plan_structure), Any, Any, Any, Any}
+@zero_derivative MinimalCtx Tuple{typeof(FinancialMonteCarlo.kept_structure), Any}
+@zero_derivative MinimalCtx Tuple{typeof(FinancialMonteCarlo.widen!), Any, Any}
+@zero_derivative MinimalCtx Tuple{typeof(FinancialMonteCarlo.widen!), Any, Any, Any, Any, Any, Any}
+
 # Rules for the kernels of the paths, on arrays of floats (paths.jl, heston.jl, log_normal_mixture.jl, fa_levy.jl).
 # Without them Mooncake differentiates their broadcasts element by element, pushing the data of every element on its
 # stack; with them each step is one pass over the paths, with the derivatives in closed form (src/02_models/models/adjoints.jl).
