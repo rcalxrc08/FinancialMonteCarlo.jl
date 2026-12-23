@@ -82,7 +82,7 @@ using FinancialToolbox: blsdelta, blsrho
         model = BlackScholesProcess(sigma)
         @test delta(model, Underlying(Float32(S0), d), rfCurve, mc, eu) == delta(model, und, rfCurve, mc, eu)
         @test rho(model, und, ZeroRate(Float32(r)), mc, eu) ≈ rho(model, und, rfCurve, mc, eu) rtol = 1e-4
-        # everything but the strike: the paths are Float32 unless the spot is converted in both prices
-        @test delta(BlackScholesProcess(Float32(sigma)), Underlying(Float32(S0), Float32(d)), ZeroRate(Float32(r)), mc, EuropeanOption(Float32(T), K)) ≈ delta(model, und, rfCurve, mc, eu) rtol = 1e-4
+        # everything but the strike: the paths are Float32 unless the spot is converted in both prices (the normals still are: not the same paths)
+        @test delta(BlackScholesProcess(Float32(sigma)), Underlying(Float32(S0), Float32(d)), ZeroRate(Float32(r)), mc, EuropeanOption(Float32(T), K)) ≈ blsdelta(S0, K, r, T, sigma, d) atol = 0.03
     end
 end
