@@ -117,3 +117,4 @@ is skipped. Enzyme forward one direction at a time runs on
 CUDA < 6.5 but returns wrong derivatives and primal (a host-to-device `copyto!` loses its shadow, JuliaGPU/CUDA.jl#3332);
 CUDA ≥ 6.4.2 needed LLVM.jl 10, which Enzyme did not allow (EnzymeAD/Enzyme.jl#3741; lifted in Enzyme 0.13.221, then
 CUDA 6.5.1 asserts, EnzymeAD/Enzyme.jl#4094).
+A surface goes to the device first for Mooncake, `to_mode(surface, CudaMode())`: with its strikes on the host `pricer` throws (#135).

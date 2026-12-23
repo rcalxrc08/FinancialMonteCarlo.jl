@@ -1,14 +1,15 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-12-22
+the index an agent reads first._ Updated: 2026-12-23
 
 ## Current focus
 
-#94 (2026-12-22, PR open on `claude/ecstatic-einstein-pxb4xu`, version 0.12.2, D-025): pricing plans, `init`/`solve` of
-CommonSolve with `with_model` and `with_market`, and the hooks of a method with a plan of its own. FinancialFFT (its
-plans) and FinancialCalibrator (its loss on a plan) follow and need this version registered first. Left for later, in
-its own issue, #132: Monte Carlo plans that keep the paths or the normals.
+0.12.2 (2026-12-23, LocalRegistry), #94 (PR #133, D-025): pricing plans, `init`/`solve` of
+CommonSolve with `with_model` and `with_market`, and the hooks of a method with a plan of its own. FinancialFFT 0.11.4 (its
+plans) and FinancialCalibrator 0.7.0 (its loss on a plan) follow. Plans in `CudaMode` tested on an MX150
+(`test/cuda/test_plans_cuda.jl`), the other GPU files pass (248 tests; `test_ad_cuda.jl` not run again). Open: #132, Monte
+Carlo plans that keep the paths or the normals; #135, Mooncake on a surface in `CudaMode` with the strikes on the host.
 
 0.12.1 (2026-12-22, LocalRegistry; General later), #86 (PR #131, D-024): `MultivariateBlackScholesProcess`, the first multivariate model whose
 paths are paths, on the kernel of one Brownian motion (`bm_step!`), so every back-end and `CudaMode` work; the ND machinery is
