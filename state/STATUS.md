@@ -5,6 +5,9 @@ the index an agent reads first._ Updated: 2026-12-23
 
 ## Current focus
 
+0.12.3 (unreleased), #134: `delta` and `rho` with `Float32` inputs, the bump and both prices in the float type of the price
+(`metrics/bump.jl`). `Float64` results unchanged.
+
 0.12.2 (2026-12-23, LocalRegistry), #94 (PR #133, D-025): pricing plans, `init`/`solve` of
 CommonSolve with `with_model` and `with_market`, and the hooks of a method with a plan of its own. FinancialFFT 0.11.4 (its
 plans) and FinancialCalibrator 0.7.0 (its loss on a plan) follow. Plans in `CudaMode` tested on an MX150

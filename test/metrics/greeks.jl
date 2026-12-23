@@ -1,5 +1,6 @@
 include("../testutils.jl")
 using DualNumbers
+using FinancialToolbox: blsdelta, blsrho
 
 # Finite-difference greeks are checked against dual-number derivatives on the same seed.
 @testset "Greeks" begin
@@ -48,5 +49,40 @@ using DualNumbers
             flat_curve = ZeroRate(FinancialMonteCarlo.Curve([r, r, r], T))
             @test rho(model, und, flat_curve, mc, EuropeanOption(T, K), 1e-5) ≈ rho(model, und, rfCurve, mc, EuropeanOption(T, K), 1e-5) rtol = 1e-3
         end
+    end
+
+    # both prices in the float type of the price, with a bump that it resolves (#134)
+    @testset "Float32" begin
+        model_32, und_32, curve_32 = BlackScholesProcess(Float32(sigma)), Underlying(Float32(S0), Float32(d)), ZeroRate(Float32(r))
+        eu_32 = EuropeanOption(Float32(T), Float32(K))
+        delta_ref, rho_ref = blsdelta(S0, K, r, T, sigma, d), blsrho(S0, K, r, T, sigma, d)
+        delta_32, rho_32 = delta(model_32, und_32, curve_32, mc, eu_32), rho(model_32, und_32, curve_32, mc, eu_32)
+        @test delta_32 isa Float32 && rho_32 isa Float32
+        # five standard errors of the pathwise estimators
+        @test delta_32 ≈ delta_ref atol = 0.03
+        @test rho_32 ≈ rho_ref atol = 2.5
+        # on the same paths, whose number type is that of the prices
+        smile_32 = FinancialMonteCarlo.EuropeanOptionSmile(Float32(T), Float32[K, K+10], [true, false])
+        deltas = delta(model_32, und_32, curve_32, mc, smile_32)
+        @test deltas isa Vector{Float32}
+        @test deltas[1] ≈ delta_32 rtol = 1e-3
+        @test delta("A" → (model_32, und_32), curve_32, mc, "A" → eu_32, "A") ≈ delta_32 rtol = 1e-3
+        @test rho(model_32, und_32, ZeroRate(FinancialMonteCarlo.Curve(Float32[r, r, r], Float32(T))), mc, eu_32) ≈ rho_32 rtol = 1e-2
+        # a given Float64 bump
+        @test delta(model_32, und_32, curve_32, mc, eu_32, 0.05) isa Float32
+        @test delta(model_32, und_32, curve_32, mc, eu_32, 0.05) ≈ delta_32 rtol = 1e-2
+        @test rho(model_32, und_32, curve_32, mc, eu_32, 1e-3) ≈ rho_32 rtol = 1e-2
+        # a spot of zero has no scale
+        @test delta(model_32, Underlying(0.0f0, Float32(d)), curve_32, mc_small, Forward(Float32(T))) ≈ exp(-d * T) rtol = 0.1
+    end
+
+    # one Float32 among Float64 inputs: the prices are Float64
+    @testset "a Float32 input" begin
+        eu = EuropeanOption(T, K)
+        model = BlackScholesProcess(sigma)
+        @test delta(model, Underlying(Float32(S0), d), rfCurve, mc, eu) == delta(model, und, rfCurve, mc, eu)
+        @test rho(model, und, ZeroRate(Float32(r)), mc, eu) ≈ rho(model, und, rfCurve, mc, eu) rtol = 1e-4
+        # everything but the strike: the paths are Float32 unless the spot is converted in both prices (the normals still are: not the same paths)
+        @test delta(BlackScholesProcess(Float32(sigma)), Underlying(Float32(S0), Float32(d)), ZeroRate(Float32(r)), mc, EuropeanOption(Float32(T), K)) ≈ blsdelta(S0, K, r, T, sigma, d) atol = 0.03
     end
 end

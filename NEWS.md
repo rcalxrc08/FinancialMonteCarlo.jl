@@ -3,6 +3,16 @@
 Release notes of FinancialMonteCarlo.jl (sections: Breaking changes, New features, Performance, Bug fixes). Older
 releases: the GitHub releases page.
 
+## 0.12.3 (unreleased)
+
+### Bug fixes
+
+- `delta` and `rho` were wrong with `Float32` inputs and the default bump, without an error (#134): the bump, a `Float64` of `1e-7`, moved
+  the second price to another precision, and the difference was rounding (Black-Scholes at the money: a delta of -2.46 instead of
+  0.55, a rho of 4971 instead of 47). Both prices are now computed in the float type of the price, a given bump is
+  converted to it, and the default bump of a type `T` other than `Float64` is `S0 * sqrt(eps(T))`, or `sqrt(eps(T))` for a rate.
+  `Float64` results do not change.
+
 ## 0.12.2 (2026-12-23)
 
 ### New features

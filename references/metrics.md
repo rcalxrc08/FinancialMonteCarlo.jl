@@ -9,7 +9,10 @@ mcConfig, maturity(payoff))` returns an `Nsim × (Nstep+1)` path matrix → `pay
 returns discounted per-path payoffs → `mean`. `pricer` is overloaded for: a single payoff, an array of payoffs, a
 `Position`, an `AbstractSmile`, a vectorial process with `Array{Position}`, and a `MarketDataSet` with a `Portfolio`.
 `delta`, `rho`, `variance`, `confinter`, `distribution` build on top (delta/rho are bump-and-reprice using
-`Accessors.@set` on the immutable model structs).
+`Accessors.@set` on the immutable model structs). Their bumps are in `metrics/bump.jl` (#134): both prices in the float type of the
+price, the bumped input converted with a zero bump, `1e-7` by default in `Float64` and `sqrt(eps)` of the scale elsewhere. At
+S0 = 100 in `Float32` the bump of the spot is 0.035: the rounding of a mean is ~1e-6, 3e-5 on the delta, and the error of the forward difference is
+Γ h / 2, 3e-4. With `cbrt(eps)`, 0.49, it was 5e-3.
 
 ## Pricing plans (`plan.jl`, #94, D-025)
 

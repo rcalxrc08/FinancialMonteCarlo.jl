@@ -12,6 +12,7 @@ The pricing pipeline and every metric built on it, and the output number types.
 | `metrics/pricer.jl` | `pricer` for payoffs, arrays, positions, smiles, vectorial processes, market data sets |
 | `metrics/pricer_cv.jl` | control variates: `control_variate_setup` (the pilot), `control_variate_values` (Y per path), `control_price`, their `pricer` and `payoff_moments` (#88) |
 | `metrics/distribution.jl` | `distribution` |
+| `metrics/bump.jl` | the bumps of `delta` and `rho` in the float type of the price: `price_float`, `default_bump`, `in_precision` (#134) |
 | `metrics/delta.jl`, `metrics/rho.jl` | bump-and-reprice with `@set` |
 | `metrics/confinterval.jl` | `confinter`, Student intervals |
 | `metrics/variance.jl` | `variance`, `independent_samples`, `sample_count`, `per_path_variance`, `payoff_moments` |
