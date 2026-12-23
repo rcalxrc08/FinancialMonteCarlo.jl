@@ -17,17 +17,16 @@ tested on it. The copulas are documented as models of one date, with measurement
 the log copula started its paths from 0, a payoff on a component was a `MethodError` in `CudaMode`; left: #130 (a dual `ρ`
 changes the random numbers of the copulas). Suite 2111/2111 on Julia 1.13.4, the new GPU testset 16/16 (MX150).
 
-#120 (2026-12-18, PR open on `claude/issue-120-surfaces-time`, tests only): `metrics/surfaces.jl` spent 172 of its
+#120 (2026-12-18, merged, tests only): `metrics/surfaces.jl` spent 172 of its
 186 s compiling the surface's Mooncake (85 s) and Enzyme (84 s) gradients (second calls 0 s; Julia 1.12, 4 CPUs). Both
 checks moved next to the two-leg position of `ad/mooncake.jl` and `ad/enzyme.jl`, which already compile Black-Scholes on
 Xoshiro; `surfaces.jl` keeps ForwardDiff against the smiles (15 s). The three files in one process: 813/818 s before,
 764/724 after; full suite on one machine: 1140 s before, 1083/1070 after.
 
-#117 (2026-12-17, D-023, PR open on `claude/issue-117-namedtuple`, version 0.12.0, not registered): `get_parameters`
+#117 (2026-12-17, D-023, released in 0.12.0): `get_parameters`
 returns a `NamedTuple` (no allocation; `ShiftedProcess` a flat merge with `α`), `set_parameters!(model, ::NamedTuple)`,
-`parameter_vector` flattens for optimizers (`NEWS.md`). Breaking: FinancialCalibrator (`calibrate.jl:117`,
-`sensitivities.jl:200`), FinancialChebyshev (by name), FinancialFFT, VibratoMonteCarlo, FinancialClosedForms need
-compat bumps, released with the user's OK.
+`parameter_vector` flattens for optimizers (`NEWS.md`). Breaking: FinancialCalibrator, FinancialChebyshev,
+FinancialFFT, VibratoMonteCarlo and FinancialClosedForms took it with their compat bumps.
 
 0.11.2 (2026-12-13, General and LocalRegistry): #114, Zygote failed on every gradient in `CudaMode` in 0.11.1
 (`MethodError: iterate(::Nothing)`): the device modes of `to_mode` had a method `rrule(…) = nothing`, which Zygote
