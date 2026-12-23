@@ -33,7 +33,9 @@ rho(model, underlying, rfCurve, mcConfig, payoff, 1e-4)                 # rate b
 ```
 
 The bump and reprice greeks use the same seed for the base and the bumped prices, so the Monte
-Carlo noise largely cancels. For exact pathwise derivatives, use dual numbers instead, see
+Carlo noise largely cancels. Without a bump they take `1e-7`; where the prices are not `Float64` but of another float type `T`,
+`S0 * sqrt(eps(T))` for the spot and `sqrt(eps(T))` for the rate. Both prices are computed in the same type, so
+`Float32` inputs give `Float32` greeks. For exact pathwise derivatives, use dual numbers instead, see
 [Automatic differentiation](@ref autodiff).
 
 For a market data set and a portfolio, [`delta`](@ref) takes the name of the underlying to bump:
