@@ -5,6 +5,9 @@ the index an agent reads first._ Updated: 2026-12-24
 
 ## Current focus
 
+Benchmarks on AirspeedVelocity.jl (2026-12-24, D-026): a comment on every pull request compares the suite with master, the same workflow in every
+package of the author; the script of #85 is the group `constructors`.
+
 0.12.3 (2026-12-24, LocalRegistry), #134 (PR #136): `delta` and `rho` with `Float32` inputs, the bump and both prices in the float type of the price
 (`metrics/bump.jl`). `Float64` results unchanged.
 

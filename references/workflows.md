@@ -18,9 +18,7 @@ julia --project=. -e 'using Pkg; Pkg.test(test_args = ["models", "ad"])'       #
 julia --project=test test/runtests.jl models
 julia --project=test -e 'using Pkg; Pkg.instantiate()'                         # once
 julia --project=test test/models/black_scholes.jl                              # one file
-julia --project=benchmark -e 'using Pkg; Pkg.instantiate()'                    # once
-julia --project=benchmark -t auto benchmark/run.jl                             # all groups
-BENCHMARK_SECONDS=0.3 julia --project=benchmark -t auto benchmark/run.jl payoffs greeks
+gh workflow run Benchmark.yml --ref <branch> -f base=v0.12.2                   # the suite against any version (benchmark/CONTEXT.md)
 julia --project=docs -e 'using Pkg; Pkg.instantiate()'
 julia --project=docs docs/make.jl                                              # Documenter + Literate
 julia -e 'using JuliaFormatter; format(".")'                                   # .JuliaFormatter.toml, margin=1200
@@ -30,7 +28,7 @@ julia -e 'using JuliaFormatter; format(".")'                                   #
 
 - The main remote is GitHub (`github.com/rcalxrc08/FinancialMonteCarlo.jl`, the `GitHub` remote); GitLab (`origin`,
   whose push URLs also include GitHub) is a legacy mirror, not pushed since 0.5.2: push to `GitHub`.
-- GitHub Actions: CI (Julia 1.10 and 1), Benchmarks, Documentation, CompatHelper, TagBot. From 2026-11-14 to 2026-12-18
+- GitHub Actions: CI (Julia 1.10 and 1), Benchmark (pull requests and by hand), Documentation, CompatHelper, TagBot. From 2026-11-14 to 2026-12-18
   CI pinned 1.13.3, because Enzyme aborted on Julia 1.13.4 (EnzymeAD/Enzyme.jl#4051). Enzyme 0.13.220 fixed it, and the
   test environment requires that version.
 - The CI and Documentation runs of 54ecd0b (2026-11-11) stayed `queued` for hours with Actions reported operational,

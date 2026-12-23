@@ -89,7 +89,7 @@ first rule build is slow (~2 min in `test/ad/mooncake.jl`).
   HestonProcess and EuropeanOption built in the function 79-134 → 25-26 μs, KouProcess 29-30 → 20.5 μs,
   `set_parameters!` on a LogNormalMixture 23-25 → 8.2-8.6 μs, the payout of a European option 62-69 → 6.8-7.0 μs,
   broadcast over 1000 values 5.7 ms → 32-37 μs (the `zero_typed` closure ran per element); ForwardDiff unchanged
-  within noise (1.3-2.4 μs). Script: `benchmark/bench_validation_85.jl`.
+  within noise (1.3-2.4 μs). Benchmark group: `constructors`.
 - Zygote traps: `oftype` has a branch and an uninferred pullback (FluxML/Zygote.jl#1751, still open: use
   `promote`/`convert`). Fixed in Zygote 0.7.19 (2026-11-22): `gradient`/`pullback` compiled for `f::Function` (#1752),
   `Core._typeof_captured_variable` of every closure capture traced in reverse mode (#1753), the `Vector{Any}` stacks of
