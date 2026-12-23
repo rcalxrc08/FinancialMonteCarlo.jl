@@ -1,11 +1,11 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-12-23
+the index an agent reads first._ Updated: 2026-12-24
 
 ## Current focus
 
-0.12.3 (unreleased), #134: `delta` and `rho` with `Float32` inputs, the bump and both prices in the float type of the price
+0.12.3 (2026-12-24, LocalRegistry), #134 (PR #136): `delta` and `rho` with `Float32` inputs, the bump and both prices in the float type of the price
 (`metrics/bump.jl`). `Float64` results unchanged.
 
 0.12.2 (2026-12-23, LocalRegistry), #94 (PR #133, D-025): pricing plans, `init`/`solve` of
