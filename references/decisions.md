@@ -289,6 +289,17 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   Vibrato methods save nothing yet (measurements in `references/metrics.md`).
 - **Status:** active
 
+## D-026 (2026-12-24) The benchmarks run with AirspeedVelocity.jl
+
+- **Decision:** `benchmark/benchmarks.jl` defines `SUITE`, and AirspeedVelocity.jl's GitHub action compares it with the default branch on every
+  pull request, in one comment. The same layout and the same workflow file in every package of the author. The scripts whose numbers are in the
+  docs or in the references stay in `benchmark/`, run by hand.
+- **Why:** the packages had five runners of their own; the one here listed the timings of a commit and compared nothing. An established library replaces them (the author's choice, 2026-12-24).
+- **Consequences:** each version is measured once, in one process, on a shared runner, so a ratio beyond 20% is measured again in
+  alternating processes before it is believed (rcalxrc08/FinancialFFT.jl#162). No timings on the pushes to the default branch.
+- **Alternatives:** a package of the author with alternating processes (one more repository); identical scripts copied in every package.
+- **Status:** active
+
 ## Search visibility (2026-12-02)
 
 The docs set `canonical` to https://rcalxrc08.github.io/FinancialMonteCarlo.jl/stable/, so the versioned and unversioned copies of a page count as one for search

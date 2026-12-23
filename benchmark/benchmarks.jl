@@ -1,7 +1,9 @@
-# The benchmark suite: `SUITE`, a BenchmarkTools group of groups, each benchmark one call of a metric.
-# Run it with benchmark/run.jl, which prints the table of the results; PkgBenchmark and AirspeedVelocity also read `SUITE`.
-using BenchmarkTools, FinancialMonteCarlo, ForwardDiff
+# The benchmark suite: `SUITE`, a BenchmarkTools group of groups, each benchmark one call of a metric. AirspeedVelocity.jl
+# compares it with master on every pull request (Benchmark.yml).
+using BenchmarkTools, FinancialMonteCarlo, ForwardDiff, Zygote
 const FMC = FinancialMonteCarlo
+# one second per benchmark, set before the suite is built: each benchmark copies the parameters when it is created
+BenchmarkTools.DEFAULT_PARAMETERS.seconds = 1.0
 
 const SUITE = BenchmarkGroup()
 
@@ -65,3 +67,15 @@ kou_price(x) = pricer(KouProcess(x[1], x[2], 0.5, 25.0, 30.0), underlying, zero_
 SUITE["greeks"]["ForwardDiff Kou (σ, λ)"] = @benchmarkable ForwardDiff.gradient(kou_price, $([σ, 3.0]))
 am_price(x) = pricer(BlackScholesProcess(x[1]), Underlying(x[2], d), zero_rate, mc, AmericanOption(T, K, false))
 SUITE["greeks"]["ForwardDiff American (σ, S0)"] = @benchmarkable ForwardDiff.gradient(am_price, $([σ, S0]))
+
+# Models and options built inside the differentiated function, as FinancialCalibrator does at every iteration, and the payouts: the
+# constructors must cost Zygote nothing but the numbers (#85)
+SUITE["constructors"] = BenchmarkGroup()
+heston_and_option(x) = (m = HestonProcess(x[1], x[2], x[3], x[4], x[5], x[6]); o = EuropeanOption(x[7], 100.0); m.σ * m.σ₀ + m.κ * m.θ + m.ρ * m.λ + o.T)
+kou(x) = (m = KouProcess(x[1], x[2], x[3], x[4], x[5]); m.σ + m.λ * m.p + m.λ₊ * m.λ₋)
+mixture(x) = (m = FMC.set_parameters!(LogNormalMixture((0.2, 0.25, 0.3), (0.3, 0.3)), x); sum(m.η) + sum(m.λ))
+payouts(x) = sum(FMC.payout_untyped.(x, Ref(european)))
+for (name, f, x) in (("Heston and option", heston_and_option, [0.2, 0.2, 0.0, 1.5, -0.7, 0.04, 1.0]), ("Kou", kou, [0.2, 3.0, 0.4, 10.0, 5.0]), ("LogNormalMixture set_parameters!", mixture, [0.2, 0.25, 0.3, 0.3, 0.3]), ("1000 payouts", payouts, collect(range(0.5, 1.5; length = 1000))))
+    SUITE["constructors"]["$name, Zygote"] = @benchmarkable Zygote.gradient($f, $x)
+    length(x) < 10 && (SUITE["constructors"]["$name, ForwardDiff"] = @benchmarkable ForwardDiff.gradient($f, $x))
+end
