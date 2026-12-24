@@ -8,7 +8,7 @@ Engines and financial models, the shared simulation hooks, Sobol bodies, jumps, 
 |:--|:--|
 | `models.jl` | includes `models/models.jl` |
 | `models/models.jl` | the aggregator: the order of the files below |
-| `models/base_models.jl` | the hierarchy: `BaseProcess`, `AbstractMonteCarloEngine`, `AbstractMonteCarloProcess`, `ItoProcess`, `LevyProcess`, `FiniteActivityProcess`, `InfiniteActivityProcess`, `ScalarMonteCarloProcess`, `VectorialMonteCarloProcess`, `NDimensionalMonteCarloProcess`, `component_count`, `simulate` |
+| `models/base_models.jl` | the hierarchy: `BaseProcess`, `AbstractMonteCarloEngine`, `AbstractMonteCarloProcess`, `ScalarMonteCarloProcess`, `LevyProcess`, `FiniteActivityProcess`, `InfiniteActivityProcess`, `ItoProcess`, `VectorialMonteCarloProcess`, `NDimensionalMonteCarloProcess`, `component_count`, the property `scales_with_forward`, `simulate` |
 | `models/utils.jl` | `gausscopulagen` |
 | `models/paths.jl` | the hooks (`step_drifts`, `path_sides`, `draw_buffer`, `draw_normals!`, `draw_subordinator!`, the hook `device_draws_and_partials!` of the CUDA extension, scalar draws), the kernels `bm_step!`, `exp_paths!`, `affine_carry!`, `add_carry!`, `carry_factors`; the Sobol path loop (`sobol_skip!`, `next_sobol_point!`, `sobol_paths!`) and its inverse normal `normal_quantiles!` (AS241, D-017) |
 | `models/brownian_motion.jl`, `models/brownian_motion_aug.jl`, `models/brownian_motion_sobol.jl` | `BrownianMotion` (plain, vector/curve drift, Sobol) |
@@ -32,7 +32,7 @@ Engines and financial models, the shared simulation hooks, Sobol bodies, jumps, 
 
 - One `simulate!` body per model (antithetic, curves, CPU, GPU) on the hooks; Sobol the only separate body, through the
   `on_sobol_paths` function barrier; never `Sobol.skip`; Sobol normals through `normal_quantiles!`, not `norminvcdf`.
-- A new model: kernel, adjoint in `models/adjoints.jl`, `rrule!!`/`frule!!` (Mooncake) and
+- A new model: its family (`LevyProcess` is a promise, D-027) and `scales_with_forward`, a line in `test/models/families.jl`; kernel, adjoint in `models/adjoints.jl`, `rrule!!`/`frule!!` (Mooncake) and
   `augmented_primal`/`reverse` (EnzymeCore), AD tests against ForwardDiff to 1e-10, a bestiary card, `get_parameters`
   consistency.
 - Scalar draws through `draw_uniform`/`draw_exponential`/`draw_normal`; `foreach` over `path_sides`.
@@ -44,11 +44,11 @@ Engines and financial models, the shared simulation hooks, Sobol bodies, jumps, 
 
 ## Verify (Kaimon)
 
-Setup: `using FinancialMonteCarlo, Test`; `bs = BlackScholesProcess(0.2, Underlying(100.0, 0.0))`,
+Setup: `using FinancialMonteCarlo, Test`; `bs = BlackScholesProcess(0.2)`, `und = Underlying(100.0, 0.0)`,
 `mc = MonteCarloConfiguration(1000, 10)`.
 
 | Check | Expect |
 |:--|:--|
-| `size(simulate(bs, ZeroRate(0.01), mc, 1.0))` | `(1000, 11)` |
-| `@inferred simulate(bs, ZeroRate(0.01), mc, 1.0)` | `Matrix{Float64}` |
-| `eltype(simulate(BlackScholesProcess(0.2f0, Underlying(100f0, 0f0)), ZeroRate(0.01f0), mc, 1f0))` | `Float32` |
+| `size(simulate(bs, und, ZeroRate(0.01), mc, 1.0))` | `(1000, 11)` |
+| `@inferred simulate(bs, und, ZeroRate(0.01), mc, 1.0)` | `Matrix{Float64}` |
+| `eltype(simulate(BlackScholesProcess(0.2f0), Underlying(100f0, 0f0), ZeroRate(0.01f0), mc, 1f0))` | `Float32` |

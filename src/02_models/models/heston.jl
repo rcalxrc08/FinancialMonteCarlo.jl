@@ -41,6 +41,8 @@ ChainRulesCore.@non_differentiable check_heston(::Any, ::Any, ::Any, ::Any, ::An
 
 export HestonProcess;
 
+scales_with_forward(::HestonProcess) = true
+
 # The floor of the variance. Positive, since the derivative of sqrt is infinite at 0, and far from the subnormal numbers:
 # eps(0.0) is one, and every operation on a subnormal is about a hundred times slower, which made the paths whose variance
 # hits the floor (Feller condition violated) the slowest part of the simulation. sqrt(floatmin) keeps v * dt and sqrt(v)

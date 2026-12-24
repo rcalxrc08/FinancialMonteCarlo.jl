@@ -3,6 +3,20 @@
 Release notes of FinancialMonteCarlo.jl (sections: Breaking changes, New features, Performance, Bug fixes). Older
 releases: the GitHub releases page.
 
+## Unreleased
+
+### Changes
+
+- The abstract types of the models say what they promise (#145). `FinancialMonteCarlo.LevyProcess` holds only the models with independent and
+  stationary increments of the log price: Black-Scholes, Merton, Kou, Variance Gamma, NIG. `FinancialMonteCarlo.ItoProcess`, for Bachelier, Heston and
+  the lognormal mixture, is no longer a subtype of it. Only code that dispatches on one of the two sees a difference: `BlackScholesProcess` was an
+  `ItoProcess`, and the other three were a `LevyProcess`.
+
+### New features
+
+- `FinancialMonteCarlo.scales_with_forward(model)` (#145): whether the prices of a model are the forward times a factor that does not depend on the market.
+  A new model that is not a `LevyProcess` adds a method if they are ("Extending the package").
+
 ## 0.12.3 (2026-12-24)
 
 ### Bug fixes

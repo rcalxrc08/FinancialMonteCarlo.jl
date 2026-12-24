@@ -22,17 +22,40 @@ abstract type NDimensionalMonteCarloProcess{T <: Number} <: VectorialMonteCarloP
 # its paths. A model that does not hold the models of its components has a method of its own.
 component_count(model::VectorialMonteCarloProcess) = length(model.models)
 
-# Abstract type for Levy (useful in FinancialFFT.jl)
+"""
+    FinancialMonteCarlo.LevyProcess{T}
+
+Supertype of the single name models whose log price, without the drift of the curves, is a Lévy process: the increments
+over disjoint steps are independent, and their law depends only on the length of the step. The built-in ones are
+[`BlackScholesProcess`](@ref), the `FiniteActivityProcess`es ([`KouProcess`](@ref), [`MertonProcess`](@ref)) and the
+`InfiniteActivityProcess`es ([`VarianceGammaProcess`](@ref), [`NormalInverseGaussianProcess`](@ref)).
+
+A subtype promises this, and other packages rely on it: the characteristic exponent at the maturity `T` is `T` times the one
+at 1. A model with a stochastic or local volatility does not keep the promise: it is a subtype of `ScalarMonteCarloProcess`, or of
+`ItoProcess` with continuous paths, as [`HestonProcess`](@ref) and [`LogNormalMixture`](@ref).
+"""
 abstract type LevyProcess{T <: Number} <: ScalarMonteCarloProcess{T} end
 
-# Abstract type for Ito, an Ito process is always a Levy
-abstract type ItoProcess{T <: Number} <: LevyProcess{T} end
-
-# Abstract type for FA processes
+# The Lévy processes with jumps, a finite number of them in a step (compound Poisson) or not
 abstract type FiniteActivityProcess{T <: Number} <: LevyProcess{T} end
-
-# Abstract type for IA processes
 abstract type InfiniteActivityProcess{T <: Number} <: LevyProcess{T} end
+
+# The models with continuous paths that are not a LevyProcess (Bachelier, Heston, the mixture). Black-Scholes is an Itô
+# process too, but a type has one supertype, and LevyProcess says more.
+abstract type ItoProcess{T <: Number} <: ScalarMonteCarloProcess{T} end
+
+"""
+    FinancialMonteCarlo.scales_with_forward(model)
+
+Whether the price is the forward times a factor that does not depend on the market: ``S_t = F_t M_t``, with
+``F_t = S_0 e^{\\int_0^t (r_s - d_s)\\,ds}`` and a law of ``M`` given by the parameters of the model only. A European price is then ``S_0
+e^{-\\int_0^T d}`` times a function of the parameters, of ``K / F_T`` and of the maturity, so a price computed on one market gives those on every other.
+
+`true` for a [`FinancialMonteCarlo.LevyProcess`](@ref), and `false` by default for any other model: a new model for which it holds needs a
+method. [`ShiftedProcess`](@ref) answers as the model it holds. `false` for [`BachelierProcess`](@ref), whose volatility is in units of the price.
+"""
+scales_with_forward(::BaseProcess) = false
+scales_with_forward(::LevyProcess) = true
 
 """
     simulate(mcProcess, underlying, zeroCurve, mcConfig, T)

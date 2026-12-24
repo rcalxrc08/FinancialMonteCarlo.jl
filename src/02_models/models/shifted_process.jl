@@ -42,6 +42,9 @@ ChainRulesCore.@non_differentiable check_shift(::Any)
 
 export ShiftedProcess;
 
+# the shift is a multiple of the forward
+scales_with_forward(mcProcess::ShiftedProcess) = scales_with_forward(mcProcess.model)
+
 function simulate!(X, mcProcess::ShiftedProcess, und::AbstractUnderlying, rfCurve::AbstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T::Number)
     check_maturity(T)
     S0 = und.S0

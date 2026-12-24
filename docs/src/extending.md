@@ -22,10 +22,15 @@ simulation methods, positions and portfolios work with it.
 
 1. Define a struct subtyping the abstract type that describes it (see the hierarchy in
    [Models](@ref)): an `AbstractMonteCarloEngine` if it knows nothing about rates and dividends,
-   otherwise one of the `AbstractMonteCarloProcess` subtypes. It holds only its parameters: the spot and the
+   otherwise one of the `AbstractMonteCarloProcess` subtypes. A [`FinancialMonteCarlo.LevyProcess`](@ref) promises independent
+   increments of the log price, with a law that depends only on the length of the step, and other packages rely on it;
+   `ItoProcess` (continuous paths) and `ScalarMonteCarloProcess` promise nothing. It holds only its parameters: the spot and the
    dividends come with the [`Underlying`](@ref) passed next to it.
 2. Implement `FinancialMonteCarlo.simulate!(S, model, underlying, rfCurve, mcConfig, T)` (engines: without
    `underlying` and `rfCurve`) filling the preallocated `Nsim × (Nstep + 1)` matrix `S`.
+3. If the model is not a `LevyProcess` and its prices scale with the forward, say so:
+   `FinancialMonteCarlo.scales_with_forward(::MyModel) = true` (see [`FinancialMonteCarlo.scales_with_forward`](@ref)). Without it nothing
+   is wrong, but a method that computes prices once for every market, as FinancialChebyshev.jl, accepts only the market it started from.
 
 Reusing an engine for the random part is usually enough. For instance, Black-Scholes parametrised
 by the variance instead of the volatility:
@@ -33,7 +38,7 @@ by the variance instead of the volatility:
 ```@example extending
 using FinancialMonteCarlo
 
-struct BlackScholesVarianceProcess{num <: Number} <: FinancialMonteCarlo.ItoProcess{num}
+struct BlackScholesVarianceProcess{num <: Number} <: FinancialMonteCarlo.LevyProcess{num}
     v::num # variance
 end
 

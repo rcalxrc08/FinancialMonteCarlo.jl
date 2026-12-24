@@ -300,6 +300,19 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
 - **Alternatives:** a package of the author with alternating processes (one more repository); identical scripts copied in every package.
 - **Status:** active
 
+## D-027 (2026-12-24, #145) A family of models is a promise, a property is a function
+
+- **Decision:** `LevyProcess` holds only the models whose log price has independent and stationary increments: Black–Scholes, Merton, Kou,
+  Variance Gamma, NIG. `ItoProcess` is next to it, for the other models with continuous paths: Bachelier, Heston, the lognormal mixture. Whether the prices
+  scale with the forward is a function, `scales_with_forward(model)`, with a default.
+- **Why:** `ItoProcess` was a subtype of `LevyProcess`, so no method could dispatch on either: FinancialFFT and FinancialChebyshev each kept a
+  list of models by hand, where a new model is forgotten without an error.
+- **Rejected:** a trait for the linear exponent (it is what a Lévy process is); a supertype for the scaling (a wrapper has the answer of the model it
+  holds, and a type has one supertype); removing `ItoProcess` (VibratoMonteCarlo 0.10 dispatches on it, and it would not load).
+- **Consequences:** `BlackScholesProcess` is no longer an `ItoProcess`; Heston, the mixture and Bachelier are no longer a `LevyProcess`. A package that relies on
+  `LevyProcess` needs this version in its compat: with an older one Heston passes for a Lévy process. The promises are tested on the paths.
+- **Status:** active
+
 ## Search visibility (2026-12-02)
 
 The docs set `canonical` to https://rcalxrc08.github.io/FinancialMonteCarlo.jl/stable/, so the versioned and unversioned copies of a page count as one for search
