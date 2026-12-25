@@ -338,7 +338,8 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
 - **Why:** the promoted `numtype` was computed in every constructor and repeated what the parameters of the fields say; a user's model had to
   do the same. The scalar, vectorial and N-dimensional names made three levels of one difference, one name or several.
 - **Rejected:** one parameter for all the fields (a derivative in one parameter 5-37% slower: the others become dual numbers); a plain recursion over the
-  fields (not inferred for nested types); `Base.@assume_effects` on it (it runs `zero(T)` while compiling, unsafe for Reactant); a default
+  fields, also through generated bodies that call each other (not inferred for a wrapper of a mixture: found by the `@inferred` tests of FinancialClosedForms, so the
+  generator writes the whole tree of the fields in one body); `Base.@assume_effects` on it (it runs `zero(T)` while compiling, unsafe for Reactant); a default
   for an unknown field (it would lose the derivatives of the field without an error).
 - **Consequences:** breaking for a user's model: `<: LevyProcess{num}` becomes `<: LevyProcess`. Payoffs keep `numtype`, an array of different options needs
   it (#146). `AbstractUnderlying`, `AbstractZeroRateCurve` and `AbstractMonteCarloConfiguration` stay with one subtype here: a user can plug in another.

@@ -22,11 +22,13 @@ promote_number(::Type{A}, ::Type{B}) where {A <: Number, B <: Number} = typeof(z
 # What has its number type in the types of its fields
 const NumberTypeFromFields = Union{Tuple, BaseProcess, AbstractMonteCarloEngine, AbstractUnderlying, AbstractZeroRateCurve, AbstractCurve}
 
-# The number type of a type: that of the fields, promoted in their order. Generated, so that the recursion over the fields
-# is written out in the code and inferred at any depth (a wrapper of a model with nested dual numbers); written as a
-# recursive function it is not. The zeros of promote_number stay in the generated code and are not run by the generator: a
-# number type of Reactant has none before it is traced.
-@generated number_type(::Type{T}) where {T <: NumberTypeFromFields} = foldl((A, t) -> :(promote_number($A, number_type($t))), fieldtypes(T); init = Int8)
+# The types at the end of the fields of T, in their order. A MonteCarloDiffEqModel is one of them: it has a number type of its own.
+leaf_types(::Type{T}) where {T} = T <: NumberTypeFromFields && !(T <: MonteCarloDiffEqModel) ? mapreduce(leaf_types, (x, y) -> (x..., y...), fieldtypes(T); init = ()) : (T,)
+# The number type of a type: that of the fields, promoted in their order. Generated, so that the whole tree of the fields is
+# written out in one body, with calls for the leaves only. A body that calls number_type on a field with fields is a
+# recursion, which inference gives up on for a wrapper of a mixture (a model in a model, a tuple in it). The zeros of promote_number
+# stay in the generated code and are not run by the generator: a number type of Reactant has none before it is traced.
+@generated number_type(::Type{T}) where {T <: NumberTypeFromFields} = foldl((A, t) -> :(promote_number($A, number_type($t))), leaf_types(T); init = Int8)
 # The leaves. A type that is not here and is not a NumberTypeFromFields has no method on purpose: a silent default would lose
 # the derivatives of a field.
 number_type(::Type{T}) where {T <: Number} = T
