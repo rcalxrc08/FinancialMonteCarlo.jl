@@ -1,11 +1,11 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-12-24
+the index an agent reads first._ Updated: 2026-12-25
 
 ## Current focus
 
-#145 (D-027, unreleased): `LevyProcess` without Heston, the mixture and Bachelier; `scales_with_forward` here, from FinancialChebyshev. Then, with this
+0.12.4 (2026-12-25, LocalRegistry), #145 (PR #148, D-027): `LevyProcess` without Heston, the mixture and Bachelier; `scales_with_forward` here, from FinancialChebyshev. Then, with this
 version in their compat: FinancialFFT (its list `linear_in_maturity` becomes `LevyProcess`), FinancialChebyshev (its own `scales_with_forward` goes),
 VibratoMonteCarlo (the FFT density of the last step is for a `LevyProcess`, the other models throw). #147 can then remove `ItoProcess`.
 
