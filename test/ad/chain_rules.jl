@@ -9,7 +9,7 @@ using FinancialMonteCarlo.ChainRulesCore: ChainRulesCore, NoTangent
         test_rrule(FinancialMonteCarlo.integral, curve, x)
         test_rrule(FinancialMonteCarlo.integral, FinancialMonteCarlo.Curve([0.02], [1.0]), x)
     end
-    models = (BlackScholesProcess(sigma), HestonProcess(0.3, 0.2, 0.0, 1.5, -0.5, 0.04), LogNormalMixture((0.2, 0.3), (0.6,)), ShiftedProcess(LogNormalMixture((0.2, 0.3, 0.25), (0.4, 0.3)), 0.1), ShiftedProcess(BlackScholesProcess(sigma), 0.2))
+    models = (BlackScholesProcess(sigma), HestonProcess(0.3, 0.2, 0.0, 1.5, -0.5, 0.04), LogNormalMixture((0.2, 0.3), (0.6,)), ShiftedProcess(LogNormalMixture((0.2, 0.3, 0.25), (0.4, 0.3)), 0.1), ShiftedProcess(BlackScholesProcess(sigma), 0.2), MultivariateBlackScholesProcess((0.2, 0.3), (0.4,)))
     @testset "with_parameters $(nameof(typeof(model)))" for model in models
         test_rrule(FinancialMonteCarlo.with_parameters, model, FinancialMonteCarlo.parameter_vector(FinancialMonteCarlo.get_parameters(model)) .* 1.01)
     end

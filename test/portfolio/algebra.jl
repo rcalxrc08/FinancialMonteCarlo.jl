@@ -78,6 +78,27 @@ using DualNumbers, ForwardDiff, Statistics
         @test pricer(model, und, rfCurve, mc_small, 2eu - put + fwd) ≈ 2 * pricer(model, und, rfCurve, mc_small, eu) - pricer(model, und, rfCurve, mc_small, put) + pricer(model, und, rfCurve, mc_small, fwd)
     end
 
+    # Positions, portfolios and market data sets are read as dictionaries, in the order of construction
+    @testset "as collections" begin
+        position = 2eu - put
+        @test collect(position) == pairs(position) == [eu => 2, put => -1]
+        @test values(position) == [2, -1]
+        @test eltype(typeof(position)) == Pair{typeof(eu), Int}
+        @test copy(position) == position && copy(position) !== position
+        @test isequal(position, -put + eu + eu) && hash(position) == hash(-put + eu + eu)
+        @test length(Set([position, -put + 2eu, eu])) == 2
+        portfolio = ("A" → position) + ("B" → fwd)
+        @test haskey(portfolio, "A") && !haskey(portfolio, "C")
+        @test collect(keys(portfolio)) == ["A", "B"] && first(values(portfolio)) == position
+        @test collect(portfolio) == collect(pairs(portfolio)) == ["A" => position, "B" => portfolio["B"]]
+        @test portfolio == ("A" → position) + ("B" → fwd) && portfolio != ("A" → position)
+        market = ("A" → (model, und)) + ("B" → (HestonProcess(0.2, 0.2, 0.1, 1.5, -0.5, 0.04), Underlying(50.0)))
+        @test market["A"] == model && haskey(market, "B") && !haskey(market, "C")
+        @test FinancialMonteCarlo.underlying(market, "B") == Underlying(50.0)
+        @test collect(keys(market)) == ["A", "B"] && first(values(market)) == model
+        @test collect(market) == collect(pairs(market)) && first(market) == ("A" => model)
+    end
+
     @testset "variance and confidence interval of a position" begin
         position = 2eu - put
         FinancialMonteCarlo.set_seed!(mc_small)

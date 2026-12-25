@@ -67,6 +67,14 @@ end
         model = BlackScholesProcess(sigma)
         @test pricer(model, Underlying(S0, Curve([0.0, 0.0, 0.0], T)), ZeroRate(FinancialMonteCarlo.Curve([0.05, 0.05], T)), mc_small, Forward(T)) ≈ S0 rtol = 0.02
         @test_throws ArgumentError Curve([0.01, 0.02], [1.0, 0.5])
+        # a curve is read by its nodes, and compared by them
+        @test collect(keys(c3)) == [0.5, 1.0] && collect(values(c3)) == [0.01, 0.02] && length(c3) == 2
+        @test isequal(c3, Curve([0.01, 0.02], [0.5, 1.0])) && hash(c3) == hash(Curve([0.01, 0.02], [0.5, 1.0])) && !isequal(c3, c1)
+        @test sprint(show, c3) == "Curve(0.5 => 0.01, 1.0 => 0.02)"
+        # numbers around a difference of curves: the drift r - d of a model, shifted
+        for shifted in (0.03 - (c1 - c2), -((c1 - c2) - 0.03), 0.03 + (c2 - c1), (c2 - c1) + 0.03)
+            @test FinancialMonteCarlo.integral(shifted, 0.7) ≈ 0.03 * 0.7 - FinancialMonteCarlo.integral(c1, 0.7) + FinancialMonteCarlo.integral(c2, 0.7)
+        end
         # a type of the package, not a Dictionary with arithmetic defined on it (#42)
         @test parentmodule(Curve) === FinancialMonteCarlo
         @test FinancialMonteCarlo.ImpliedCurve([0.01, 0.02], [1.0, 2.0]) isa Curve{3, Float64, Float64}
