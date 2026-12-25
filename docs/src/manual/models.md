@@ -39,16 +39,20 @@ Models come in two flavours:
 BaseProcess
 ├── AbstractMonteCarloEngine           BrownianMotion, GeometricBrownianMotion, SubordinatedBrownianMotion
 └── AbstractMonteCarloProcess
-    ├── ScalarMonteCarloProcess
-    │   ├── ShiftedProcess
-    │   └── LevyProcess
-    │       ├── ItoProcess             BlackScholesProcess, BachelierProcess, HestonProcess, LogNormalMixture
-    │       ├── FiniteActivityProcess  KouProcess, MertonProcess
-    │       └── InfiniteActivityProcess VarianceGammaProcess, NormalInverseGaussianProcess
+    ├── ScalarMonteCarloProcess        ShiftedProcess
+    │   ├── LevyProcess                BlackScholesProcess
+    │   │   ├── FiniteActivityProcess  KouProcess, MertonProcess
+    │   │   └── InfiniteActivityProcess VarianceGammaProcess, NormalInverseGaussianProcess
+    │   └── ItoProcess                 BachelierProcess, HestonProcess, LogNormalMixture
     └── VectorialMonteCarloProcess
         └── NDimensionalMonteCarloProcess MultivariateBlackScholesProcess, GaussianCopulaNVariateProcess, GaussianCopulaNVariateLogProcess
 </pre>
 ```
+
+A [`FinancialMonteCarlo.LevyProcess`](@ref) promises increments of the log price that are independent, with the same law in every step
+of the same length: a pricing method can dispatch on it (the characteristic exponent at `T` is `T` times the one at 1). Heston and the
+mixture have continuous paths, but their volatility changes along the path, so they are under `ItoProcess`. Whether prices scale with the
+forward is not a matter of family: [`FinancialMonteCarlo.scales_with_forward`](@ref)`(model)` tells.
 
 ## Constructors
 

@@ -99,6 +99,15 @@ GaussianCopulaNVariateProcess
 GaussianCopulaNVariateLogProcess
 ```
 
+### Families and properties
+
+What the type of a model, or a function of it, promises to a pricing method.
+
+```@docs
+FinancialMonteCarlo.LevyProcess
+FinancialMonteCarlo.scales_with_forward
+```
+
 ### Engines
 
 ```@docs

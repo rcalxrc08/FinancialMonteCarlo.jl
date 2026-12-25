@@ -51,6 +51,9 @@ LogNormalMixture(η::Tuple{Number, Vararg{Number}}, λ::Tuple{Number, Vararg{Num
 
 export LogNormalMixture;
 
+# the local volatility is a function of S_t / F_t and of t
+scales_with_forward(::LogNormalMixture) = true
+
 # All the weights, the last one 1 - sum(λ)
 mixture_weights(model::LogNormalMixture) = (model.λ..., 1 - sum(model.λ))
 

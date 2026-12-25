@@ -7,12 +7,15 @@ catalogue is `docs/src/manual/bestiary.md`.)
 
 - `AbstractMonteCarloEngine`: raw engines with no notion of rates/dividends (`BrownianMotion`,
   `GeometricBrownianMotion`, `SubordinatedBrownianMotion`); `simulate!(X, engine, mcConfig, T)`.
-- `AbstractMonteCarloProcess`: financial models holding an `underlying::AbstractUnderlying` (S0, dividend);
-  `simulate!(X, process, zeroCurve, mcConfig, T)`. Subtypes: `ItoProcess` (BlackScholes, Heston, LogNormalMixture…),
-  `FiniteActivityProcess` (Kou, Merton), `InfiniteActivityProcess` (VarianceGamma, NIG), and
-  `VectorialMonteCarloProcess`/`NDimensionalMonteCarloProcess` (`MultivariateBlackScholesProcess`; the copulas
+- `AbstractMonteCarloProcess`: financial models, only their parameters; `simulate!(X, process, underlying, zeroCurve, mcConfig, T)`.
+  Subtypes: `LevyProcess` (BlackScholes; `FiniteActivityProcess`: Kou, Merton; `InfiniteActivityProcess`: VarianceGamma, NIG), `ItoProcess`
+  (continuous paths, not Lévy: Bachelier, Heston, LogNormalMixture), and `VectorialMonteCarloProcess`/`NDimensionalMonteCarloProcess` (`MultivariateBlackScholesProcess`; the copulas
   `GaussianCopulaNVariateProcess` and `GaussianCopulaNVariateLogProcess` in `nvariate*.jl`). `component_count(model)` is their
   number of components, whether the model holds the models of its components (the copulas) or not.
+- **A family is a promise, a property is a function** (D-027, #145). `LevyProcess`: independent and stationary increments of the log price,
+  so its exponent is linear in the maturity (FinancialFFT's plans rely on it). `scales_with_forward(model)`: `S_t = F_t M_t`, the law of `M` free
+  of the market (FinancialChebyshev's fit for every market relies on it); `true` for a `LevyProcess`, Heston and the mixture, the wrapped model's for
+  `ShiftedProcess`, `false` for Bachelier and by default. Both are checked on the paths by `test/models/families.jl`.
 - Wrappers: `BachelierProcess` is a `BrownianMotion` (zero drift) times the carry factors `carry_factors(μ, mcConfig, T)`
   (`e^{∫₀ᵗ (r - d)}` on the grid, a row on the device of the mode, `paths.jl`); `ShiftedProcess(model, α)` wraps any
   `ScalarMonteCarloProcess`: it simulates `model` from `Underlying((1 - α) S0, d)`, built from the underlying it is
@@ -104,6 +107,6 @@ splits it back (`α`, the rest to the model): a shift of a shifted model would r
 
 ## Adding a model
 
-A struct subtyping the appropriate abstract type (engine vs process matters), holding its parameters (+ `underlying`
-for processes), and a `simulate!` method (copy the signature from an existing model); its step as a kernel with an
+A struct subtyping the appropriate abstract type (engine or process; `LevyProcess` only if its increments are independent and stationary), holding
+its parameters, and a `simulate!` method (copy the signature from an existing model); `scales_with_forward` if it is `true` and the model is not a `LevyProcess`; its step as a kernel with an
 adjoint and two rules (`autodiff.md`); a card in `docs/src/manual/bestiary.md`; models easy to add are tracked in #103 (continues #62).
