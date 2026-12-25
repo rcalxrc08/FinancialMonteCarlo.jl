@@ -5,14 +5,14 @@ in `decisions.md`.)
 
 ## Purpose
 
-Monte Carlo pricing and risk of equity derivatives, single-name and multivariate (correlated Black–Scholes, Gaussian copulas), with one interface
+Monte Carlo pricing and risk of equity derivatives, single-name and multivariate (correlated Black–Scholes), with one interface
 (`pricer(model, underlying, zeroCurve, method, payoff)`) that FinancialFFT, VibratoMonteCarlo and FinancialCalibrator extend with
 their own methods; every model and payoff differentiable by every Julia AD back-end and runnable on CPU threads,
 processes and CUDA.
 
 ## Goals
 
-- A model catalogue (Black–Scholes, Bachelier, Heston, Kou, Merton, VG, NIG, lognormal mixture, shifted, correlated Black–Scholes, copulas) and a
+- A model catalogue (Black–Scholes, Bachelier, Heston, Kou, Merton, VG, NIG, lognormal mixture, shifted, correlated Black–Scholes) and a
   payoff catalogue (European, binary, barriers, American, Bermudan, Asian, baskets, smiles, positions, portfolios).
 - Samplings: standard, antithetic, Sobol, control variates; results independent of threads and workers.
 - AD with rules on the hot kernels (Mooncake, Enzyme), Zygote on the structs (#80).

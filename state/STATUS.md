@@ -5,6 +5,8 @@ the index an agent reads first._ Updated: 2026-12-25
 
 ## Current focus
 
+0.13.0 (breaking, branch `v0.13-type-tree`): the copulas removed (#23, #46, #130, #149, D-028).
+
 0.12.4 (2026-12-25, LocalRegistry), #145 (PR #148, D-027): `LevyProcess` without Heston, the mixture and Bachelier; `scales_with_forward` here, from FinancialChebyshev. Then, with this
 version in their compat: FinancialFFT (its list `linear_in_maturity` becomes `LevyProcess`), FinancialChebyshev (its own `scales_with_forward` goes),
 VibratoMonteCarlo (the FFT density of the last step is for a `LevyProcess`, the other models throw). #147 can then remove `ItoProcess`.
@@ -113,7 +115,6 @@ StochasticDiffEq), #85 (`@non_differentiable` validations, D-013), `parameter_co
 | #74 | pathwise Greeks of barrier options biased | `@test_broken` |
 | #55 | Heston biased ~10% when Feller is badly violated | — |
 | #65 | Enzyme fails on a Position with legs of different payoff types | — |
-| #23, #46, #130 | Gaussian copula: path continuity, `quantile!` cost, other random numbers with a dual `ρ` | `MultivariateBlackScholesProcess` for Black-Scholes components |
 
 ## Technical debt
 

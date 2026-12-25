@@ -18,57 +18,29 @@ using Statistics: cor
         @test pricer(market, rfCurve, mc_small, portfolio) ≈ sum(payoff(S, eu_nd, rfCurve, mc_small)) / Nsim_small + 2 * sum(payoff(S[2], single, rfCurve, mc_small)) / Nsim_small
     end
 
-    @testset "bivariate Gaussian copula" begin
-        model = GaussianCopulaNVariateProcess(bs(), bs(), 0.4)
-        @test GaussianCopulaNVariateProcess(bs(), bs()).rho == GaussianCopulaNVariateProcess(bs(), bs(), 0.0).rho
-        @test !isempty(FinancialMonteCarlo.get_parameters(model))
-        # set_parameters! rebuilds the copula from its fields (Accessors.setproperties: the constructor from rho and the
-        # tuple of the models)
-        rebuilt = FinancialMonteCarlo.set_parameters!(model, (rho = [1.0 0.2; 0.2 1.0],))
-        @test rebuilt.rho == [1.0 0.2; 0.2 1.0] && rebuilt.models == model.models
-        @test occursin("GaussianCopulaNVariateProcess", capture_stdout(() -> display(model)))
-        @test abs(pricer(("ENJ", "ABPL") → (model, (und, und)), rfCurve, mc_small, ("ENJ", "ABPL") → eu_nd) - pricer(model, (und, und), rfCurve, mc_small, eu_nd)) < 1e-8
-    end
-
-    # The log returns at maturity of two Black-Scholes legs are Gaussian, so their correlation is the copula's
-    @testset "$(nameof(Process)) follows the correlation" for Process in (GaussianCopulaNVariateProcess, GaussianCopulaNVariateLogProcess, MultivariateBlackScholesProcess)
+    # The log returns at maturity follow the correlation of the Brownian motions
+    @testset "correlation at maturity, rho = $rho" for rho in (-0.5, 0.0, 0.75)
         mc_corr = MonteCarloConfiguration(5_000, 2)
-        @testset "rho = $rho" for rho in (-0.5, 0.0, 0.75)
-            FinancialMonteCarlo.set_seed!(mc_corr)
-            S = simulate(Process(bs(), bs(), rho), (und, und), rfCurve, mc_corr, T)
-            @test abs(cor(log.(S[1][:, end]), log.(S[2][:, end])) - rho) < 0.05
-            @test !issorted(S[1][:, end])
-            @test all(s -> all(==(S0), s[:, 1]), S) # the paths start from the spot (the log copula started from 0, #86)
-        end
+        FinancialMonteCarlo.set_seed!(mc_corr)
+        S = simulate(MultivariateBlackScholesProcess(bs(), bs(), rho), (und, und), rfCurve, mc_corr, T)
+        @test abs(cor(log.(S[1][:, end]), log.(S[2][:, end])) - rho) < 0.05
+        @test all(s -> all(==(S0), s[:, 1]), S) # the paths start from the spot
     end
 
-    # With Black-Scholes marginals the law of a single date is the one of the correlated Black-Scholes model (#86): the
-    # terminal prices agree, within the Monte Carlo error of the copulas
-    @testset "$(nameof(Process)) at maturity is correlated Black-Scholes" for Process in (GaussianCopulaNVariateProcess, GaussianCopulaNVariateLogProcess)
-        bs_2, und_2 = BlackScholesProcess(0.3), Underlying(90.0)
-        basket = EuropeanOptionND(T, 190.0)
-        reference = pricer(MultivariateBlackScholesProcess(bs(), bs_2, 0.5), (und, und_2), rfCurve, MonteCarloConfiguration(2^16, 1; sampling = FinancialMonteCarlo.SobolMC()), basket)
-        mc_date = MonteCarloConfiguration(20_000, 1)
-        model = Process(bs(), bs_2, 0.5)
-        @test abs(pricer(model, (und, und_2), rfCurve, mc_date, basket) - reference) < 4 * sqrt(variance(model, (und, und_2), rfCurve, mc_date, basket) / mc_date.Nsim)
+    # Several payoffs on one component, in a market with a name that the portfolio does not use
+    @testset "single name legs" begin
+        model = MultivariateBlackScholesProcess(bs(), bs(), 0.4)
+        market = (("ENJ", "ABPL") → (model, (und, und))) + ("notneeded" → (bs(), und))
+        legs = (EuropeanOption(T, K), AmericanOption(T, K), BarrierOptionDownOut(T, K, D))
+        portfolio = ("ENJ" → 1.0 * legs[1]) + ("ENJ" → 1.0 * legs[2]) + ("ENJ" → -1.0 * (-1.0) * legs[3])
+        S = (FinancialMonteCarlo.set_seed!(mc_small); simulate(model, (und, und), rfCurve, mc_small, T))
+        @test pricer(market, rfCurve, mc_small, portfolio) ≈ sum(leg -> sum(payoff(S[1], leg, rfCurve, mc_small)), legs) / Nsim_small
     end
 
-    @testset "bivariate log copula: single name legs" begin
-        model = GaussianCopulaNVariateLogProcess(bs(), bs(), 0.0)
-        @test GaussianCopulaNVariateLogProcess(bs(), bs()).rho == model.rho
-        mkt = (("ENJ", "ABPL") → (model, (und, und))) + ("notneeded" → (bs(), und))
-        portfolio = "ENJ" → 1.0 * EuropeanOption(T, K)
-        portfolio += "ENJ" → 1.0 * AmericanOption(T, K)
-        portfolio += "ENJ" → -1.0 * (-1.0) * BarrierOptionDownOut(T, K, D)
-        @test abs(pricer(mkt, rfCurve, mc_small, portfolio) - pricer("ENJ" → (bs(), und), rfCurve, mc_small, portfolio)) < 1e-8
-    end
-
-    @testset "trivariate $(nameof(Process))" for (Process, rho_) in [(GaussianCopulaNVariateProcess, [1.0 0.0 0.0; 0.0 1.0 0.0; 0.0 0.0 1.0]), (GaussianCopulaNVariateLogProcess, [1.0 0.0 0.1; 0.0 1.0 0.0; 0.1 0.0 1.0])]
-        name = ("ENJ", "ABPL", "TESL")
-        model = Process(rho_, bs(), bs(), bs())
-        @test abs(pricer(name → (model, (und, und, und)), rfCurve, mc_small, name → eu_nd) - sum(pricer(model, (und, und, und), rfCurve, mc_small, [eu_nd]))) < 1e-8
-        if Process === GaussianCopulaNVariateLogProcess
-            @test isfinite(pricer(name → (Process(bs(), bs(), bs()), (und, und, und)), rfCurve, mc_small, name → eu_nd))
+    @testset "trivariate" begin
+        name, unds = ("ENJ", "ABPL", "TESL"), (und, und, und)
+        for model in (MultivariateBlackScholesProcess([1.0 0.0 0.1; 0.0 1.0 0.0; 0.1 0.0 1.0], bs(), bs(), bs()), MultivariateBlackScholesProcess(bs(), bs(), bs()))
+            @test abs(pricer(name → (model, unds), rfCurve, mc_small, name → eu_nd) - only(pricer(model, unds, rfCurve, mc_small, [eu_nd]))) < 1e-8
         end
     end
 

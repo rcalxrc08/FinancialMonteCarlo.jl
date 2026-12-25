@@ -36,7 +36,7 @@ confinter(model, und, rfCurve, mcConfig, option, 0.95)          # 95% confidence
 | | |
 |:--|:--|
 | **Models** | Black–Scholes, Bachelier, Heston, Kou, Merton, Variance Gamma, Normal Inverse Gaussian, lognormal mixture (Brigo–Mercurio), any of them shifted (`ShiftedProcess`); any SDE written with [StochasticDiffEq.jl](https://github.com/SciML/StochasticDiffEq.jl) |
-| **Multivariate** | correlated Black–Scholes (`MultivariateBlackScholesProcess`), Gaussian copulas over any single-name models for payoffs at one date (`GaussianCopulaNVariateProcess`), basket payoffs |
+| **Multivariate** | correlated Black–Scholes (`MultivariateBlackScholesProcess`), basket payoffs |
 | **Payoffs** | forwards, European and binary European, barriers, Asian, Bermudan and American (Longstaff–Schwartz), baskets; smiles of many strikes on one simulation |
 | **Contracts** | positions (`2 * call - put`) and portfolios on many underlyings, priced against a market data set |
 | **Metrics** | `pricer`, `variance`, `confinter`, `delta`, `rho`, `distribution`, `simulate` |

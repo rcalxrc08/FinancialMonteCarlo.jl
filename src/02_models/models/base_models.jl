@@ -19,8 +19,8 @@ abstract type VectorialMonteCarloProcess{T <: Number} <: AbstractMonteCarloProce
 abstract type NDimensionalMonteCarloProcess{T <: Number} <: VectorialMonteCarloProcess{T} end
 
 # The number of components of a multivariate model: its underlyings, its names in a market data set and the matrices of
-# its paths. A model that does not hold the models of its components has a method of its own.
-component_count(model::VectorialMonteCarloProcess) = length(model.models)
+# its paths. A method per model.
+function component_count end
 
 """
     FinancialMonteCarlo.LevyProcess{T}

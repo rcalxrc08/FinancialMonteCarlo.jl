@@ -3,6 +3,15 @@
 Release notes of FinancialMonteCarlo.jl (sections: Breaking changes, New features, Performance, Bug fixes). Older
 releases: the GitHub releases page.
 
+## 0.13.0 (unreleased)
+
+### Breaking changes
+
+- The Gaussian copulas `GaussianCopulaNVariateProcess` and `GaussianCopulaNVariateLogProcess` are removed (#23, #46, #130, #149). They gave the
+  prices of each date a joint law, but not the paths, so Asian, barrier, American and Bermudan payoffs had wrong prices. With Black-Scholes components
+  use `MultivariateBlackScholesProcess(ρ, model_1, …, model_n)`, which has the same law at each date and valid paths. There
+  is no replacement for components of other models.
+
 ## 0.12.4 (2026-12-25)
 
 ### Changes

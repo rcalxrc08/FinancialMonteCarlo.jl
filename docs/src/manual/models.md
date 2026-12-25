@@ -45,7 +45,7 @@ BaseProcess
     │   │   └── InfiniteActivityProcess VarianceGammaProcess, NormalInverseGaussianProcess
     │   └── ItoProcess                 BachelierProcess, HestonProcess, LogNormalMixture
     └── VectorialMonteCarloProcess
-        └── NDimensionalMonteCarloProcess MultivariateBlackScholesProcess, GaussianCopulaNVariateProcess, GaussianCopulaNVariateLogProcess
+        └── NDimensionalMonteCarloProcess MultivariateBlackScholesProcess
 </pre>
 ```
 
@@ -59,7 +59,7 @@ forward is not a matter of family: [`FinancialMonteCarlo.scales_with_forward`](@
 All single name processes take only their parameters, e.g. `HestonProcess(σ, σ₀, λ, κ, ρ, θ)`: the spot and
 the dividends are those of the [`Underlying`](@ref) passed to the metrics next to the model, so one model prices
 any underlying; the [Model bestiary](@ref) lists them all. A wrapper such as
-[`ShiftedProcess`](@ref) takes a model instead, and the copulas take several.
+[`ShiftedProcess`](@ref) takes a model instead.
 
 Constructors check the parameters (positive volatilities and intensities, valid probabilities
 and correlations, existence of the risk neutral drift, ...) and throw a `DomainError` when they
@@ -105,21 +105,6 @@ MultivariateBlackScholesProcess(ρ, BlackScholesProcess(0.2), BlackScholesProces
 MultivariateBlackScholesProcess(BlackScholesProcess(0.2), BlackScholesProcess(0.3), ρ₁₂)   # bivariate shortcut
 ```
 
-[`GaussianCopulaNVariateProcess`](@ref) and [`GaussianCopulaNVariateLogProcess`](@ref) couple any
-single name models through a Gaussian copula with correlation matrix `ρ`:
-
-```julia
-GaussianCopulaNVariateProcess(ρ, model_1, model_2, model_3)
-GaussianCopulaNVariateProcess(model_1, model_2, ρ₁₂)   # bivariate shortcut
-```
-
-The log variant applies the copula to the log returns of the components.
-
-!!! warning "The copulas are models of one date"
-    They give the prices at maturity a joint law, not the paths: the values of a path at two dates are unrelated. Use
-    them only for payoffs that depend on the prices at maturity. The [bestiary](@ref Gaussian-copulas) has the
-    details and the measurements.
-
 See [Portfolios and multivariate](@ref) for how to price contracts on these models.
 
 ## Parameters
@@ -127,7 +112,7 @@ See [Portfolios and multivariate](@ref) for how to price contracts on these mode
 [`FinancialMonteCarlo.get_parameters`](@ref) returns the parameters of a model (or of a payoff) as
 a `NamedTuple`, and [`FinancialMonteCarlo.set_parameters!`](@ref) builds a new model with the given
 parameters, by name or from a flat vector. Together they make calibration loops independent of the
-model. The parameters are the fields of the model in their order (without the models of a copula);
+model. The parameters are the fields of the model in their order;
 those of a [`ShiftedProcess`](@ref) are the ones of its model followed by `α`:
 
 ```julia

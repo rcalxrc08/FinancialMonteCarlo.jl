@@ -17,7 +17,7 @@ underlying_names(key::Tuple) = key
 
 The market of a portfolio: the underlyings by name (`name → underlying`) and the models by key (`key → model`), see
 [`→`](@ref), joined with `+`. A single name model is linked to its name, a multivariate model to the tuple of the names
-of its components, e.g. `("ENI", "AAPL") → copula`, whose underlyings are those of the names. `name → (model,
+of its components, e.g. `("ENI", "AAPL") → MultivariateBlackScholesProcess((0.2, 0.3), (0.5,))`, whose underlyings are those of the names. `name → (model,
 underlying)` links both at once. Models and underlyings are kept in the order they were added; `market[key]` is the
 model of `key`, `underlying(market, key)` its underlying (a tuple for a multivariate model).
 """

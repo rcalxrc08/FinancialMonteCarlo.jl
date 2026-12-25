@@ -6,7 +6,7 @@
 
 | Load | Why |
 |:--|:--|
-| `io_utils.jl` | `get_parameters` (a `NamedTuple`), `set_parameters!` (NamedTuple or vector) and its `rrule` (`parameter_tangent`), `parameter_fields`, `parameter_vector` (the flattening helper), `display`/`print` |
+| `io_utils.jl` | `get_parameters` (a `NamedTuple`), `set_parameters!` (NamedTuple or vector) and its `rrule` (`parameter_tangent`), `parameter_names`, `parameter_vector` (the flattening helper), `display`/`print` |
 | `operations.jl` | the aggregator of the files below |
 | `operations/models.jl` | `MarketDataSet`, `UnderlyingKey`, `underlying_key`, `underlying_names`, `number_type` |
 | `operations/options.jl` | `Position`, `PositionTerm`, `combine`, `is_null_weight`, `maturity`, `payoff` of a position |

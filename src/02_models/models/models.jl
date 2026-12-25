@@ -1,9 +1,6 @@
 using Distributions;
 using Statistics
 
-### Utils
-include("utils.jl")
-
 ### Ito Processes
 include("paths.jl")
 include("brownian_motion.jl")
@@ -41,5 +38,3 @@ include("adjoints.jl")
 
 ### MultiDimensional
 include("multivariate_black_scholes.jl")
-include("nvariate.jl")
-include("nvariate_log.jl")

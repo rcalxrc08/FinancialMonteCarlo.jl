@@ -3,7 +3,7 @@ __precompile__()
 module FinancialMonteCarlo
 
 using Random # for randn! and related
-using LinearAlgebra # isposdef, I and cholesky for the correlations of the multivariate models
+using LinearAlgebra # isposdef and cholesky for the correlations of the multivariate models
 using Accessors # setting fields
 import Adapt # moving the arrays of the inputs to the device of the mode
 using ChainRulesCore

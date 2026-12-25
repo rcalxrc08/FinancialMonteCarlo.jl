@@ -26,8 +26,8 @@ end
 """
     get_parameters(x)
 
-Numeric parameters of a model or of a payoff as a `NamedTuple`, named and ordered as the fields (the models of a copula
-are excluded): `(σ = 0.2,)` for a `BlackScholesProcess`. It allocates nothing, a parameter is read by name at compile
+Numeric parameters of a model or of a payoff as a `NamedTuple`, named and ordered as the fields:
+`(σ = 0.2,)` for a `BlackScholesProcess`. It allocates nothing, a parameter is read by name at compile
 time (`get_parameters(model).σ`), and a tuple field (the volatilities and weights of a `LogNormalMixture`) stays a tuple.
 The parameters of a [`ShiftedProcess`](@ref) are those of its model followed by `α`. The inverse of
 [`FinancialMonteCarlo.set_parameters!`](@ref); [`FinancialMonteCarlo.parameter_vector`](@ref) flattens it into the vector
@@ -35,26 +35,24 @@ an optimizer works on.
 """
 get_parameters(x::Union{AbstractPayoff, BaseProcess}) = NamedTuple{parameter_names(typeof(x))}(parameter_values(x))
 
-# The parameter fields of a type: all its fields but the tuple of the models of a copula (#72: the models hold no
-# underlying). Generated, so that the names are constants and the fields read and set with them are inferred: a loop over
-# `fieldnames` gives a Symbol known only at run time, and makes get_parameters and set_parameters! type unstable.
-parameter_fields(T::DataType) = Tuple(name for (name, type) in zip(fieldnames(T), fieldtypes(T)) if !(type <: Tuple{Vararg{BaseProcess}}))
-@generated parameter_names(::Type{T}) where {T} = QuoteNode(parameter_fields(T))
+# The parameters of a type are its fields (#72: the models hold no underlying). Generated, so that the names are constants
+# and the fields read and set with them are inferred: a loop over `fieldnames` gives a Symbol known only at run time, and
+# makes get_parameters and set_parameters! type unstable.
+@generated parameter_names(::Type{T}) where {T} = QuoteNode(fieldnames(T))
 """
     FinancialMonteCarlo.parameter_count(T::Type)
 
 The number of parameters of a model or payoff type, `length(parameter_vector(get_parameters(x)))` for every `x::T`, known from the type
 alone: a parameter is a number (one) or a tuple of numbers (its length), a model inside a model (the inner model of a
 `ShiftedProcess`) counts its own. It folds to a constant, so it can size static arrays and the chunk of a ForwardDiff
-Jacobian (FinancialCalibrator#36). A type with an array parameter (the matrix of a copula, the times of a Bermudan
-option) has a number of parameters known only at run time: `ArgumentError`.
+Jacobian (FinancialCalibrator#36). A type with an array parameter (the times of a Bermudan option) has a number of parameters known only at run time: `ArgumentError`.
 """
 parameter_count(::Type{T}) where {T} = sum(name -> field_parameter_count(fieldtype(T, name)), parameter_names(T); init = 0)
 field_parameter_count(::Type{<:Number}) = 1
 field_parameter_count(::Type{<:NTuple{N, Number}}) where {N} = N
 field_parameter_count(::Type{M}) where {M <: BaseProcess} = parameter_count(M)
 field_parameter_count(::Type{F}) where {F} = throw(ArgumentError("the number of parameters in a field of type $F is known only at run time"))
-@generated parameter_values(x) = Expr(:tuple, (:(getfield(x, $(QuoteNode(name)))) for name in parameter_fields(x))...)
+@generated parameter_values(x) = Expr(:tuple, (:(getfield(x, $(QuoteNode(name)))) for name in fieldnames(x))...)
 
 """
     FinancialMonteCarlo.parameter_vector(params::NamedTuple)
@@ -70,7 +68,7 @@ FinancialMonteCarlo.parameter_vector(FinancialMonteCarlo.get_parameters(model)) 
 parameter_vector(params::NamedTuple) = parameter_vector(values(params))
 # Numbers and tuples of numbers (every model): one tuple, promoted and collected, one allocation
 parameter_vector(values_::Tuple{Vararg{Union{Number, Tuple{Vararg{Number}}}}}) = collect(promote(flat_tuple(values_)...))
-# An array parameter (the matrix of a copula, the dates of a Bermudan option)
+# An array parameter (the dates of a Bermudan option)
 parameter_vector(values_::Tuple) = vcat(map(flat_parameter, values_)...)
 flat_tuple(::Tuple{}) = ()
 flat_tuple(values_::Tuple) = (flat_entry(first(values_))..., flat_tuple(Base.tail(values_))...)
@@ -136,7 +134,7 @@ tangent_numbers(::AbstractZero, N::Integer) = fill(false, N)
 tangent_field(Δ, name::Symbol) = getproperty(Δ, name)
 tangent_field(Δ::AbstractZero, ::Symbol) = Δ
 # generated as parameter_values, so that the fields of the tangent are read with constant names (inferred)
-@generated parameter_tangent_values(Δ, ::Type{T}) where {T} = Expr(:tuple, (:(tangent_number(tangent_field(Δ, $(QuoteNode(name))))) for name in parameter_fields(T))...)
+@generated parameter_tangent_values(Δ, ::Type{T}) where {T} = Expr(:tuple, (:(tangent_number(tangent_field(Δ, $(QuoteNode(name))))) for name in fieldnames(T))...)
 parameter_tangent(model::BaseProcess, Δ) = [parameter_tangent_values(Δ, typeof(model))...]
 parameter_tangent(::LogNormalMixture{N, M}, Δ) where {N, M} = vcat(tangent_numbers(tangent_field(Δ, :η), N), tangent_numbers(tangent_field(Δ, :λ), M))
 parameter_tangent(::MultivariateBlackScholesProcess{N, M}, Δ) where {N, M} = vcat(tangent_numbers(tangent_field(Δ, :σ), N), tangent_numbers(tangent_field(Δ, :ρ), M))

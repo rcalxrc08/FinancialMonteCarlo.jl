@@ -95,8 +95,6 @@ NormalInverseGaussianProcess
 LogNormalMixture
 ShiftedProcess
 MultivariateBlackScholesProcess
-GaussianCopulaNVariateProcess
-GaussianCopulaNVariateLogProcess
 ```
 
 ### Families and properties

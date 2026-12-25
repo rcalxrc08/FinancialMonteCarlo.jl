@@ -259,8 +259,8 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
 
 - **Decision:** `MultivariateBlackScholesProcess` holds two tuples, the volatilities and the correlations of the pairs, not
   the models of its components and a matrix as the copulas do. Each correlated step is a chain of `bm_step!`, one per
-  normal, through two buffers. The copulas stay, documented as models of one date; the machinery of the multivariate
-  models is tested on the new model.
+  normal, through two buffers. The copulas stay, documented as models of one date (superseded: removed by D-028); the
+  machinery of the multivariate models is tested on the new model.
 - **Why:** with tuples the model is isbits: its parameters are the ones of an optimizer (`parameter_count` from the type), it
   can enter a GPU kernel, and a struct of arrays next to active numbers is what Enzyme asks runtime activity for. A
   chain of `bm_step!` reads each normal once per component that uses it, more passes than one fused kernel, but needs no new
@@ -311,6 +311,21 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   holds, and a type has one supertype); removing `ItoProcess` (VibratoMonteCarlo 0.10 dispatches on it, and it would not load).
 - **Consequences:** `BlackScholesProcess` is no longer an `ItoProcess`; Heston, the mixture and Bachelier are no longer a `LevyProcess`. A package that relies on
   `LevyProcess` needs this version in its compat: with an older one Heston passes for a Lévy process. The promises are tested on the paths.
+- **Status:** active
+
+## D-028 (2026-12-25, #23, #46, #130, #149) No Gaussian copulas
+
+- **Decision:** `GaussianCopulaNVariateProcess` and `GaussianCopulaNVariateLogProcess` are removed, in the breaking 0.13.
+  `MultivariateBlackScholesProcess` is the multivariate model.
+- **Why:** they gave the prices of each date a joint law and none across the dates, so every payoff that depends on the path or on an early
+  exercise was wrong, also on a single component (an Asian call of 6.39 priced 2.50, an American put of 9.88 priced 23.5). A model whose
+  paths are not paths breaks what `simulate` promises. With Black-Scholes components the law of one date is the one of the
+  correlated Black-Scholes model, which has valid paths, costs less and has every derivative.
+- **Rejected:** a check that refuses the other payoffs (a list of payoffs to keep, and the paths would still be wrong for a user's own payoff);
+  a package of their own (the same wrong paths, elsewhere).
+- **Consequences:** no multivariate model for components with jumps or stochastic volatility, until one with a joint law of the paths is
+  written (#103). Every model that the package simulates itself is isbits,
+  and every field of a model is a parameter.
 - **Status:** active
 
 ## Search visibility (2026-12-02)

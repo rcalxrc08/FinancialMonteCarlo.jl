@@ -35,18 +35,13 @@ allocations_of_get(model) = @allocated FMC.get_parameters(model)
     @test_throws DomainError FMC.set_parameters!(heston, (ρ = -1.5,))
 end
 
-@testset "get_parameters of payoffs and copulas" begin
+@testset "get_parameters of payoffs" begin
     @test (@inferred FMC.get_parameters(EuropeanOption(T, K))) === (T = T, K = K, isCall = true)
     @test (@inferred FMC.parameter_vector(FMC.get_parameters(EuropeanOption(T, K)))) == [T, K, 1.0]
     @test (@inferred FMC.parameter_vector(FMC.get_parameters(EuropeanOption(Float32(T), Float32(K))))) isa Vector{Float32}
     @test FMC.parameter_vector(FMC.get_parameters(BermudanOption([T / 2, T], K))) == [T, T / 2, T, K, 1.0]
     @test isempty(@inferred FMC.get_parameters(Spot()))
-    bs = BlackScholesProcess(sigma)
-    copula = GaussianCopulaNVariateProcess(bs, bs, 0.4)
-    @test keys(@inferred FMC.get_parameters(copula)) == (:rho,)
-    @test FMC.parameter_vector(FMC.get_parameters(copula)) == [1.0, 0.4, 0.4, 1.0]
     @test FMC.parameter_count(typeof(EuropeanOption(T, K))) == 3
     # an array parameter: the count is known only at run time
-    @test_throws ArgumentError FMC.parameter_count(typeof(copula))
     @test_throws ArgumentError FMC.parameter_count(typeof(BermudanOption([T / 2, T], K)))
 end
