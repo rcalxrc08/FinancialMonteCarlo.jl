@@ -15,7 +15,7 @@ FinancialMonteCarlo = {path = ".."}
 [compat]
 Documenter = "1"
 DualNumbers = "0.6"
-FinancialMonteCarlo = "0.12"
+FinancialMonteCarlo = "0.13"
 FinancialToolbox = "0.8"
 GR = "0.73 - 0.73.27, 0.73.30"
 Literate = "2"

@@ -9,7 +9,7 @@ FinancialMonteCarlo = {path = ".."}
 
 [compat]
 BenchmarkTools = "1"
-FinancialMonteCarlo = "0.12"
+FinancialMonteCarlo = "0.12, 0.13"
 ForwardDiff = "0.10, 1"
 Zygote = "0.7.19"
 julia = "1.11"
