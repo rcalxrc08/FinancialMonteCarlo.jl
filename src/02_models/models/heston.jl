@@ -17,7 +17,7 @@ scheme on the log price, flooring the variance at a tiny positive value.
 - `ρ`: correlation between the Brownian motions, in ``[-1, 1]``.
 - `θ`: long term variance.
 """
-struct HestonProcess{num <: Number, num1 <: Number, num2 <: Number, num3 <: Number, num4 <: Number, num5 <: Number, numtype <: Number} <: ItoProcess{numtype}
+struct HestonProcess{num <: Number, num1 <: Number, num2 <: Number, num3 <: Number, num4 <: Number, num5 <: Number} <: SingleNameProcess
     σ::num
     σ₀::num1
     λ::num2
@@ -26,8 +26,7 @@ struct HestonProcess{num <: Number, num1 <: Number, num2 <: Number, num3 <: Numb
     θ::num5
     function HestonProcess(σ::num, σ₀::num1, λ::num2, κ::num3, ρ::num4, θ::num5) where {num <: Number, num1 <: Number, num2 <: Number, num3 <: Number, num4 <: Number, num5 <: Number}
         check_heston(σ, σ₀, λ, κ, ρ)
-        zero_typed = zero_of_types(num, num1, num2, num3, num4, num5)
-        return new{num, num1, num2, num3, num4, num5, typeof(zero_typed)}(σ, σ₀, λ, κ, ρ, θ)
+        return new{num, num1, num2, num3, num4, num5}(σ, σ₀, λ, κ, ρ, θ)
     end
 end
 

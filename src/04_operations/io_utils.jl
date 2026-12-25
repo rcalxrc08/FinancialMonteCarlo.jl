@@ -3,7 +3,7 @@
 import Base.Multimedia.display;
 import Base.Multimedia.print;
 
-function print(p::Union{AbstractMonteCarloProcess, AbstractPayoff})
+function print(p::Union{BaseProcess, AbstractPayoff})
     fldnames = collect(fieldnames(typeof(p)))
     Base.print(typeof(p), "(")
     if (length(fldnames) > 0)
@@ -16,7 +16,7 @@ function print(p::Union{AbstractMonteCarloProcess, AbstractPayoff})
     print(")")
 end
 
-function display(p::Union{AbstractMonteCarloProcess, AbstractPayoff})
+function display(p::Union{BaseProcess, AbstractPayoff})
     print(p)
     println()
 end
@@ -33,7 +33,7 @@ The parameters of a [`ShiftedProcess`](@ref) are those of its model followed by 
 [`FinancialMonteCarlo.set_parameters!`](@ref); [`FinancialMonteCarlo.parameter_vector`](@ref) flattens it into the vector
 an optimizer works on.
 """
-get_parameters(x::Union{AbstractPayoff, BaseProcess}) = NamedTuple{parameter_names(typeof(x))}(parameter_values(x))
+get_parameters(x::Union{AbstractPayoff, ModelOrEngine}) = NamedTuple{parameter_names(typeof(x))}(parameter_values(x))
 
 # The parameters of a type are its fields (#72: the models hold no underlying). Generated, so that the names are constants
 # and the fields read and set with them are inferred: a loop over `fieldnames` gives a Symbol known only at run time, and
@@ -91,9 +91,9 @@ Return a copy of `model` whose parameters are replaced by `params`: a `NamedTupl
 order of [`FinancialMonteCarlo.parameter_vector`](@ref) (what an optimizer works on). Despite the `!`, `model` is not
 modified: use the returned value. Useful to write calibration loops that do not depend on the model.
 """
-set_parameters!(model::BaseProcess, params::NamedTuple) = Accessors.setproperties(model, params) # one constructor call; an unknown name is an ArgumentError
+set_parameters!(model::ModelOrEngine, params::NamedTuple) = Accessors.setproperties(model, params) # one constructor call; an unknown name is an ArgumentError
 
-function set_parameters!(model::XProcess, param::AbstractVector{num}) where {XProcess <: BaseProcess, num <: Number}
+function set_parameters!(model::XProcess, param::AbstractVector{num}) where {XProcess <: ModelOrEngine, num <: Number}
     names = parameter_names(XProcess)
     N1 = length(names)
     check_dimension(N1 == length(param), "Check number of parameters of the model")
@@ -135,11 +135,11 @@ tangent_field(Δ, name::Symbol) = getproperty(Δ, name)
 tangent_field(Δ::AbstractZero, ::Symbol) = Δ
 # generated as parameter_values, so that the fields of the tangent are read with constant names (inferred)
 @generated parameter_tangent_values(Δ, ::Type{T}) where {T} = Expr(:tuple, (:(tangent_number(tangent_field(Δ, $(QuoteNode(name))))) for name in fieldnames(T))...)
-parameter_tangent(model::BaseProcess, Δ) = [parameter_tangent_values(Δ, typeof(model))...]
+parameter_tangent(model::ModelOrEngine, Δ) = [parameter_tangent_values(Δ, typeof(model))...]
 parameter_tangent(::LogNormalMixture{N, M}, Δ) where {N, M} = vcat(tangent_numbers(tangent_field(Δ, :η), N), tangent_numbers(tangent_field(Δ, :λ), M))
 parameter_tangent(::MultivariateBlackScholesProcess{N, M}, Δ) where {N, M} = vcat(tangent_numbers(tangent_field(Δ, :σ), N), tangent_numbers(tangent_field(Δ, :ρ), M))
 parameter_tangent(model::ShiftedProcess, Δ) = vcat(parameter_tangent(model.model, tangent_field(Δ, :model)), tangent_number(tangent_field(Δ, :α)))
-function ChainRulesCore.rrule(::typeof(set_parameters!), model::BaseProcess, param::AbstractVector{<:Number})
+function ChainRulesCore.rrule(::typeof(set_parameters!), model::ModelOrEngine, param::AbstractVector{<:Number})
     project = ProjectTo(param)
     function set_parameters_pullback(Δ)
         Δ_ = unthunk(Δ)

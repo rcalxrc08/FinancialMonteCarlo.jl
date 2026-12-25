@@ -5,15 +5,15 @@ using ChainRulesCore
 using Random
 using Adapt
 using Distributions: Gamma, InverseGaussian
-using FinancialMonteCarlo: @muladd, AbstractCudaMode, BinaryEuropeanOption, EuropeanOption, integral, payout_strike, values_at_maturity, AbstractMonteCarloConfiguration, AbstractSmile, AbstractZeroRateCurve, AmericanPayoff, AsianPayoff, BarrierPayoff, BermudanPayoff, CudaMode, FiniteActivityProcess, HostAdaptor, MonteCarloConfiguration, PathDependentPayoff, get_rng_type, host_rng, lnm_euler, path_order, maturity, payoff_by_rows, smile_payoffs, to_mode
+using FinancialMonteCarlo: @muladd, BinaryEuropeanOption, EuropeanOption, integral, payout_strike, values_at_maturity, AbstractMonteCarloConfiguration, AbstractSmile, AbstractZeroRateCurve, AmericanPayoff, AsianPayoff, BarrierPayoff, BermudanPayoff, CudaMode, FiniteActivityProcess, HostAdaptor, MonteCarloConfiguration, PathDependentPayoff, get_rng_type, host_rng, lnm_euler, path_order, maturity, payoff_by_rows, smile_payoffs, to_mode
 import FinancialMonteCarlo: add_jump_sizes!, lnm_step!, array_type, device_draws_and_partials!, draw_normals!, draw_subordinator!, mode_adaptor, payoff, seed_device!
 
 # Everything the GPU changes, by the mode: where the arrays live and the generator to seed.
-array_type(::AbstractCudaMode) = CuArray
+array_type(::CudaMode) = CuArray
 # CuArray and not cu, that would convert to Float32
-mode_adaptor(::AbstractCudaMode) = CuArray
+mode_adaptor(::CudaMode) = CuArray
 Adapt.adapt_storage(::HostAdaptor, x::CuArray) = Array(x)
-seed_device!(::AbstractCudaMode, seed::Integer) = CUDA.seed!(seed)
+seed_device!(::CudaMode, seed::Integer) = CUDA.seed!(seed)
 
 # And by the type of the arrays: the normals of a CuArray come from CURAND.
 draw_normals!(Z::CuArray, ::MonteCarloConfiguration) = randn!(Z)

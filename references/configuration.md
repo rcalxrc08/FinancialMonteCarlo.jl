@@ -11,8 +11,7 @@ _Methods, modes, samplings, the configuration, data placement, curves._ (Layer 3
   rebuilds its random state). Never add a trailing `mode` argument to a metric.
 - **Mode** (`AbstractMode`): where and how a method runs, with no seed and no generator, so methods without randomness
   use the same objects. `SerialMode()`, `MultiThreading(nbatches)`, `MultiProcess(nbatches)` (batched modes,
-  `AbstractBatchedMode`), `CudaMode()` (`AbstractCudaMode`, defined in `src/` so other packages can dispatch on it
-  without CUDA).
+  `AbstractBatchedMode`), `CudaMode()` (defined in `src/` so other packages can dispatch on it without CUDA).
 - **Sampling** (`AbstractSampling`): `StandardMC`, `AntitheticMC`, `SobolMC`, or `ControlVariates` (defined in
   `payoff_base.jl`, handled in `pricer_cv.jl`, `metrics.md`). The aliases `SobolConfig` and `BatchedConfig` are defined
   in `mc_config.jl`.

@@ -5,14 +5,16 @@ AD (ForwardDiff, ReverseDiff, Mooncake, Enzyme, DualNumbers, TaylorSeries, Hyper
 
 ## Structs and types
 
-- Structs are fully parametric on each numeric field and carry a promoted `numtype` parameter (e.g. `KouProcess{num,
-  num1, …, numtype}`), computed in the inner constructor via `promote_type` or `zero(num1) + zero(num2)`.
+- Structs have one type parameter per numeric field and nothing else: no promoted `numtype` in a model or an engine, no
+  parameter in their supertype (D-029, #147). `number_type` reads the number type from the types of the fields. One
+  parameter shared by all the fields would be shorter, and makes a derivative in one parameter 5-37% slower: the others
+  become dual numbers too. Payoffs still carry `numtype` (#146).
 - Output element types from `price_type` (`metrics.md`). No Float64 literals or types in package code (`0.5 * x`,
   `max.(x, 0.0)`, `d = 0.0` promote Float32 inputs to Float64): use integers, `zero(x)`, `one(x)`, `x / 2`.
   `test/metrics/statistics.jl` checks that Float32 inputs give Float32 prices.
 - Validation and non-differentiable bookkeeping are named functions marked `ChainRulesCore.@non_differentiable`, called
   directly with the raw inputs, one per constructor (`check_heston`, `check_curve`, the `check_<Option>` the
-  `@option_type` macro generates, `zero_of_types` for the `numtype`, `call_put_sign`; `checks.jl`, #85): never an
+  `@option_type` macro generates, `zero_of_types` for the `numtype` of the payoffs, `call_put_sign`; `checks.jl`, #85): never an
   `@ignore_derivatives` block, whose closure Zygote traces (D-013).
 
 ## Kernels with rules (the AD performance of the package)

@@ -1,5 +1,5 @@
-###########Zero Rate Curve Types
-#Abstract
+# What discounts and gives the drift: ZeroRate here, or a type of the user with the field r. The metrics take the abstract
+# type, so that it can be plugged in.
 abstract type AbstractZeroRateCurve end
 
 """

@@ -39,12 +39,9 @@ abstract type PathDependentPayoff{numtype <: Number} <: SingleNamePayoff{numtype
 abstract type BarrierPayoff{numtype <: Number} <: PathDependentPayoff{numtype} end
 abstract type AsianPayoff{numtype <: Number} <: PathDependentPayoff{numtype} end
 
-#No multiple inheritance, sigh
+# The payoffs on the components of a multivariate model together
 abstract type BasketPayoff{numtype <: Number} <: AbstractPayoff{numtype} end
 abstract type EuropeanBasketPayoff{numtype <: Number} <: BasketPayoff{numtype} end
-abstract type AmericanBasketPayoff{numtype <: Number} <: BasketPayoff{numtype} end
-abstract type BarrierBasketPayoff{numtype <: Number} <: BasketPayoff{numtype} end
-abstract type AsianBasketPayoff{numtype <: Number} <: BasketPayoff{numtype} end
 
 function maturity(x::abstractPayoff) where {abstractPayoff <: AbstractPayoff{<:Number}}
     return x.T

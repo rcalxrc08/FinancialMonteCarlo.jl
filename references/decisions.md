@@ -308,7 +308,7 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
 - **Why:** `ItoProcess` was a subtype of `LevyProcess`, so no method could dispatch on either: FinancialFFT and FinancialChebyshev each kept a
   list of models by hand, where a new model is forgotten without an error.
 - **Rejected:** a trait for the linear exponent (it is what a Lévy process is); a supertype for the scaling (a wrapper has the answer of the model it
-  holds, and a type has one supertype); removing `ItoProcess` (VibratoMonteCarlo 0.10 dispatches on it, and it would not load).
+  holds, and a type has one supertype); removing `ItoProcess` (VibratoMonteCarlo 0.10 dispatches on it, and it would not load; superseded: removed by D-029).
 - **Consequences:** `BlackScholesProcess` is no longer an `ItoProcess`; Heston, the mixture and Bachelier are no longer a `LevyProcess`. A package that relies on
   `LevyProcess` needs this version in its compat: with an older one Heston passes for a Lévy process. The promises are tested on the paths.
 - **Status:** active
@@ -326,6 +326,22 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
 - **Consequences:** no multivariate model for components with jumps or stochastic volatility, until one with a joint law of the paths is
   written (#103). Every model that the package simulates itself is isbits,
   and every field of a model is a parameter.
+- **Status:** active
+
+## D-029 (2026-12-25, #147) The number type comes from the fields, and a type of the tree says something
+
+- **Decision:** a model and an engine have one type parameter per field, no `numtype`, and their abstract types have no parameter. One generated
+  method of `number_type` promotes the number types of the fields of a model, an engine, an underlying, a rate and a curve. `BaseProcess` is a
+  model: `SingleNameProcess` (with `LevyProcess` and its two families) or `MultivariateProcess`; the engines have their own root. The abstract types that
+  told no methods apart are gone: `ItoProcess`, `AbstractGeometricBrownianMotion`, `ParallelMode`, `AbstractCudaMode`, `AbstractMultiThreading`,
+  `AbstractMultiProcess`, the three basket families without a payoff (39 abstract types become 28).
+- **Why:** the promoted `numtype` was computed in every constructor and repeated what the parameters of the fields say; a user's model had to
+  do the same. The scalar, vectorial and N-dimensional names made three levels of one difference, one name or several.
+- **Rejected:** one parameter for all the fields (a derivative in one parameter 5-37% slower: the others become dual numbers); a plain recursion over the
+  fields (not inferred for nested types); `Base.@assume_effects` on it (it runs `zero(T)` while compiling, unsafe for Reactant); a default
+  for an unknown field (it would lose the derivatives of the field without an error).
+- **Consequences:** breaking for a user's model: `<: LevyProcess{num}` becomes `<: LevyProcess`. Payoffs keep `numtype`, an array of different options needs
+  it (#146). `AbstractUnderlying`, `AbstractZeroRateCurve` and `AbstractMonteCarloConfiguration` stay with one subtype here: a user can plug in another.
 - **Status:** active
 
 ## Search visibility (2026-12-02)

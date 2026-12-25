@@ -9,15 +9,14 @@
 - `θ`: drift in subordinated time.
 - `subordinator`: univariate continuous `Distribution` of the subordinator increment over one time step.
 """
-struct SubordinatedBrownianMotionVec{num <: Number, C <: AbstractCurve, num2 <: Number, Distr <: Distribution{Univariate, Continuous}, numtype <: Number} <: AbstractMonteCarloEngine{numtype}
+struct SubordinatedBrownianMotionVec{num <: Number, C <: AbstractCurve, num2 <: Number, Distr <: Distribution{Univariate, Continuous}} <: AbstractMonteCarloEngine
     sigma::num
     drift::C
     θ::num2
     subordinator_::Distr
     function SubordinatedBrownianMotionVec(sigma::num, drift::C, θ::num2, dist::Distr) where {num <: Number, num2 <: Number, C <: AbstractCurve, Distr <: Distribution{Univariate, Continuous}}
         check_volatility(sigma)
-        zero_typed = zero_of_types(num, number_type(drift), num2)
-        return new{num, C, num2, Distr, typeof(zero_typed)}(sigma, drift, θ, dist)
+        return new{num, C, num2, Distr}(sigma, drift, θ, dist)
     end
 end
 

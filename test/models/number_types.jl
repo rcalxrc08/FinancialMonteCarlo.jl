@@ -1,0 +1,69 @@
+include("../testutils.jl")
+using ForwardDiff, Distributions
+using ForwardDiff: Dual
+
+# The number type of the paths and of the prices is read from the types of the fields of the inputs (#147): a dual number in
+# any field reaches it, one level of dual numbers above another too, and it is inferred.
+const FMC = FinancialMonteCarlo
+dual(x) = Dual{:inner}(x, 1.0)
+nested(x) = Dual{:outer}(dual(x), dual(0.0))
+const curve = FMC.Curve((0.01, 0.02), (0.5, 1.0))
+
+# every model and engine as a function of its first parameter and of its last one
+const makers = (
+    BlackScholes = (x, y) -> BlackScholesProcess(0.2 * x * y),
+    Bachelier = (x, y) -> BachelierProcess(20.0 * x * y),
+    Heston = (x, y) -> HestonProcess(0.2 * x, 0.2, 0.1, 1.5, -0.5, 0.04 * y),
+    Kou = (x, y) -> KouProcess(0.2 * x, 3.0, 0.3, 9.0, 5.0 * y),
+    Merton = (x, y) -> MertonProcess(0.2 * x, 3.0, -0.05, 0.1 * y),
+    VarianceGamma = (x, y) -> VarianceGammaProcess(0.2 * x, -0.03, 0.16 * y),
+    NormalInverseGaussian = (x, y) -> NormalInverseGaussianProcess(0.2 * x, -0.03, 0.16 * y),
+    LogNormalMixture = (x, y) -> LogNormalMixture((0.2 * x, 0.3 * x), (0.4 * y,)),
+    ShiftedHeston = (x, y) -> ShiftedProcess(HestonProcess(0.2 * x, 0.2, 0.1, 1.5, -0.5, 0.04), 0.1 * y),
+    ShiftedMixture = (x, y) -> ShiftedProcess(LogNormalMixture((0.2, 0.3), (0.4 * x,)), 0.1 * y),
+    MultivariateBlackScholes = (x, y) -> MultivariateBlackScholesProcess((0.2 * x, 0.3 * x), (0.4 * y,)),
+    OneComponent = (x, y) -> MultivariateBlackScholesProcess(BlackScholesProcess(0.2 * x * y)),
+    BrownianMotion = (x, y) -> BrownianMotion(0.2 * x, 0.01 * y),
+    BrownianMotionOnCurve = (x, y) -> BrownianMotion(0.2 * x, curve * y),
+    GeometricBrownianMotion = (x, y) -> GeometricBrownianMotion(0.2 * x, 0.01, 100.0 * y),
+    GeometricBrownianMotionOnCurves = (x, y) -> GeometricBrownianMotion(0.2 * x, curve - curve * y, 100.0),
+    SubordinatedBrownianMotion = (x, y) -> SubordinatedBrownianMotion(0.2 * x, 0.01, -0.03 * y, Gamma(1.0, 0.2)),
+    SubordinatedBrownianMotionOnCurve = (x, y) -> SubordinatedBrownianMotion(0.2 * x, curve * y, -0.03, Gamma(1.0, 0.2)),
+)
+type_of(args...) = FMC.price_type(args...)
+
+@testset "$name" for (name, make) in pairs(makers)
+    @test (@inferred type_of(make(1.0, 1.0))) === Float64
+    for number in (dual, nested)
+        expected = typeof(number(1.0))
+        @test (@inferred type_of(make(number(1.0), 1.0))) === expected
+        @test (@inferred type_of(make(1.0, number(1.0)))) === expected
+        # next to a market of plain numbers, and plain next to a market of dual numbers
+        @test (@inferred type_of(make(1.0, number(1.0)), und, rfCurve)) === expected
+        @test (@inferred type_of(make(1.0, 1.0), Underlying(S0, curve * number(1.0)), rfCurve)) === expected
+        @test (@inferred type_of(make(1.0, 1.0), und, ZeroRate(curve - number(1.0) * curve))) === expected
+    end
+end
+
+@testset "Float32 stays Float32" begin
+    @test (@inferred type_of(ShiftedProcess(KouProcess(0.2f0, 3.0f0, 0.3f0, 9.0f0, 5.0f0), 0.1f0), Underlying(100.0f0), ZeroRate(0.02f0))) === Float32
+    # the parameters of the law of the subordinator do not count
+    @test (@inferred type_of(SubordinatedBrownianMotion(0.2f0, 0.01f0, -0.03f0, Gamma(1.0, 0.2)))) === Float32
+end
+
+# A model of a user: no parameter for the number type, fields of any of the known kinds
+struct VolatilityTable{V <: AbstractVector, B <: FMC.BaseProcess, C} <: FMC.SingleNameProcess
+    values::V
+    base::B
+    curve::C
+end
+struct Unknown end
+@testset "a user's model" begin
+    model(x, y, z) = VolatilityTable([0.2 * x, 0.3 * x], BlackScholesProcess(0.2 * y), curve * z)
+    @test (@inferred type_of(model(1.0, 1.0, 1.0))) === Float64
+    for args in ((nested(1.0), 1.0, 1.0), (1.0, nested(1.0), 1.0), (1.0, 1.0, nested(1.0)))
+        @test (@inferred type_of(model(args...))) === typeof(nested(1.0))
+    end
+    # a field of an unknown type is an error, not a number type that ignores it
+    @test_throws MethodError type_of(VolatilityTable([0.2], BlackScholesProcess(0.2), Unknown()))
+end

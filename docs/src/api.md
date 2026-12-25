@@ -102,7 +102,9 @@ MultivariateBlackScholesProcess
 What the type of a model, or a function of it, promises to a pricing method.
 
 ```@docs
+FinancialMonteCarlo.BaseProcess
 FinancialMonteCarlo.LevyProcess
+FinancialMonteCarlo.AbstractMonteCarloEngine
 FinancialMonteCarlo.scales_with_forward
 ```
 

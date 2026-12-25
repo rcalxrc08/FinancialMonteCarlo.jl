@@ -8,7 +8,7 @@ exported or documented name.)
 `pricer(model, underlying, zeroCurve, method, payoff)` with five arguments (since 0.10, D-014: the models hold only
 their parameters; a multivariate model takes a tuple of underlyings; `pricer(market, zeroCurve, method, portfolio)`
 for a `MarketDataSet`, which holds the underlyings by name), the mode inside the method (read with `execution_mode`,
-changed with `with_mode`), device placement through `to_mode`/`mode_adaptor` and dispatch on `AbstractCudaMode`. A
+changed with `with_mode`), device placement through `to_mode`/`mode_adaptor` and dispatch on `CudaMode`. A
 change of these names is a breaking change for those packages too. VibratoMonteCarlo also reuses the jump helpers
 (`JumpList`, `add_jump!`, `jump_quantile`, `on_sobol_paths`) and `smile_to_options`; FinancialCalibrator the curves,
 `set_parameters!`/`get_parameters` (a `NamedTuple` since 0.12, #117), `parameter_vector` and the Zygote rule of
@@ -31,7 +31,7 @@ part of this interface.
 | portfolios | `MarketDataSet` |
 
 Not exported, used qualified (`FinancialMonteCarlo.X`) by users and the other packages: the modes (`SerialMode`,
-`MultiThreading`, `MultiProcess`, `CudaMode`, `AbstractCudaMode`), the samplings (`StandardMC`, `AntitheticMC`,
+`MultiThreading`, `MultiProcess`, `CudaMode`), the samplings (`StandardMC`, `AntitheticMC`,
 `SobolMC`, `ControlVariates`), `execution_mode`, `with_mode`, `to_mode`, `Curve`, `ImpliedCurve`, `underlying(market, key)`, the smiles
 (`EuropeanOptionSmile`, `BinaryEuropeanOptionSmile`), `Position`, `Portfolio`, `distribution`, `get_parameters`,
 `set_parameters!`, `parameter_vector`, `parameter_count`, `integral`. `docs/src/api.md` lists every exported or documented name.

@@ -11,6 +11,13 @@ releases: the GitHub releases page.
   prices of each date a joint law, but not the paths, so Asian, barrier, American and Bermudan payoffs had wrong prices. With Black-Scholes components
   use `MultivariateBlackScholesProcess(ρ, model_1, …, model_n)`, which has the same law at each date and valid paths. There
   is no replacement for components of other models.
+- The types of the models (#147). They have no number type any more: a model of your own is a `<: FinancialMonteCarlo.LevyProcess`, not
+  `<: FinancialMonteCarlo.LevyProcess{num}`, and needs no parameter for it. The number type of the paths and the prices is read from the types of the fields.
+  `ScalarMonteCarloProcess` is now `SingleNameProcess`, `VectorialMonteCarloProcess` and `NDimensionalMonteCarloProcess` are
+  `MultivariateProcess`, `AbstractMonteCarloProcess` is `BaseProcess`, and `ItoProcess` is removed: its models are a `SingleNameProcess`. The engines
+  (`BrownianMotion`, …) are an `AbstractMonteCarloEngine`, no longer a `BaseProcess`.
+- Other abstract types removed, which told no methods apart: `ParallelMode`, `AbstractCudaMode` (use `CudaMode`), `AbstractMultiThreading` (`MultiThreading`),
+  `AbstractMultiProcess` (`MultiProcess`), `AbstractGeometricBrownianMotion`, `AmericanBasketPayoff`, `BarrierBasketPayoff`, `AsianBasketPayoff`.
 
 ## 0.12.4 (2026-12-25)
 

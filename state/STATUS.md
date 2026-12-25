@@ -5,11 +5,12 @@ the index an agent reads first._ Updated: 2026-12-25
 
 ## Current focus
 
-0.13.0 (breaking, branch `v0.13-type-tree`): the copulas removed (#23, #46, #130, #149, D-028).
+0.13.0 (breaking, branch `v0.13-type-tree`): the copulas removed (#23, #46, #130, #149, D-028); no number type
+in the types of the models, a new type tree (#147, D-029).
 
 0.12.4 (2026-12-25, LocalRegistry), #145 (PR #148, D-027): `LevyProcess` without Heston, the mixture and Bachelier; `scales_with_forward` here, from FinancialChebyshev. Then, with this
 version in their compat: FinancialFFT (its list `linear_in_maturity` becomes `LevyProcess`), FinancialChebyshev (its own `scales_with_forward` goes),
-VibratoMonteCarlo (the FFT density of the last step is for a `LevyProcess`, the other models throw). #147 can then remove `ItoProcess`.
+VibratoMonteCarlo (the FFT density of the last step is for a `LevyProcess`, the other models throw).
 
 Benchmarks on AirspeedVelocity.jl (2026-12-24, D-026): a comment on every pull request compares the suite with master, the same workflow in every
 package of the author; the script of #85 is the group `constructors`.

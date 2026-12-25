@@ -28,17 +28,17 @@ underlyings = (Underlying(100.0, 0.01), Underlying(90.0))
 pricer(model, underlyings, ZeroRate(0.02), MonteCarloConfiguration(10_000, 30), EuropeanOptionND(1.0, 190.0))
 ```
 """
-struct MultivariateBlackScholesProcess{N, M, num <: Number, num2 <: Number, numtype <: Number} <: NDimensionalMonteCarloProcess{numtype}
+struct MultivariateBlackScholesProcess{N, M, num <: Number, num2 <: Number} <: MultivariateProcess
     σ::NTuple{N, num}
     ρ::NTuple{M, num2}
     function MultivariateBlackScholesProcess(σ::Tuple{num, Vararg{num}}, ρ::Tuple{num2, Vararg{num2}}) where {num <: Number, num2 <: Number}
         check_multivariate_black_scholes(σ, ρ)
-        return new{length(σ), length(ρ), num, num2, typeof(zero_of_types(num, num2))}(σ, ρ)
+        return new{length(σ), length(ρ), num, num2}(σ, ρ)
     end
     # one component: no correlation
     function MultivariateBlackScholesProcess(σ::Tuple{num}, ρ::Tuple{}) where {num <: Number}
         check_multivariate_black_scholes(σ, ρ)
-        return new{1, 0, num, num, num}(σ, ρ)
+        return new{1, 0, num, num}(σ, ρ)
     end
 end
 

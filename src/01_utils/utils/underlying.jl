@@ -1,5 +1,5 @@
-###########Underlying Types
-#Abstract
+# What is passed next to the model: Underlying here, or a type of the user with the fields S0 and d. The metrics take the
+# abstract type, so that it can be plugged in.
 abstract type AbstractUnderlying end
 
 """

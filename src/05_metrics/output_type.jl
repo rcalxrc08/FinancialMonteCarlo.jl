@@ -9,17 +9,35 @@ Number type of the paths and the prices computed from `inputs` (models, curves, 
 arrays of them): the type of `zero(T1) + zero(T2) + …` over the number types `Ti` of their parameters, so a dual number
 or `Float32` in any input reaches the result. Allocate with it, never with `Float64`.
 
-A new input type needs a method of `FinancialMonteCarlo.number_type` only if it is not a subtype of `BaseProcess{T}`
-or `AbstractPayoff{T}`, which carry their number type.
+A model, an engine, an underlying, a rate and a curve need nothing: their number type is read from the types of their
+fields. A field that is neither a number, nor an array or a tuple of numbers, nor a distribution, nor one of these types
+needs a method of `FinancialMonteCarlo.number_type` on its type, e.g. `FinancialMonteCarlo.number_type(::Type{MyTable}) = Float64`
+(`Int8` for a field that must not count); without it the call is a `MethodError`. A payoff carries its number type, `AbstractPayoff{T}`.
 """
 price_type(inputs...) = foldl(promote_number, map(number_type, inputs); init = Int8)
 
 # Int8 is the neutral element: zero(Int8) + zero(T) is a T for every number type of interest
 promote_number(::Type{A}, ::Type{B}) where {A <: Number, B <: Number} = typeof(zero(A) + zero(B))
 
-# The number type of one input
+# What has its number type in the types of its fields
+const NumberTypeFromFields = Union{Tuple, BaseProcess, AbstractMonteCarloEngine, AbstractUnderlying, AbstractZeroRateCurve, AbstractCurve}
+
+# The number type of a type: that of the fields, promoted in their order. Generated, so that the recursion over the fields
+# is written out in the code and inferred at any depth (a wrapper of a model with nested dual numbers); written as a
+# recursive function it is not. The zeros of promote_number stay in the generated code and are not run by the generator: a
+# number type of Reactant has none before it is traced.
+@generated number_type(::Type{T}) where {T <: NumberTypeFromFields} = foldl((A, t) -> :(promote_number($A, number_type($t))), fieldtypes(T); init = Int8)
+# The leaves. A type that is not here and is not a NumberTypeFromFields has no method on purpose: a silent default would lose
+# the derivatives of a field.
 number_type(::Type{T}) where {T <: Number} = T
-number_type(::T) where {T <: Number} = T
+number_type(::Type{<:AbstractArray{T}}) where {T <: Number} = T
+# the law of a subordinator: its draws have their own type (subordinator_type)
+number_type(::Type{<:Distribution}) = Int8
+# The paths come from the solver of StochasticDiffEq, in Float64 whatever the underlying
+number_type(::Type{<:MonteCarloDiffEqModel}) = Float64
+
+# The number type of one input
+number_type(::T) where {T <: Union{Number, ModelOrEngine, AbstractUnderlying, AbstractZeroRateCurve, AbstractCurve}} = number_type(T)
 number_type(::AbstractArray{T}) where {T <: Number} = T
 # An array of payoffs of one number type, without looking at them
 number_type(::AbstractArray{<:AbstractPayoff{num}}) where {num <: Number} = num
@@ -32,19 +50,10 @@ number_type(x::Pair) = price_type(x.first, x.second)
 # A method holds no prices: Nsim, Nstep and the seeds do not change their type
 number_type(::AbstractMethod) = Int8
 
-number_type(und::AbstractUnderlying) = price_type(und.S0, und.d)
-number_type(::Curve{N, num1, num2}) where {N, num1 <: Number, num2 <: Number} = promote_number(num1, num2)
-number_type(x::CurveDifference) = price_type(x.a, x.b)
-number_type(rfCurve::AbstractZeroRateCurve) = number_type(rfCurve.r)
-
 number_type(::AbstractPayoff{num}) where {num <: Number} = num
 # Spot has no parameters: its Float16 must not lower the type of the others
 number_type(::Spot) = Int8
 number_type(smile::AbstractSmile) = price_type(smile.T, smile.K)
 
-number_type(::Union{ScalarMonteCarloProcess{num}, AbstractMonteCarloEngine{num}, VectorialMonteCarloProcess{num}}) where {num <: Number} = num
-# The paths come from the solver of StochasticDiffEq, in Float64 whatever the underlying
-number_type(::MonteCarloDiffEqModel) = Float64
-
 ##Vectorization "utils"
-Base.broadcastable(x::Union{BaseProcess, AbstractUnderlying, AbstractZeroRateCurve, AbstractPayoff, AbstractSmile, AbstractMonteCarloConfiguration}) = Ref(x)
+Base.broadcastable(x::Union{ModelOrEngine, AbstractUnderlying, AbstractZeroRateCurve, AbstractPayoff, AbstractSmile, AbstractMonteCarloConfiguration}) = Ref(x)

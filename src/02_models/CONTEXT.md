@@ -8,7 +8,7 @@ Engines and financial models, the shared simulation hooks, Sobol bodies, jumps, 
 |:--|:--|
 | `models.jl` | includes `models/models.jl` |
 | `models/models.jl` | the aggregator: the order of the files below |
-| `models/base_models.jl` | the hierarchy: `BaseProcess`, `AbstractMonteCarloEngine`, `AbstractMonteCarloProcess`, `ScalarMonteCarloProcess`, `LevyProcess`, `FiniteActivityProcess`, `InfiniteActivityProcess`, `ItoProcess`, `VectorialMonteCarloProcess`, `NDimensionalMonteCarloProcess`, `component_count`, the property `scales_with_forward`, `simulate` |
+| `models/base_models.jl` | the hierarchy: `BaseProcess`, `SingleNameProcess`, `LevyProcess`, `FiniteActivityProcess`, `InfiniteActivityProcess`, `MultivariateProcess`, `AbstractMonteCarloEngine`, `component_count`, the property `scales_with_forward`, `simulate` |
 | `models/paths.jl` | the hooks (`step_drifts`, `path_sides`, `draw_buffer`, `draw_normals!`, `draw_subordinator!`, the hook `device_draws_and_partials!` of the CUDA extension, scalar draws), the kernels `bm_step!`, `exp_paths!`, `affine_carry!`, `add_carry!`, `carry_factors`; the Sobol path loop (`sobol_skip!`, `next_sobol_point!`, `sobol_paths!`) and its inverse normal `normal_quantiles!` (AS241, D-017) |
 | `models/brownian_motion.jl`, `models/brownian_motion_aug.jl`, `models/brownian_motion_sobol.jl` | `BrownianMotion` (plain, vector/curve drift, Sobol) |
 | `models/geometric_brownian_motion.jl`, `models/geometric_brownian_motion_aug.jl` | `GeometricBrownianMotion`, `GeometricBrownianMotionVec` |

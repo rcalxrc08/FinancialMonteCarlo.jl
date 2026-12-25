@@ -6,18 +6,20 @@ catalogue is `docs/src/manual/bestiary.md`.)
 ## Hierarchy (`base_models.jl`)
 
 - `AbstractMonteCarloEngine`: raw engines with no notion of rates/dividends (`BrownianMotion`,
-  `GeometricBrownianMotion`, `SubordinatedBrownianMotion`); `simulate!(X, engine, mcConfig, T)`.
-- `AbstractMonteCarloProcess`: financial models, only their parameters; `simulate!(X, process, underlying, zeroCurve, mcConfig, T)`.
-  Subtypes: `LevyProcess` (BlackScholes; `FiniteActivityProcess`: Kou, Merton; `InfiniteActivityProcess`: VarianceGamma, NIG), `ItoProcess`
-  (continuous paths, not Lévy: Bachelier, Heston, LogNormalMixture), and `VectorialMonteCarloProcess`/`NDimensionalMonteCarloProcess` (`MultivariateBlackScholesProcess`).
-  `component_count(model)` is their number of components, a method per model.
+  `GeometricBrownianMotion`, `SubordinatedBrownianMotion`); `simulate!(X, engine, mcConfig, T)`. Not under `BaseProcess`: the metrics do
+  not take them. `ModelOrEngine` is the union, for the parameters.
+- `BaseProcess`: financial models, only their parameters; `simulate!(X, process, underlying, zeroCurve, mcConfig, T)`.
+  `SingleNameProcess` (Bachelier, Heston, LogNormalMixture, ShiftedProcess, MonteCarloDiffEqModel), with `LevyProcess` below it (BlackScholes;
+  `FiniteActivityProcess`: Kou, Merton; `InfiniteActivityProcess`: VarianceGamma, NIG), and `MultivariateProcess` (`MultivariateBlackScholesProcess`).
+- No abstract type has a parameter: the number type comes from the fields (`number_type`, `metrics.md`, D-029).
+- `component_count(model)` is the number of components of a multivariate model, a method per model.
 - **A family is a promise, a property is a function** (D-027, #145). `LevyProcess`: independent and stationary increments of the log price,
   so its exponent is linear in the maturity (FinancialFFT's plans rely on it). `scales_with_forward(model)`: `S_t = F_t M_t`, the law of `M` free
   of the market (FinancialChebyshev's fit for every market relies on it); `true` for a `LevyProcess`, Heston and the mixture, the wrapped model's for
   `ShiftedProcess`, `false` for Bachelier and by default. Both are checked on the paths by `test/models/families.jl`.
 - Wrappers: `BachelierProcess` is a `BrownianMotion` (zero drift) times the carry factors `carry_factors(μ, mcConfig, T)`
   (`e^{∫₀ᵗ (r - d)}` on the grid, a row on the device of the mode, `paths.jl`); `ShiftedProcess(model, α)` wraps any
-  `ScalarMonteCarloProcess`: it simulates `model` from `Underlying((1 - α) S0, d)`, built from the underlying it is
+  `SingleNameProcess`: it simulates `model` from `Underlying((1 - α) S0, d)`, built from the underlying it is
   given, then `add_shift!`. `ShiftedLogNormalMixture` was removed: it is `ShiftedProcess(LogNormalMixture(η, λ), α)`.
 - `LogNormalMixture` is the Brigo–Mercurio local volatility model (#56): its `η` and `λ` are tuples (`NTuple{N}`,
   `NTuple{N-1}`), the number of components is in the type, `lnm_local_variance` works on one path with the tuples, so the

@@ -1,29 +1,38 @@
-# The following contains just abstract types regarding models and "virtual" method
+# The types of the models and of the engines. A model is priced (it takes the curves and the underlying), an engine is a
+# stochastic process that the models are built on. No type carries its number type: number_type reads it from the types of
+# the fields (output_type.jl, #147).
 
-#The most basic type, needed in order to support StochasticDiffEq.jl (MonteCarloDiffEqModel)
-abstract type BaseProcess{T <: Number} end
+"""
+    FinancialMonteCarlo.BaseProcess
 
-# There will inherit from this type just processes, i.e. models that know what is a zeroCurve and a divided
-abstract type AbstractMonteCarloProcess{T <: Number} <: BaseProcess{T} end
+Supertype of the models: what [`pricer`](@ref) and the other metrics take first. A subtype is a `SingleNameProcess` or a
+`MultivariateProcess`.
+"""
+abstract type BaseProcess end
 
-# Just engines will inherit from this, Brownian Motion et al.
-abstract type AbstractMonteCarloEngine{T <: Number} <: BaseProcess{T} end
+# A model of one underlying, with no promise on its paths; a LevyProcess is one that makes a promise
+abstract type SingleNameProcess <: BaseProcess end
 
-# Abstract type representing scalar montecarlo processes
-abstract type ScalarMonteCarloProcess{T <: Number} <: AbstractMonteCarloProcess{T} end
+# A joint model of several underlyings, simulated as one matrix of paths per component
+abstract type MultivariateProcess <: BaseProcess end
 
-# Abstract type representing multi dimensional montecarlo processes
-abstract type VectorialMonteCarloProcess{T <: Number} <: AbstractMonteCarloProcess{T} end
+"""
+    FinancialMonteCarlo.AbstractMonteCarloEngine
 
-# Abstract type representing N dimensional montecarlo processes (??)
-abstract type NDimensionalMonteCarloProcess{T <: Number} <: VectorialMonteCarloProcess{T} end
+Supertype of the engines, plain stochastic processes with no notion of rates and dividends ([`BrownianMotion`](@ref),
+[`GeometricBrownianMotion`](@ref), [`SubordinatedBrownianMotion`](@ref)): [`simulate`](@ref) takes them, the metrics do not.
+"""
+abstract type AbstractMonteCarloEngine end
+
+# What has parameters and paths
+const ModelOrEngine = Union{BaseProcess, AbstractMonteCarloEngine}
 
 # The number of components of a multivariate model: its underlyings, its names in a market data set and the matrices of
 # its paths. A method per model.
 function component_count end
 
 """
-    FinancialMonteCarlo.LevyProcess{T}
+    FinancialMonteCarlo.LevyProcess
 
 Supertype of the single name models whose log price, without the drift of the curves, is a Lévy process: the increments
 over disjoint steps are independent, and their law depends only on the length of the step. The built-in ones are
@@ -31,18 +40,14 @@ over disjoint steps are independent, and their law depends only on the length of
 `InfiniteActivityProcess`es ([`VarianceGammaProcess`](@ref), [`NormalInverseGaussianProcess`](@ref)).
 
 A subtype promises this, and other packages rely on it: the characteristic exponent at the maturity `T` is `T` times the one
-at 1. A model with a stochastic or local volatility does not keep the promise: it is a subtype of `ScalarMonteCarloProcess`, or of
-`ItoProcess` with continuous paths, as [`HestonProcess`](@ref) and [`LogNormalMixture`](@ref).
+at 1. A model with a stochastic or local volatility does not keep the promise: it is a subtype of
+`SingleNameProcess` only, as [`HestonProcess`](@ref) and [`LogNormalMixture`](@ref).
 """
-abstract type LevyProcess{T <: Number} <: ScalarMonteCarloProcess{T} end
+abstract type LevyProcess <: SingleNameProcess end
 
 # The Lévy processes with jumps, a finite number of them in a step (compound Poisson) or not
-abstract type FiniteActivityProcess{T <: Number} <: LevyProcess{T} end
-abstract type InfiniteActivityProcess{T <: Number} <: LevyProcess{T} end
-
-# The models with continuous paths that are not a LevyProcess (Bachelier, Heston, the mixture). Black-Scholes is an Itô
-# process too, but a type has one supertype, and LevyProcess says more.
-abstract type ItoProcess{T <: Number} <: ScalarMonteCarloProcess{T} end
+abstract type FiniteActivityProcess <: LevyProcess end
+abstract type InfiniteActivityProcess <: LevyProcess end
 
 """
     FinancialMonteCarlo.scales_with_forward(model)
@@ -69,13 +74,13 @@ matrix per component. The element type is inferred from the inputs, so it can be
 
 New models implement the in-place `simulate!(S, mcProcess, underlying, zeroCurve, mcConfig, T)`.
 """
-function simulate(mcProcess::AbstractMonteCarloProcess, und::AbstractUnderlying, zeroCurve::AbstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T::Number)
+function simulate(mcProcess::BaseProcess, und::AbstractUnderlying, zeroCurve::AbstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T::Number)
     S = get_matrix_type(mcBaseData, mcProcess, price_type(mcProcess, und, zeroCurve, T))
     simulate!(S, mcProcess, und, zeroCurve, mcBaseData, T)
     return S
 end
 
-function simulate(mcProcess::VectorialMonteCarloProcess, unds::UnderlyingTuple, zeroCurve::AbstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T::Number)
+function simulate(mcProcess::MultivariateProcess, unds::UnderlyingTuple, zeroCurve::AbstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T::Number)
     check_underlyings(mcProcess, unds)
     matrix_type = get_matrix_type(mcBaseData, mcProcess, price_type(mcProcess, unds, zeroCurve, T))
     S = matrix_type(undef, component_count(mcProcess))
@@ -87,7 +92,7 @@ function simulate(mcProcess::VectorialMonteCarloProcess, unds::UnderlyingTuple, 
 end
 
 # One underlying per component of a multivariate model
-check_underlyings(mcProcess::VectorialMonteCarloProcess, unds) = check_dimension(length(unds) == component_count(mcProcess), "one underlying per component of the model: $(component_count(mcProcess)) components, $(length(unds)) underlyings")
+check_underlyings(mcProcess::MultivariateProcess, unds) = check_dimension(length(unds) == component_count(mcProcess), "one underlying per component of the model: $(component_count(mcProcess)) components, $(length(unds)) underlyings")
 ChainRulesCore.@non_differentiable check_underlyings(::Any, ::Any)
 
 """

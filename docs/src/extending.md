@@ -22,10 +22,12 @@ simulation methods, positions and portfolios work with it.
 
 1. Define a struct subtyping the abstract type that describes it (see the hierarchy in
    [Models](@ref)): an `AbstractMonteCarloEngine` if it knows nothing about rates and dividends,
-   otherwise one of the `AbstractMonteCarloProcess` subtypes. A [`FinancialMonteCarlo.LevyProcess`](@ref) promises independent
+   otherwise a `SingleNameProcess`, a `LevyProcess` or a `MultivariateProcess`. A [`FinancialMonteCarlo.LevyProcess`](@ref) promises independent
    increments of the log price, with a law that depends only on the length of the step, and other packages rely on it;
-   `ItoProcess` (continuous paths) and `ScalarMonteCarloProcess` promise nothing. It holds only its parameters: the spot and the
-   dividends come with the [`Underlying`](@ref) passed next to it.
+   a `SingleNameProcess` promises nothing. It holds only its parameters: the spot and the
+   dividends come with the [`Underlying`](@ref) passed next to it. The number type of the paths is read from the types of
+   the fields: numbers, arrays and tuples of numbers, curves, distributions and other models need nothing, a field of
+   another type needs a method of `FinancialMonteCarlo.number_type` on it.
 2. Implement `FinancialMonteCarlo.simulate!(S, model, underlying, rfCurve, mcConfig, T)` (engines: without
    `underlying` and `rfCurve`) filling the preallocated `Nsim × (Nstep + 1)` matrix `S`.
 3. If the model is not a `LevyProcess` and its prices scale with the forward, say so:
@@ -38,7 +40,7 @@ by the variance instead of the volatility:
 ```@example extending
 using FinancialMonteCarlo
 
-struct BlackScholesVarianceProcess{num <: Number} <: FinancialMonteCarlo.LevyProcess{num}
+struct BlackScholesVarianceProcess{num <: Number} <: FinancialMonteCarlo.LevyProcess
     v::num # variance
 end
 
@@ -146,7 +148,8 @@ solve.(plan, [EuropeanOption(T, 100.0) for T in (0.5, 1.0)])
 To keep dual numbers working:
 
 - keep numeric fields parametric (`CappedCall` uses one shared parameter, the built-in structs one
-  per field) so that they can hold dual numbers;
+  per field) so that they can hold dual numbers. One parameter per field is also faster when only one of them is a dual
+  number, since the others stay plain floats;
 - allocate with the number type returned by `FinancialMonteCarlo.price_type(inputs...)`, never `Float64`;
 - validate in a named function marked `ChainRulesCore.@non_differentiable` and called directly (not in a
   `ChainRulesCore.@ignore_derivatives` block, whose closure Zygote traces at every call).

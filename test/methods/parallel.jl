@@ -153,6 +153,6 @@ end
 # CudaMode exists without CUDA, so that the package extensions of other packages can dispatch on it.
 @testset "CudaMode without CUDA" begin
     mode = FinancialMonteCarlo.CudaMode()
-    @test mode isa FinancialMonteCarlo.AbstractCudaMode
+    @test mode isa FinancialMonteCarlo.AbstractMode
     @test_throws ArgumentError MonteCarloConfiguration(10, 1; mode = mode)
 end

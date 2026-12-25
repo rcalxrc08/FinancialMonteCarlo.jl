@@ -25,7 +25,7 @@ models and parameters. Each model, with its dynamics and what it supports, has i
 
 Models come in two flavours:
 
-- **processes** (subtypes of `AbstractMonteCarloProcess`) describe how a financial asset moves: they hold
+- **processes** (subtypes of `BaseProcess`) describe how a financial asset moves: they hold
   only their parameters and, given an [`Underlying`](@ref) (spot and dividends) and a zero rate curve,
   simulate the asset under the risk neutral measure. They are what you pass to the metrics, next to the
   underlying;
@@ -37,21 +37,19 @@ Models come in two flavours:
 ```@raw html
 <pre>
 BaseProcess
-├── AbstractMonteCarloEngine           BrownianMotion, GeometricBrownianMotion, SubordinatedBrownianMotion
-└── AbstractMonteCarloProcess
-    ├── ScalarMonteCarloProcess        ShiftedProcess
-    │   ├── LevyProcess                BlackScholesProcess
-    │   │   ├── FiniteActivityProcess  KouProcess, MertonProcess
-    │   │   └── InfiniteActivityProcess VarianceGammaProcess, NormalInverseGaussianProcess
-    │   └── ItoProcess                 BachelierProcess, HestonProcess, LogNormalMixture
-    └── VectorialMonteCarloProcess
-        └── NDimensionalMonteCarloProcess MultivariateBlackScholesProcess
+├── SingleNameProcess               BachelierProcess, HestonProcess, LogNormalMixture, ShiftedProcess, MonteCarloDiffEqModel
+│   └── LevyProcess                 BlackScholesProcess
+│       ├── FiniteActivityProcess   KouProcess, MertonProcess
+│       └── InfiniteActivityProcess VarianceGammaProcess, NormalInverseGaussianProcess
+└── MultivariateProcess             MultivariateBlackScholesProcess
+
+AbstractMonteCarloEngine            BrownianMotion, GeometricBrownianMotion, SubordinatedBrownianMotion
 </pre>
 ```
 
 A [`FinancialMonteCarlo.LevyProcess`](@ref) promises increments of the log price that are independent, with the same law in every step
 of the same length: a pricing method can dispatch on it (the characteristic exponent at `T` is `T` times the one at 1). Heston and the
-mixture have continuous paths, but their volatility changes along the path, so they are under `ItoProcess`. Whether prices scale with the
+mixture have continuous paths, but their volatility changes along the path, so they are a `SingleNameProcess` only. Whether prices scale with the
 forward is not a matter of family: [`FinancialMonteCarlo.scales_with_forward`](@ref)`(model)` tells.
 
 ## Constructors
@@ -65,7 +63,8 @@ Constructors check the parameters (positive volatilities and intensities, valid 
 and correlations, existence of the risk neutral drift, ...) and throw a `DomainError` when they
 are not admissible (a `DimensionMismatch` for a wrong number of parameters or mismatched sizes, an `ArgumentError`
 for the other invalid inputs), so a caller can catch exactly these and let a bug propagate. They are fully parametric in the number type of each parameter, so a model holds dual numbers,
-`Float32` or any other number type, and the paths and prices follow it.
+`Float32` or any other number type, and the paths and prices follow it: the number type of a model is read from the types
+of its fields.
 
 ## Engines
 

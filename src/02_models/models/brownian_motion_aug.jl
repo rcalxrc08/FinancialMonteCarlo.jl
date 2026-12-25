@@ -8,13 +8,12 @@ Built by [`BrownianMotion`](@ref) when the drift is a curve.
 - `σ`: volatility, must be positive.
 - `μ`: drift curve.
 """
-struct BrownianMotionVec{num <: Number, C <: AbstractCurve, numtype <: Number} <: AbstractMonteCarloEngine{numtype}
+struct BrownianMotionVec{num <: Number, C <: AbstractCurve} <: AbstractMonteCarloEngine
     σ::num
     μ::C
     function BrownianMotionVec(σ::num, μ::C) where {num <: Number, C <: AbstractCurve}
         check_volatility(σ)
-        zero_typed = zero_of_types(num, number_type(μ))
-        return new{num, C, typeof(zero_typed)}(σ, μ)
+        return new{num, C}(σ, μ)
     end
 end
 

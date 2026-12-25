@@ -34,18 +34,14 @@ Execution on one thread of the CPU (the default mode of every method).
 """
 struct SerialMode <: AbstractMode end
 
-abstract type ParallelMode <: AbstractMode end
-
-# Defined here and not in the CUDA extension: an extension can only add methods, and the package extensions of other
-# packages can dispatch on these types only if they exist without CUDA.
-abstract type AbstractCudaMode <: ParallelMode end
-
 """
     CudaMode()
 
 Execution on the GPU, which needs `using CUDA`. The paths, and the results of a smile, stay on the device.
 """
-struct CudaMode <: AbstractCudaMode end
+struct CudaMode <: AbstractMode end
+# Defined here and not in the CUDA extension: an extension can only add methods, and the package extensions of other
+# packages can dispatch on this type only if it exists without CUDA.
 
 # Where the arrays of a mode live. An input is moved there when a metric starts, once (to_mode): a smile with its strikes
 # on the host is priced in CudaMode, and one with its strikes on the GPU in the other modes. The results stay where the
@@ -61,12 +57,10 @@ function ChainRulesCore.rrule(::typeof(to_mode), x, mode::AbstractMode)
     to_mode_pullback(Δ) = (NoTangent(), Δ, NoTangent())
     return to_mode(x, mode), to_mode_pullback
 end
-ChainRulesCore.@opt_out ChainRulesCore.rrule(::typeof(to_mode), ::Any, ::AbstractCudaMode)
+ChainRulesCore.@opt_out ChainRulesCore.rrule(::typeof(to_mode), ::Any, ::CudaMode)
 
 # The modes splitting the paths into batches, see batches.jl
-abstract type AbstractBatchedMode <: ParallelMode end
-abstract type AbstractMultiThreading <: AbstractBatchedMode end
-abstract type AbstractMultiProcess <: AbstractBatchedMode end
+abstract type AbstractBatchedMode <: AbstractMode end
 
 nbatches(mode::AbstractBatchedMode) = mode.nbatches
 
@@ -98,7 +92,7 @@ than simulating them; the other metrics send back only their results.
 `reseed = false`, generators that cannot be copied (VectorizedRNG) and [`FinancialMonteCarlo.SobolMC`](@ref)
 are not supported. Of the automatic differentiation backends, only the forward ones are supported.
 """
-struct MultiProcess <: AbstractMultiProcess
+struct MultiProcess <: AbstractBatchedMode
     nbatches::Int64
     function MultiProcess(nbatches::Union{Integer, Nothing} = nothing)
         check_distributed()

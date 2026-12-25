@@ -11,15 +11,14 @@ discounted price a martingale.
 - `μ_jump`: mean of the jumps of the log price.
 - `σ_jump`: standard deviation of the jumps of the log price, must be positive.
 """
-struct MertonProcess{num <: Number, num1 <: Number, num2 <: Number, num3 <: Number, numtype <: Number} <: FiniteActivityProcess{numtype}
+struct MertonProcess{num <: Number, num1 <: Number, num2 <: Number, num3 <: Number} <: FiniteActivityProcess
     σ::num
     λ::num1
     μ_jump::num2
     σ_jump::num3
     function MertonProcess(σ::num, λ::num1, μ_jump::num2, σ_jump::num3) where {num <: Number, num1 <: Number, num2 <: Number, num3 <: Number}
         check_merton(σ, λ, σ_jump)
-        zero_typed = zero_of_types(num, num1, num2, num3)
-        return new{num, num1, num2, num3, typeof(zero_typed)}(σ, λ, μ_jump, σ_jump)
+        return new{num, num1, num2, num3}(σ, λ, μ_jump, σ_jump)
     end
 end
 

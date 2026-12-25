@@ -9,13 +9,12 @@ with time dependent drift is returned.
 - `σ`: volatility, must be positive.
 - `μ`: drift.
 """
-struct BrownianMotion{num <: Number, num1 <: Number, numtype <: Number} <: AbstractMonteCarloEngine{numtype}
+struct BrownianMotion{num <: Number, num1 <: Number} <: AbstractMonteCarloEngine
     σ::num
     μ::num1
     function BrownianMotion(σ::num, μ::num1) where {num <: Number, num1 <: Number}
         check_volatility(σ)
-        zero_typed = zero_of_types(num, num1)
-        return new{num, num1, typeof(zero_typed)}(σ, μ)
+        return new{num, num1}(σ, μ)
     end
 end
 

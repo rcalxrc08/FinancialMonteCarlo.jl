@@ -33,7 +33,7 @@ Rules for every change (details in `references/conventions.md` and `references/a
   (D-014, #72).
 - One `simulate!` body per model on the hooks of `paths.jl`; inner loops as kernels with closed-form adjoints and
   Mooncake/Enzyme rules.
-- Parametric structs with a promoted `numtype`; output types from `price_type`; no Float64 literals or buffers.
+- One type parameter per numeric field, no `numtype` (payoffs excepted); output types from `price_type`; no Float64 literals or buffers.
 - Validation by `check_domain`/`check_dimension`/`check_argument`, never `@assert`, inside one named function per
   constructor marked `@non_differentiable` (no `@ignore_derivatives` block, D-013); `@muladd` for every `a * b + c`.
 - Reuse the author's packages (closed forms from FinancialToolbox) and established libraries.
