@@ -7,7 +7,7 @@ the index an agent reads first._ Updated: 2026-12-25
 
 0.13.0 (breaking, branch `v0.13-type-tree`): the copulas removed (#23, #46, #130, #149, D-028); no number type
 in the types of the models, a new type tree (#147, D-029); one type per engine (#140, D-030); the types of the
-arguments written on the arguments (`references/conventions.md`).
+arguments written on the arguments (`references/conventions.md`); `with_parameters`, the new name of `set_parameters!` (#139, D-031).
 
 0.12.4 (2026-12-25, LocalRegistry), #145 (PR #148, D-027): `LevyProcess` without Heston, the mixture and Bachelier; `scales_with_forward` here, from FinancialChebyshev. Then, with this
 version in their compat: FinancialFFT (its list `linear_in_maturity` becomes `LevyProcess`), FinancialChebyshev (its own `scales_with_forward` goes),

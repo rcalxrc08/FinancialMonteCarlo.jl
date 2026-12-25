@@ -354,6 +354,14 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   a curve only if the model's rate or dividend is one: the methods compiled are the same as before.
 - **Status:** active
 
+## D-031 (2026-12-25, #139) `with_parameters` instead of `set_parameters!`
+
+- **Decision:** the function that returns a model with other parameters is `with_parameters`, as `with_model`, `with_market` and `with_mode`, which
+  return a changed copy too. `set_parameters!` stays for one release, deprecated.
+- **Why:** the `!` says that the model changes; a caller who does not take the returned value has a calibration loop that never moves, without an error.
+- **Consequences:** a user's method of `set_parameters!` for a model of their own is not called by `with_parameters`: it has to move to the new name.
+- **Status:** active
+
 ## Search visibility (2026-12-02)
 
 The docs set `canonical` to https://rcalxrc08.github.io/FinancialMonteCarlo.jl/stable/, so the versioned and unversioned copies of a page count as one for search

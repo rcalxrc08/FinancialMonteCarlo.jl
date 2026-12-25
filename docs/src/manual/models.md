@@ -109,7 +109,7 @@ See [Portfolios and multivariate](@ref) for how to price contracts on these mode
 ## Parameters
 
 [`FinancialMonteCarlo.get_parameters`](@ref) returns the parameters of a model (or of a payoff) as
-a `NamedTuple`, and [`FinancialMonteCarlo.set_parameters!`](@ref) builds a new model with the given
+a `NamedTuple`, and [`FinancialMonteCarlo.with_parameters`](@ref) builds a new model with the given
 parameters, by name or from a flat vector. Together they make calibration loops independent of the
 model. The parameters are the fields of the model in their order;
 those of a [`ShiftedProcess`](@ref) are the ones of its model followed by `α`:
@@ -118,9 +118,9 @@ those of a [`ShiftedProcess`](@ref) are the ones of its model followed by `α`:
 model = ShiftedProcess(HestonProcess(0.2, 0.2, 0.1, 1.5, -0.5, 0.04), 0.1)
 params = FinancialMonteCarlo.get_parameters(model)   # (σ = 0.2, σ₀ = 0.2, λ = 0.1, κ = 1.5, ρ = -0.5, θ = 0.04, α = 0.1)
 params.ρ                                             # read by name, no allocation
-FinancialMonteCarlo.set_parameters!(model, (ρ = -0.7, α = 0.2))   # the other parameters keep their values
+FinancialMonteCarlo.with_parameters(model, (ρ = -0.7, α = 0.2))   # the other parameters keep their values
 x0 = FinancialMonteCarlo.parameter_vector(params)    # the flat vector of an optimizer
-FinancialMonteCarlo.set_parameters!(model, x0)       # and back
+FinancialMonteCarlo.with_parameters(model, x0)       # and back
 ```
 
 All of them are type stable: their result is inferred from the type of the model, also when the

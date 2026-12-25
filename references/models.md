@@ -90,18 +90,18 @@ reuses these helpers. Under AD the jumps are recorded first (`autodiff.md`, "Ker
 
 ## Parameters (`src/04_operations/io_utils.jl`)
 
-`get_parameters` / `set_parameters!` exist on models and payoffs and are tested, inferred included
+`get_parameters` / `with_parameters` exist on models and payoffs and are tested, inferred included
 (`test/models/parameters.jl`); keep them consistent when adding fields. `get_parameters` returns
 `NamedTuple{parameter_names(T)}(parameter_values(x))` (no allocation, isbits for a model; D-023, #117), a tuple field
-stays a tuple; `set_parameters!` takes that NamedTuple (or a subset of it: `Accessors.setproperties`, one constructor
+stays a tuple; `with_parameters` takes that NamedTuple (or a subset of it: `Accessors.setproperties`, one constructor
 call) or the flat vector of `parameter_vector(params)`, the one flattening helper (an optimizer's start). They read and rebuild the fields through
 `parameter_names`/`parameter_values`, generated so the names are constants: never loop over `fieldnames` with
 `PropertyLens{symb}` or `getproperty(x, symb)`, a runtime Symbol makes the result `Any`. A model whose parameters are
 not one field each (LogNormalMixture: two tuples, rebuilt with `ntuple(…, Val(N))` so it is inferred) needs its own
-`set_parameters!`. `parameter_count(T)` is the length of `get_parameters` from the type alone (a constant: it sizes the
+`with_parameters`. `parameter_count(T)` is the length of `get_parameters` from the type alone (a constant: it sizes the
 ForwardDiff chunk of FinancialCalibrator, FinancialCalibrator#36); an array parameter throws `ArgumentError`. Every field is a parameter,
 tuples of numbers too (flattened by `parameter_vector`). `get_parameters(::ShiftedProcess)` has its own
-method, a flat merge (the parameters of the model, then `α`), and `set_parameters!(::ShiftedProcess, ::NamedTuple)`
+method, a flat merge (the parameters of the model, then `α`), and `with_parameters(::ShiftedProcess, ::NamedTuple)`
 splits it back (`α`, the rest to the model): a shift of a shifted model would repeat the name `α`, it is not supported.
 
 ## Adding a model

@@ -19,6 +19,8 @@ releases: the GitHub releases page.
 - One type per engine (#140): the drift of `BrownianMotion`, `GeometricBrownianMotion` and `SubordinatedBrownianMotion` is a number or a curve.
   `BrownianMotionVec`, `GeometricBrownianMotionVec` (it was exported) and `SubordinatedBrownianMotionVec` are removed: call the engine with the curve,
   as before. The fields of `SubordinatedBrownianMotion` are `σ, μ, θ, subordinator` (they were `sigma, drift, θ, subordinator_`).
+- `FinancialMonteCarlo.with_parameters(model, params)` is the new name of `set_parameters!` (#139), which returns a copy of the model and never changed it.
+  The old name works for this release, with a deprecation warning. A model of your own with a method of `set_parameters!` moves it to `with_parameters`.
 - Other abstract types removed, which told no methods apart: `ParallelMode`, `AbstractCudaMode` (use `CudaMode`), `AbstractMultiThreading` (`MultiThreading`),
   `AbstractMultiProcess` (`MultiProcess`), `AbstractGeometricBrownianMotion`, `AmericanBasketPayoff`, `BarrierBasketPayoff`, `AsianBasketPayoff`.
 

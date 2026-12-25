@@ -7,7 +7,7 @@ Find the task, open the contract it points to, and load only the inputs listed t
 | Configuration, modes, samplings, seeds, rates and curves, underlyings, validation helpers | `src/01_utils/CONTEXT.md` |
 | A model, an engine, the simulation hooks, Sobol, jumps, the AD kernels and their adjoints | `src/02_models/CONTEXT.md` |
 | A payoff, an engine (European, Longstaff–Schwartz, path-dependent), smiles | `src/03_options/CONTEXT.md` |
-| `get_parameters`/`set_parameters!`, positions, portfolios, market data sets | `src/04_operations/CONTEXT.md` |
+| `get_parameters`/`with_parameters`, positions, portfolios, market data sets | `src/04_operations/CONTEXT.md` |
 | `pricer`, `variance`, `confinter`, Greeks, control variates, pricing plans (`init`, `solve`), output types | `src/05_metrics/CONTEXT.md` |
 | Multi-threading and batched modes | `src/06_batches/CONTEXT.md` |
 | CUDA, Mooncake, Enzyme, DualNumbers, StochasticDiffEq, Distributed, VectorizedRNG | `ext/CONTEXT.md` |

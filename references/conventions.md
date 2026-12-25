@@ -15,7 +15,7 @@ _Coding standards that hold in every stage._ (Layer 3 reference.)
 - Every method carries its execution mode; never a trailing `mode` argument; inputs moved once with `to_mode`.
 - Scalar draws through `draw_uniform`/`draw_exponential`/`draw_normal`, never `rand(host_rng(...))`; `foreach` over
   `path_sides`; no LAPACK in differentiated code.
-- `get_parameters`/`set_parameters!` through the generated `parameter_names`/`parameter_values`, never runtime Symbols;
+- `get_parameters`/`with_parameters` through the generated `parameter_names`/`parameter_values`, never runtime Symbols;
   parameters travel as a `NamedTuple`, flattened only where an optimizer needs a vector (`parameter_vector`, D-023).
 - Results inferred, also for arrays of payoffs of different types.
 - A `Function`, `Type` or `Vararg` argument only passed on is a type parameter (`f::F`, `::Type{T}`,

@@ -329,7 +329,7 @@ Simulated exactly, with one normal per component and step, correlated by the Cho
 a basket payoff needs one step. The paths have the joint law of the model at every date, so path-dependent and early
 exercise payoffs are priced correctly, on a component and on a basket. One component alone is
 [`BlackScholesProcess`](@ref), path for path. The parameters are tuples, so the model can be rebuilt by an optimizer
-([`FinancialMonteCarlo.set_parameters!`](@ref)) and differentiated in the volatilities and in the correlations.
+([`FinancialMonteCarlo.with_parameters`](@ref)) and differentiated in the volatilities and in the correlations.
 
 An exchange option, ``(S^1_T - S^2_T)^+``, has a closed form (Margrabe): with the second asset as the numeraire it is the
 Black-Scholes call `blsprice(S1, S2, d2, T, sqrt(σ1^2 + σ2^2 - 2ρ * σ1 * σ2), d1)`. The test suite checks the prices and their

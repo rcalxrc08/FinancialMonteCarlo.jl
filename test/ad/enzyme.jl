@@ -104,10 +104,10 @@ using Enzyme, ForwardDiff, Random
         @noinline escape(m, u) = m.σ * u.S0 # the model escapes into a call, as in every pricer
         f_one(x) = escape(BlackScholesProcess(x[1]), underlying)
         @test Enzyme.gradient(Enzyme.Reverse, Enzyme.Const(f_one), [sigma])[1] ≈ [S0]
-        # nested models rebuilt by set_parameters!, as FinancialCalibrator's vol_errors does
+        # nested models rebuilt by with_parameters, as FinancialCalibrator's vol_errors does
         shifted = ShiftedProcess(LogNormalMixture((0.2, 0.3), (0.6,)), 0.1)
         @noinline escape_mixture(m, u) = m.model.η[1] * u.S0 + m.model.λ[1] * m.α
-        f_nested(x) = escape_mixture(FinancialMonteCarlo.set_parameters!(shifted, x), underlying)
+        f_nested(x) = escape_mixture(FinancialMonteCarlo.with_parameters(shifted, x), underlying)
         x0 = FinancialMonteCarlo.parameter_vector(FinancialMonteCarlo.get_parameters(shifted))
         @test Enzyme.gradient(Enzyme.Reverse, Enzyme.Const(f_nested), x0)[1] ≈ ForwardDiff.gradient(f_nested, x0) rtol = 1e-12
         # a price on the curve

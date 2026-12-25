@@ -166,6 +166,6 @@ end
         @test FinancialMonteCarlo.integral(ZeroRate(FinancialMonteCarlo.Curve(0.01:0.01:0.02, T)).r, T) ≈ FinancialMonteCarlo.integral(ZeroRate(FinancialMonteCarlo.Curve([0.01, 0.02], T)).r, T)
         @test_throws MethodError ZeroRate(FinancialMonteCarlo.Curve([0.01 0.02], T))
         model = BlackScholesProcess(sigma)
-        @test FinancialMonteCarlo.set_parameters!(model, view([0.3, 1.0], 1:1)).σ == 0.3
+        @test FinancialMonteCarlo.with_parameters(model, view([0.3, 1.0], 1:1)).σ == 0.3
     end
 end

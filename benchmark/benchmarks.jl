@@ -71,9 +71,11 @@ SUITE["greeks"]["ForwardDiff American (σ, S0)"] = @benchmarkable ForwardDiff.gr
 SUITE["constructors"] = BenchmarkGroup()
 heston_and_option(x) = (m = HestonProcess(x[1], x[2], x[3], x[4], x[5], x[6]); o = EuropeanOption(x[7], 100.0); m.σ * m.σ₀ + m.κ * m.θ + m.ρ * m.λ + o.T)
 kou(x) = (m = KouProcess(x[1], x[2], x[3], x[4], x[5]); m.σ + m.λ * m.p + m.λ₊ * m.λ₋)
-mixture(x) = (m = FMC.set_parameters!(LogNormalMixture((0.2, 0.25, 0.3), (0.3, 0.3)), x); sum(m.η) + sum(m.λ))
+# the name before 0.13, for a comparison with an older version
+const with_parameters = isdefined(FMC, :with_parameters) ? FMC.with_parameters : FMC.set_parameters!
+mixture(x) = (m = with_parameters(LogNormalMixture((0.2, 0.25, 0.3), (0.3, 0.3)), x); sum(m.η) + sum(m.λ))
 payouts(x) = sum(FMC.payout_untyped.(x, Ref(european)))
-for (name, f, x) in (("Heston and option", heston_and_option, [0.2, 0.2, 0.0, 1.5, -0.7, 0.04, 1.0]), ("Kou", kou, [0.2, 3.0, 0.4, 10.0, 5.0]), ("LogNormalMixture set_parameters!", mixture, [0.2, 0.25, 0.3, 0.3, 0.3]), ("1000 payouts", payouts, collect(range(0.5, 1.5; length = 1000))))
+for (name, f, x) in (("Heston and option", heston_and_option, [0.2, 0.2, 0.0, 1.5, -0.7, 0.04, 1.0]), ("Kou", kou, [0.2, 3.0, 0.4, 10.0, 5.0]), ("LogNormalMixture with_parameters", mixture, [0.2, 0.25, 0.3, 0.3, 0.3]), ("1000 payouts", payouts, collect(range(0.5, 1.5; length = 1000))))
     SUITE["constructors"]["$name, Zygote"] = @benchmarkable Zygote.gradient($f, $x)
     length(x) < 10 && (SUITE["constructors"]["$name, ForwardDiff"] = @benchmarkable ForwardDiff.gradient($f, $x))
 end
