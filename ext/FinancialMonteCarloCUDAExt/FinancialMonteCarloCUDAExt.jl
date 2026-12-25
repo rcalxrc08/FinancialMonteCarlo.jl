@@ -168,7 +168,7 @@ end
 
 # European and binary payoffs: the broadcast takes the strike and the flag as arguments, not a closure over the option,
 # since Mooncake differentiates a broadcast on the device only through arrays and scalars (#68).
-function payoff(S::CuMatrix{num}, euPayoff::Union{EuropeanOption, BinaryEuropeanOption}, rfCurve::AbstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T1::num2 = maturity(euPayoff)) where {num <: Number, num2 <: Number}
+function payoff(S::CuMatrix{<:Number}, euPayoff::Union{EuropeanOption, BinaryEuropeanOption}, rfCurve::AbstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T1::Number = maturity(euPayoff))
     ST = values_at_maturity(S, euPayoff.T, T1, mcBaseData)
     discount = exp(-integral(rfCurve.r, euPayoff.T))
     K, isCall, P = euPayoff.K, euPayoff.isCall, typeof(euPayoff)
@@ -179,9 +179,9 @@ end
 # host; a new Asian payoff needs its asian_payout). The other path dependent
 # engines index the paths, and the Longstaff-Schwartz regressions need the host.
 for payoff_type in (PathDependentPayoff, Union{AmericanPayoff, BermudanPayoff})
-    @eval payoff(S::CuMatrix{num}, payoff_::$payoff_type, rfCurve::AbstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T1::num2 = maturity(payoff_)) where {num <: Number, num2 <: Number} = payoff(collect(S), payoff_, rfCurve, mcBaseData, T1)
+    @eval payoff(S::CuMatrix{<:Number}, payoff_::$payoff_type, rfCurve::AbstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T1::Number = maturity(payoff_)) = payoff(collect(S), payoff_, rfCurve, mcBaseData, T1)
 end
-payoff(S::CuMatrix{num}, payoff_::Union{BarrierPayoff, AsianPayoff}, rfCurve::AbstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T1::num2 = maturity(payoff_)) where {num <: Number, num2 <: Number} = payoff_by_rows(S, payoff_, rfCurve, mcBaseData, T1)
+payoff(S::CuMatrix{<:Number}, payoff_::Union{BarrierPayoff, AsianPayoff}, rfCurve::AbstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T1::Number = maturity(payoff_)) = payoff_by_rows(S, payoff_, rfCurve, mcBaseData, T1)
 
 # The smile moves to the device first (to_mode), so that a smile with its strikes on the host is priced on the GPU. The
 # result stays on the GPU.

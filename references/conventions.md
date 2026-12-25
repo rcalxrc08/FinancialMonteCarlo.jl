@@ -2,6 +2,8 @@
 
 _Coding standards that hold in every stage._ (Layer 3 reference.)
 
+- The type of an argument is written on the argument (`T::Number`, `::AbstractZeroRateCurve`, `S::AbstractMatrix{<:Number}`); a `where` parameter
+  only if the body uses it, or to specialize on an argument that is only passed on (the `Function` item below).
 - Structs with one type parameter per numeric field (payoffs also a promoted `numtype`); output types from `price_type`; no Float64 literals or buffers
   (one exception: the AS241 coefficients of `normal_quantiles!`, on Float64/Float32 arrays only, D-017)
   (`autodiff.md`).

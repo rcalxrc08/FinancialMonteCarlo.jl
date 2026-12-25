@@ -12,7 +12,7 @@ end
 
 export Spot;
 
-function payoff(S::AbstractMatrix{num}, optionData::Spot, ::AbstractZeroRateCurve, ::AbstractMonteCarloConfiguration, T1::num2 = maturity(optionData)) where {num <: Number, num2 <: Number}
+function payoff(S::AbstractMatrix{<:Number}, optionData::Spot, ::AbstractZeroRateCurve, ::AbstractMonteCarloConfiguration, T1::Number = maturity(optionData))
     S0_vec = S[:, 1]
 
     return S0_vec

@@ -44,7 +44,7 @@ end
 get_matrix_type(mcConfig::MonteCarloConfiguration, ::ModelOrEngine, ::Type{T}) where {T <: Number} = array_type(mcConfig.mode){T}(undef, mcConfig.Nsim, mcConfig.Nstep + 1);
 get_matrix_type(mcConfig::MonteCarloConfiguration, ::MultivariateProcess, ::Type{T}) where {T <: Number} = Array{array_type(mcConfig.mode){T, 2}};
 
-function pricer(mcProcess::BaseProcess, und::UnderlyingArg, rfCurve::AbstractZeroRateCurve, mcConfig::MonteCarloConfiguration, abstractPayoffs::Array{abstractPayoff_, N}) where {abstractPayoff_ <: AbstractPayoff, N}
+function pricer(mcProcess::BaseProcess, und::UnderlyingArg, rfCurve::AbstractZeroRateCurve, mcConfig::MonteCarloConfiguration, abstractPayoffs::Array{<:AbstractPayoff, N}) where {N}
     set_seed!(mcConfig)
     maxT = maturity(abstractPayoffs)
     S = simulate(mcProcess, und, rfCurve, mcConfig, maxT)

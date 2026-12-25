@@ -155,7 +155,7 @@ function integral(curve::Curve, x::Number)
     @muladd return out + (r[idx_] + value_at(curve, x)) / 2 * (x - T[idx_])
 end
 integral(x::CurveDifference, t::Number) = integral(x.a, t) - integral(x.b, t)
-integral(x::num1, t::num2) where {num1 <: Number, num2 <: Number} = x * t;
+integral(x::Number, t::Number) = x * t
 
 # Reverse rule of the integral of a curve (#80): Zygote's pullback of the element by element reads above cost ~0.5 ms
 # per call (a dense one-hot array per getindex). The integral is r_1 min(x, T_1) + r_N (x - T_N)⁺ plus, for every

@@ -28,7 +28,7 @@ ChainRulesCore.@non_differentiable check_european_nd(::Any, ::Any)
 
 export EuropeanOptionND;
 
-function payoff(S::Array{abstractMatrix}, euPayoff::EuropeanOptionND, rfCurve::abstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T1::num2 = maturity(euPayoff)) where {abstractMatrix <: AbstractMatrix, num2 <: Number, abstractZeroRateCurve <: AbstractZeroRateCurve}
+function payoff(S::Array{<:AbstractMatrix}, euPayoff::EuropeanOptionND, rfCurve::AbstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T1::Number = maturity(euPayoff))
     r = rfCurve.r
     T = euPayoff.T
     iscall = call_put_sign(euPayoff.isCall)

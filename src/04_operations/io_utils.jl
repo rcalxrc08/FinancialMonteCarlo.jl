@@ -93,7 +93,7 @@ modified: use the returned value. Useful to write calibration loops that do not 
 """
 set_parameters!(model::ModelOrEngine, params::NamedTuple) = Accessors.setproperties(model, params) # one constructor call; an unknown name is an ArgumentError
 
-function set_parameters!(model::XProcess, param::AbstractVector{num}) where {XProcess <: ModelOrEngine, num <: Number}
+function set_parameters!(model::XProcess, param::AbstractVector{<:Number}) where {XProcess <: ModelOrEngine}
     names = parameter_names(XProcess)
     N1 = length(names)
     check_dimension(N1 == length(param), "Check number of parameters of the model")
@@ -101,12 +101,12 @@ function set_parameters!(model::XProcess, param::AbstractVector{num}) where {XPr
     return set_parameters!(model, NamedTuple{names}(ntuple(i -> parameter_at(param, i), Val(N1))))
 end
 
-function set_parameters!(model::LogNormalMixture{N, M}, param::AbstractVector{num}) where {N, M, num <: Number}
+function set_parameters!(model::LogNormalMixture{N, M}, param::AbstractVector{<:Number}) where {N, M}
     check_dimension(length(param) == N + M, "Check number of parameters of the model")
     return LogNormalMixture(ntuple(i -> parameter_at(param, i), Val(N)), ntuple(i -> parameter_at(param, N + i), Val(M)))
 end
 
-function set_parameters!(model::MultivariateBlackScholesProcess{N, M}, param::AbstractVector{num}) where {N, M, num <: Number}
+function set_parameters!(model::MultivariateBlackScholesProcess{N, M}, param::AbstractVector{<:Number}) where {N, M}
     check_dimension(length(param) == N + M, "Check number of parameters of the model")
     return MultivariateBlackScholesProcess(ntuple(i -> parameter_at(param, i), Val(N)), ntuple(i -> parameter_at(param, N + i), Val(M)))
 end
@@ -119,7 +119,7 @@ function set_parameters!(model::ShiftedProcess, params::NamedTuple)
     α = haskey(params, :α) ? params.α : model.α
     return ShiftedProcess(set_parameters!(model.model, Base.structdiff(params, NamedTuple{(:α,)})), α)
 end
-function set_parameters!(model::ShiftedProcess, param::AbstractVector{num}) where {num <: Number}
+function set_parameters!(model::ShiftedProcess, param::AbstractVector{<:Number})
     check_dimension(length(param) == parameter_count(typeof(model)), "Check number of parameters of the model")
     return ShiftedProcess(set_parameters!(model.model, param[1:(end-1)]), parameter_at(param, lastindex(param)))
 end

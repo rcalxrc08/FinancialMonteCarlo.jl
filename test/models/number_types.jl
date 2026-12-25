@@ -28,7 +28,7 @@ const makers = (
     GeometricBrownianMotion = (x, y) -> GeometricBrownianMotion(0.2 * x, 0.01, 100.0 * y),
     GeometricBrownianMotionOnCurves = (x, y) -> GeometricBrownianMotion(0.2 * x, curve - curve * y, 100.0),
     SubordinatedBrownianMotion = (x, y) -> SubordinatedBrownianMotion(0.2 * x, 0.01, -0.03 * y, Gamma(1.0, 0.2)),
-    SubordinatedBrownianMotionOnCurve = (x, y) -> SubordinatedBrownianMotion(0.2 * x, curve * y, -0.03, Gamma(1.0, 0.2)),
+    SubordinatedBrownianMotionOnCurve = (x, y) -> SubordinatedBrownianMotion(0.2 * x, curve * y, -0.03, Gamma(1.0, 0.2))
 )
 type_of(args...) = FMC.price_type(args...)
 

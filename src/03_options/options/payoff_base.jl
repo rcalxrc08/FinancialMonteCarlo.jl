@@ -43,7 +43,7 @@ abstract type AsianPayoff{numtype <: Number} <: PathDependentPayoff{numtype} end
 abstract type BasketPayoff{numtype <: Number} <: AbstractPayoff{numtype} end
 abstract type EuropeanBasketPayoff{numtype <: Number} <: BasketPayoff{numtype} end
 
-function maturity(x::abstractPayoff) where {abstractPayoff <: AbstractPayoff{<:Number}}
+function maturity(x::AbstractPayoff)
     return x.T
 end
 
@@ -105,7 +105,7 @@ function payoff(::AbstractMatrix, ::AbstractPayoff, ::AbstractZeroRateCurve, ::A
 end
 
 # The paths of one component of a multivariate model, on the device of the mode
-function payoff(S::Vector{<:AbstractMatrix{<:Number}}, optionData::Union{SingleNamePayoff, AbstractSmile}, rfCurve::abstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T1::num2 = optionData.T) where {abstractZeroRateCurve <: AbstractZeroRateCurve, num2 <: Number}
+function payoff(S::Vector{<:AbstractMatrix{<:Number}}, optionData::Union{SingleNamePayoff, AbstractSmile}, rfCurve::AbstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T1::Number = optionData.T)
     check_dimension(length(S) == 1, "One matrix of paths for a single-name payoff")
     return payoff(S[1], optionData, rfCurve, mcBaseData, T1)
 end
