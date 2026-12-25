@@ -25,7 +25,7 @@ part of this interface.
 | metrics | `pricer`, `variance`, `confinter`, `delta`, `rho`, `simulate`, `payoff`, `→` |
 | pricing plans | `init`, `solve` (CommonSolve's), `with_model`, `with_market` |
 | configuration and market | `MonteCarloConfiguration`, `ZeroRate`, `Underlying` |
-| engines | `BrownianMotion`, `GeometricBrownianMotion`, `GeometricBrownianMotionVec`, `SubordinatedBrownianMotion` |
+| engines | `BrownianMotion`, `GeometricBrownianMotion`, `SubordinatedBrownianMotion` |
 | models | `BlackScholesProcess`, `BachelierProcess`, `HestonProcess`, `KouProcess`, `MertonProcess`, `VarianceGammaProcess`, `NormalInverseGaussianProcess`, `LogNormalMixture`, `ShiftedProcess`, `MultivariateBlackScholesProcess`, `MonteCarloDiffEqModel` |
 | payoffs | `Spot`, `Forward`, `EuropeanOption`, `BinaryEuropeanOption`, `BarrierOptionDownIn`, `BarrierOptionDownOut`, `BarrierOptionUpIn`, `BarrierOptionUpOut`, `DoubleBarrierOption`, `AmericanOption`, `BinaryAmericanOption`, `BermudanOption`, `AsianFixedStrikeOption`, `AsianFloatingStrikeOption`, `EuropeanOptionND` |
 | portfolios | `MarketDataSet` |

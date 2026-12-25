@@ -344,6 +344,16 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   it (#146). `AbstractUnderlying`, `AbstractZeroRateCurve` and `AbstractMonteCarloConfiguration` stay with one subtype here: a user can plug in another.
 - **Status:** active
 
+## D-030 (2026-12-25, #140) One type per engine, its drift a number or a curve
+
+- **Decision:** the engines take a `Rate`, `Union{Number, AbstractCurve}`, as `Underlying` and `ZeroRate` since D-014; the three `...Vec` types are
+  removed. An engine or a model has one file, its Sobol body included.
+- **Why:** the two types of each engine had the same `simulate!`, on the union of both. What differs is the integral of the drift over a step,
+  and `step_drifts` dispatches on the drift itself.
+- **Consequences:** `SubordinatedBrownianMotion` has the names of the other engines, `σ, μ, θ, subordinator`. The drift of an engine is
+  a curve only if the model's rate or dividend is one: the methods compiled are the same as before.
+- **Status:** active
+
 ## Search visibility (2026-12-02)
 
 The docs set `canonical` to https://rcalxrc08.github.io/FinancialMonteCarlo.jl/stable/, so the versioned and unversioned copies of a page count as one for search

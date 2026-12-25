@@ -3,6 +3,8 @@
 # A rate that depends on time: a Curve, or the difference of two rates (CurveDifference). Models only integrate them
 # (integral, incremental_integral, step_drifts), so the same code covers constant and time dependent rates.
 abstract type AbstractCurve end
+# What a rate, a dividend and the drift of an engine are: a field of this type holds either, a type parameter
+const Rate = Union{Number, AbstractCurve}
 
 """
     Curve(r, T)
@@ -123,7 +125,7 @@ without building a curve on the union of their times, and its length is known fr
 to it and subtracted from it; curves are not multiplied or divided by each other (the product of two piecewise linear
 curves is not piecewise linear).
 """
-struct CurveDifference{A <: Union{Number, AbstractCurve}, B <: Union{Number, AbstractCurve}} <: AbstractCurve
+struct CurveDifference{A <: Rate, B <: Rate} <: AbstractCurve
     a::A
     b::B
 end

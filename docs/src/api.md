@@ -112,11 +112,8 @@ FinancialMonteCarlo.scales_with_forward
 
 ```@docs
 BrownianMotion
-FinancialMonteCarlo.BrownianMotionVec
 GeometricBrownianMotion
-GeometricBrownianMotionVec
 SubordinatedBrownianMotion
-FinancialMonteCarlo.SubordinatedBrownianMotionVec
 ```
 
 ### Jumps from uniforms

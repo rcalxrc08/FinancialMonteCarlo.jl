@@ -8,7 +8,7 @@ Methods, modes and samplings; the configuration and its random state; rates, cur
 |:--|:--|
 | `utils.jl` | the aggregator: includes the files below in order |
 | `utils/checks.jl` | `check_domain`, `check_dimension`, `check_argument` (skipped on traced conditions by the Reactant extension, D-015) |
-| `utils/curves.jl` | `AbstractCurve`, `Curve{N, T1, T2}` on `SVector`s, `ImpliedCurve`, `CurveDifference`, `value_at`, `integral`, `incremental_integral` and the `rrule` of `integral` (`integral_partials`) |
+| `utils/curves.jl` | `AbstractCurve`, `Rate` (a number or a curve), `Curve{N, T1, T2}` on `SVector`s, `ImpliedCurve`, `CurveDifference`, `value_at`, `integral`, `incremental_integral` and the `rrule` of `integral` (`integral_partials`) |
 | `utils/rng_number.jl` | `get_rng_type`: the number type of the draws |
 | `utils/zero_rates.jl` | `ZeroRate{R}`, the rate a number or a curve (D-014) |
 | `utils/mc_mode.jl` | `AbstractMethod`, `AbstractMode`, `SerialMode`, `MultiProcess`, `CudaMode`, `AbstractBatchedMode`, the samplings (`StandardMC`, `AntitheticMC`, `SobolMC`), `execution_mode`, `with_mode`, `mode_adaptor`, `to_mode` (with its Zygote rule on the host modes, #108, and an `@opt_out` on the device modes, #114), `HostAdaptor`, `default_nbatches` |

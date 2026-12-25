@@ -52,8 +52,9 @@ when a metric starts, with `to_mode(x, mode)` (`Adapt.adapt(mode_adaptor(mode), 
   tuples the type is inferred.
 - Curves combine with `+`, `-`, `*`, `/` with numbers (`map` on the values); between two curves only `+` and `-`, which
   return a lazy `CurveDifference` (`integral` is the difference of the integrals, exact; the drift `r - d` when both
-  are curves), no `*` or `/` (#81). `AbstractCurve` is the supertype of both, and what the engines
-  (`BrownianMotionVec`, …) and `step_drifts` take; `Underlying` and `ZeroRate` hold a number or a `Curve`. No external
+  are curves), no `*` or `/` (#81). `AbstractCurve` is the supertype of both. `Rate = Union{Number, AbstractCurve}` is the type
+  of the drift of an engine, of the dividend of an `Underlying`, of the rate of a `ZeroRate` and of the terms of a difference: one struct
+  each, the kind of rate a type parameter (D-014, #140). No external
   dictionary type: arithmetic on one was type piracy (#42).
 - Code uses `integral(r, T)` / `incremental_integral` so the same path works for scalar and curve rates.
   `integral(::Curve, ::Number)` has a ChainRules `rrule` (`integral_partials`, `autodiff.md`).

@@ -75,9 +75,9 @@ zero rate curve for them. The models are built on top of them, and so can new on
 |:--|:--|:--|
 | [`BrownianMotion`](@ref)`(σ, μ)` | ``X_t = μ t + σ W_t`` | Bachelier; Merton, Kou (plus their jumps) |
 | [`GeometricBrownianMotion`](@ref)`(σ, μ, x0)` | ``dX_t = μ X_t\,dt + σ X_t\,dW_t`` | Black-Scholes |
-| [`SubordinatedBrownianMotion`](@ref)`(σ, drift, θ, subordinator)` | ``X_{t+Δt} = X_t + \text{drift}\,Δt + θ\,Δτ + σ\sqrt{Δτ}\,Z`` | Variance Gamma, Normal Inverse Gaussian |
+| [`SubordinatedBrownianMotion`](@ref)`(σ, μ, θ, subordinator)` | ``X_{t+Δt} = X_t + μ\,Δt + θ\,Δτ + σ\sqrt{Δτ}\,Z`` | Variance Gamma, Normal Inverse Gaussian |
 
-The drift can also be a curve, see [Market data](@ref). The `subordinator` of a [`SubordinatedBrownianMotion`](@ref)
+The drift `μ` is a number or a curve, see [Market data](@ref). The `subordinator` of a [`SubordinatedBrownianMotion`](@ref)
 is any continuous univariate `Distribution` of the increment over one step, so other time changed Lévy models need
 only their law and their martingale drift. Heston and the lognormal mixture have Euler schemes of their own, on the
 hooks of the package (antithetic sides, draws on the device of the mode), see [Extending the package](@ref).

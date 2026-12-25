@@ -66,7 +66,7 @@ of `paths.jl`; do not add a copy per variant:
 
 ## Sobol
 
-Sobol is the one separate body (`*_sobol.jl`, dispatching on `SobolConfig = MonteCarloConfiguration{<:SobolMC}`),
+Sobol is the one separate body (in the file of the model or engine, dispatching on `SobolConfig = MonteCarloConfiguration{<:SobolMC}`),
 because it draws path by path (the first `2^m - 1` points are skipped by `sobol_skip!`, which sets the state of the
 sequence in closed form: never call `Sobol.skip`, which draws every skipped point); it fills each path inside
 `on_sobol_paths`, a function barrier, because the type of a `SobolSeq` holds its dimension, known only at run time (the

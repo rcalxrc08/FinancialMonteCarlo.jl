@@ -16,6 +16,9 @@ releases: the GitHub releases page.
   `ScalarMonteCarloProcess` is now `SingleNameProcess`, `VectorialMonteCarloProcess` and `NDimensionalMonteCarloProcess` are
   `MultivariateProcess`, `AbstractMonteCarloProcess` is `BaseProcess`, and `ItoProcess` is removed: its models are a `SingleNameProcess`. The engines
   (`BrownianMotion`, …) are an `AbstractMonteCarloEngine`, no longer a `BaseProcess`.
+- One type per engine (#140): the drift of `BrownianMotion`, `GeometricBrownianMotion` and `SubordinatedBrownianMotion` is a number or a curve.
+  `BrownianMotionVec`, `GeometricBrownianMotionVec` (it was exported) and `SubordinatedBrownianMotionVec` are removed: call the engine with the curve,
+  as before. The fields of `SubordinatedBrownianMotion` are `σ, μ, θ, subordinator` (they were `sigma, drift, θ, subordinator_`).
 - Other abstract types removed, which told no methods apart: `ParallelMode`, `AbstractCudaMode` (use `CudaMode`), `AbstractMultiThreading` (`MultiThreading`),
   `AbstractMultiProcess` (`MultiProcess`), `AbstractGeometricBrownianMotion`, `AmericanBasketPayoff`, `BarrierBasketPayoff`, `AsianBasketPayoff`.
 

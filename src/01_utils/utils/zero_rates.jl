@@ -16,9 +16,9 @@ ZeroRate(FinancialMonteCarlo.Curve([0.01, 0.02], 1.0))          # instantaneous 
 ZeroRate(FinancialMonteCarlo.ImpliedCurve([0.01, 0.02], [0.5, 1.0]))   # zero rates quoted at 0.5 and 1
 ```
 """
-struct ZeroRate{R <: Union{Number, AbstractCurve}} <: AbstractZeroRateCurve
+struct ZeroRate{R <: Rate} <: AbstractZeroRateCurve
     r::R
-    ZeroRate(r::R) where {R <: Union{Number, AbstractCurve}} = new{R}(r)
+    ZeroRate(r::R) where {R <: Rate} = new{R}(r)
 end
 
 export ZeroRate;

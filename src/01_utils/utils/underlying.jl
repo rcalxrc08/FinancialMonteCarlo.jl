@@ -18,10 +18,10 @@ Underlying(100.0, 0.01)
 Underlying(100.0, FinancialMonteCarlo.Curve([0.01, 0.02], 1.0))
 ```
 """
-struct Underlying{S <: Number, D <: Union{Number, AbstractCurve}} <: AbstractUnderlying
+struct Underlying{S <: Number, D <: Rate} <: AbstractUnderlying
     S0::S
     d::D
-    function Underlying(S0::S, d::D = zero(S0)) where {S <: Number, D <: Union{Number, AbstractCurve}}
+    function Underlying(S0::S, d::D = zero(S0)) where {S <: Number, D <: Rate}
         check_spot(S0)
         return new{S, D}(S0, d)
     end
