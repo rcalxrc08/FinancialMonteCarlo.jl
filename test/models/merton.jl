@@ -16,13 +16,13 @@ const MERTON_REF = (fwd = 99.1188767166039, eu = 9.084327245917533, barrier = 7.
     end
 
     @testset "sobol" begin
-        mc_sobol = MonteCarloConfiguration(Nsim, Nstep; sampling = FinancialMonteCarlo.SobolMC())
+        mc_sobol = MonteCarloConfiguration(Nsim, Nstep; sampling = SobolMC())
         check_prices(model, und, rfCurve, mc_sobol, standard_payoffs(), MERTON_REF; toll = 0.6)
         # the jumps are quasi random too: the forward is close to its exact value
         @test abs(pricer(model, und, rfCurve, mc_sobol, Forward(T)) - S0 * exp(-d * T)) < 0.05
         # a path with more jumps than the Sobol point has room for draws them from the rng
         big = MertonProcess(sigma, 2000.0, 0.0, 0.001)
-        @test isfinite(pricer(big, und, rfCurve, MonteCarloConfiguration(64, 2; sampling = FinancialMonteCarlo.SobolMC()), Forward(T)))
+        @test isfinite(pricer(big, und, rfCurve, MonteCarloConfiguration(64, 2; sampling = SobolMC()), Forward(T)))
     end
 
     @testset "antithetic jumps" begin

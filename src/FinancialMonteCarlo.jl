@@ -23,4 +23,14 @@ include("06_batches/batches.jl")
 include("06_batches/multi_threading.jl")
 export pricer, variance, confinter, delta, simulate, payoff, →
 
+# The documented names that are not exported (#138): the defaults of a configuration, the engines, what is read or extended by a
+# package with methods, models or payoffs of its own. The keyword `public` needs Julia 1.11.
+@static if VERSION >= v"1.11"
+    eval(Expr(:public, :StandardMC, :SerialMode, :execution_mode, :with_mode, :distribution, :CurveDifference, :parameter_vector, :parameter_count))
+    eval(Expr(:public, :BrownianMotion, :GeometricBrownianMotion, :SubordinatedBrownianMotion, :subordinator_type, :JumpUniforms, :jump_count, :jump_quantile))
+    eval(Expr(:public, :BaseProcess, :LevyProcess, :AbstractMonteCarloEngine, :AbstractMethod, :AbstractMonteCarloConfiguration, :AbstractSampling, :AbstractMode, :scales_with_forward, :price_type, :number_type))
+    eval(Expr(:public, :PricingPlan, :AbstractPlanStructure, :plan_structure, :plan_values, :plan_price, :widen!))
+    eval(Expr(:public, :Position, :Portfolio, :underlying))
+end
+
 end#End Module

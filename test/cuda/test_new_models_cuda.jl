@@ -8,8 +8,8 @@ payoffs = (EuropeanOption(T, K), BarrierOptionDownOut(T, K, 80.0), AsianFixedStr
 models = [BachelierProcess(20.0), LogNormalMixture((0.15, 0.3), (0.5,)), ShiftedProcess(LogNormalMixture((0.15, 0.3), (0.5,)), 0.2), ShiftedProcess(BlackScholesProcess(0.2), 0.3), ShiftedProcess(KouProcess(0.2, 3.0, 0.5, 25.0, 30.0), 0.2), ShiftedProcess(VarianceGammaProcess(0.2, -0.1, 0.2), 0.2)]
 
 @testset "$(nameof(typeof(model)))" for model in models
-    @testset "$(nameof(typeof(method))), $(typeof(rfCurve))" for method in (FMC.StandardMC(), FMC.AntitheticMC()), rfCurve in (ZeroRate(r), ZeroRate(FinancialMonteCarlo.Curve([0.01, 0.02], T)))
-        mc = MonteCarloConfiguration(Nsim, Nstep; sampling = method, mode = FMC.CudaMode(), seed = 1)
+    @testset "$(nameof(typeof(method))), $(typeof(rfCurve))" for method in (FMC.StandardMC(), AntitheticMC()), rfCurve in (ZeroRate(r), ZeroRate(RateCurve([0.01, 0.02], T)))
+        mc = MonteCarloConfiguration(Nsim, Nstep; sampling = method, mode = CudaMode(), seed = 1)
         mc_cpu = MonteCarloConfiguration(Nsim, Nstep; sampling = method, seed = 3)
         @test FMC.simulate(model, und, rfCurve, mc, T) isa CuMatrix{Float64}
         for payoff_ in payoffs
@@ -20,10 +20,10 @@ end
 
 # The correlated Black-Scholes model (#86): a matrix of paths per component on the device, a basket and a path-dependent
 # payoff of a component, and the derivatives of ForwardDiff
-@testset "MultivariateBlackScholesProcess, $(nameof(typeof(method))), $(nameof(typeof(rfCurve.r)))" for method in (FMC.StandardMC(), FMC.AntitheticMC()), rfCurve in (ZeroRate(r), ZeroRate(FinancialMonteCarlo.Curve([0.01, 0.02], T)))
+@testset "MultivariateBlackScholesProcess, $(nameof(typeof(method))), $(nameof(typeof(rfCurve.r)))" for method in (FMC.StandardMC(), AntitheticMC()), rfCurve in (ZeroRate(r), ZeroRate(RateCurve([0.01, 0.02], T)))
     model, unds = MultivariateBlackScholesProcess((0.2, 0.3, 0.25), (0.5, -0.2, 0.3)), (und, Underlying(90.0), und)
     basket = EuropeanOptionND(T, 290.0)
-    mc = MonteCarloConfiguration(Nsim, Nstep; sampling = method, mode = FMC.CudaMode(), seed = 1)
+    mc = MonteCarloConfiguration(Nsim, Nstep; sampling = method, mode = CudaMode(), seed = 1)
     mc_cpu = MonteCarloConfiguration(Nsim, Nstep; sampling = method, seed = 3)
     @test FMC.simulate(model, unds, rfCurve, mc, T) isa Vector{<:CuMatrix{Float64}}
     within(price, reference, variance_) = abs(price - reference) < 5 * sqrt(2 * variance_ / Nsim)

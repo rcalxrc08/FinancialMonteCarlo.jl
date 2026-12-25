@@ -19,38 +19,37 @@ end
         @test MonteCarloConfiguration(Nsim, Nstep).mode isa FMC.SerialMode
         @test_throws DomainError MonteCarloConfiguration(-Nsim, Nstep)
         @test_throws DomainError MonteCarloConfiguration(Nsim, -Nstep)
-        @test_throws ArgumentError MonteCarloConfiguration(Nsim + 1, Nstep; sampling = FMC.AntitheticMC())
-        @test_throws ArgumentError MonteCarloConfiguration(Nsim, Nstep; sampling = FMC.SobolMC(), mode = FMC.CudaMode())
+        @test_throws ArgumentError MonteCarloConfiguration(Nsim + 1, Nstep; sampling = AntitheticMC())
+        @test_throws ArgumentError MonteCarloConfiguration(Nsim, Nstep; sampling = SobolMC(), mode = CudaMode())
         # the mode is part of the method
-        mc_mt = MonteCarloConfiguration(Nsim, Nstep; seed = 3, mode = FMC.MultiThreading(2))
-        @test FMC.execution_mode(mc_mt) === FMC.MultiThreading(2)
+        mc_mt = MonteCarloConfiguration(Nsim, Nstep; seed = 3, mode = MultiThreading(2))
+        @test FMC.execution_mode(mc_mt) === MultiThreading(2)
         mc_serial = FMC.with_mode(mc_mt, FMC.SerialMode())
         @test FMC.execution_mode(mc_serial) === FMC.SerialMode()
         @test (mc_serial.Nsim, mc_serial.Nstep, mc_serial.rng.seed) == (Nsim, Nstep, 3)
-        @test [state.seed for state in FMC.with_mode(mc_serial, FMC.MultiThreading(2)).rng] == [4, 5]
+        @test [state.seed for state in FMC.with_mode(mc_serial, MultiThreading(2)).rng] == [4, 5]
         # the names and positional constructors of version 0.5 are gone (#77)
         @test !isdefined(FMC, :SobolMode) && !isdefined(FMC, :BaseMode) && !isdefined(FMC, :AbstractMonteCarloMethod)
-        @test_throws MethodError MonteCarloConfiguration(Nsim, Nstep, FMC.AntitheticMC())
+        @test_throws MethodError MonteCarloConfiguration(Nsim, Nstep, AntitheticMC())
     end
 
     @testset "Underlying and curves" begin
-        rf_curve = ZeroRate(FinancialMonteCarlo.Curve([0.00, 0.02], T))
-        @test FinancialMonteCarlo.Curve([0.0, 0.1], [0.0, 0.1]) isa FinancialMonteCarlo.Curve{2, Float64, Float64}
+        rf_curve = ZeroRate(RateCurve([0.00, 0.02], T))
+        @test RateCurve([0.0, 0.1], [0.0, 0.1]) isa RateCurve{2, Float64, Float64}
         @test_throws DomainError Underlying(-S0)
         @test_throws DomainError Underlying(-S0, rf_curve.r)
 
         # trapezoidal inside the nodes, flat outside them
-        c = ZeroRate(FinancialMonteCarlo.Curve([0.01, 0.02, 0.05], 1.0)).r # nodes at 0, 0.5, 1
+        c = ZeroRate(RateCurve([0.01, 0.02, 0.05], 1.0)).r # nodes at 0, 0.5, 1
         @test FinancialMonteCarlo.integral(c, 1.0) ≈ 0.025
         @test FinancialMonteCarlo.integral(c, 2.0) ≈ 0.025 + 0.05
-        c_late = FinancialMonteCarlo.Curve([0.03, 0.05], [0.5, 1.0])
+        c_late = RateCurve([0.03, 0.05], [0.5, 1.0])
         @test FinancialMonteCarlo.integral(c_late, 0.25) ≈ 0.03 * 0.25
         @test FinancialMonteCarlo.integral(c_late, 1.0) ≈ 0.03 * 0.5 + 0.04 * 0.5
-        @test FinancialMonteCarlo.integral(FinancialMonteCarlo.Curve([0.03], [1.0]), 2.0) ≈ 0.06
+        @test FinancialMonteCarlo.integral(RateCurve([0.03], [1.0]), 2.0) ≈ 0.06
 
         # arithmetic with numbers on the values; between curves only + and -, lazy and exact (#81)
-        Curve = FinancialMonteCarlo.Curve
-        c1, c2, c3 = Curve([0.01, 0.02], 1.0), Curve([0.03, 0.03, 0.03], 1.0), Curve([0.01, 0.02], [0.5, 1.0])
+        c1, c2, c3 = RateCurve([0.01, 0.02], 1.0), RateCurve([0.03, 0.03, 0.03], 1.0), RateCurve([0.01, 0.02], [0.5, 1.0])
         @test (c1 + 1).values ≈ [1.01, 1.02] && (1 - c1).values ≈ [0.99, 0.98] && (2 * c1).values ≈ [0.02, 0.04] && (c1 / 2).values ≈ [0.005, 0.01]
         @test c3 - c2 isa FinancialMonteCarlo.CurveDifference && c3 + c2 isa FinancialMonteCarlo.CurveDifference
         for t in (0.0, 0.25, 0.5, 0.7, 1.0, 1.5)
@@ -65,30 +64,31 @@ end
         @test_throws MethodError c1 / c2
         # a drift r - d with a dividend curve finer than the rate curve keeps its sign
         model = BlackScholesProcess(sigma)
-        @test pricer(model, Underlying(S0, Curve([0.0, 0.0, 0.0], T)), ZeroRate(FinancialMonteCarlo.Curve([0.05, 0.05], T)), mc_small, Forward(T)) ≈ S0 rtol = 0.02
-        @test_throws ArgumentError Curve([0.01, 0.02], [1.0, 0.5])
+        @test pricer(model, Underlying(S0, RateCurve([0.0, 0.0, 0.0], T)), ZeroRate(RateCurve([0.05, 0.05], T)), mc_small, Forward(T)) ≈ S0 rtol = 0.02
+        @test_throws ArgumentError RateCurve([0.01, 0.02], [1.0, 0.5])
         # a curve is read by its nodes, and compared by them
         @test collect(keys(c3)) == [0.5, 1.0] && collect(values(c3)) == [0.01, 0.02] && length(c3) == 2
-        @test isequal(c3, Curve([0.01, 0.02], [0.5, 1.0])) && hash(c3) == hash(Curve([0.01, 0.02], [0.5, 1.0])) && !isequal(c3, c1)
-        @test sprint(show, c3) == "Curve(0.5 => 0.01, 1.0 => 0.02)"
+        @test isequal(c3, RateCurve([0.01, 0.02], [0.5, 1.0])) && hash(c3) == hash(RateCurve([0.01, 0.02], [0.5, 1.0])) && !isequal(c3, c1)
+        @test FinancialMonteCarlo.Curve === RateCurve # the name before 0.13, deprecated (#138)
+        @test sprint(show, c3) == "RateCurve(0.5 => 0.01, 1.0 => 0.02)"
         # numbers around a difference of curves: the drift r - d of a model, shifted
         for shifted in (0.03 - (c1 - c2), -((c1 - c2) - 0.03), 0.03 + (c2 - c1), (c2 - c1) + 0.03)
             @test FinancialMonteCarlo.integral(shifted, 0.7) ≈ 0.03 * 0.7 - FinancialMonteCarlo.integral(c1, 0.7) + FinancialMonteCarlo.integral(c2, 0.7)
         end
         # a type of the package, not a Dictionary with arithmetic defined on it (#42)
-        @test parentmodule(Curve) === FinancialMonteCarlo
-        @test FinancialMonteCarlo.ImpliedCurve([0.01, 0.02], [1.0, 2.0]) isa Curve{3, Float64, Float64}
+        @test parentmodule(RateCurve) === FinancialMonteCarlo
+        @test ImpliedCurve([0.01, 0.02], [1.0, 2.0]) isa RateCurve{3, Float64, Float64}
         # isbits (#79), and inferred from tuples
-        @test isbits(BlackScholesProcess(sigma)) && isbits(ZeroRate(FinancialMonteCarlo.Curve([0.01, 0.02], T))) && isbits(Underlying(S0, c3))
+        @test isbits(BlackScholesProcess(sigma)) && isbits(ZeroRate(RateCurve([0.01, 0.02], T))) && isbits(Underlying(S0, c3))
         # one type each, the curve or the number a type parameter (#72)
         @test Underlying(S0) isa Underlying{Float64, Float64} && Underlying(S0, c3) isa Underlying{Float64, typeof(c3)}
         @test ZeroRate(r) isa ZeroRate{Float64} && ZeroRate(c3) isa ZeroRate{typeof(c3)}
         @test !isdefined(FinancialMonteCarlo, :ZeroRateCurve) && !isdefined(FinancialMonteCarlo, :UnderlyingScalar) && !isdefined(FinancialMonteCarlo, :ImpliedZeroRate)
-        @test (@inferred FinancialMonteCarlo.ImpliedCurve((0.01, 0.02), (1.0, 2.0))) == FinancialMonteCarlo.ImpliedCurve([0.01, 0.02], [1.0, 2.0])
-        @test (@inferred Curve((0.01, 0.02), (0.5, 1.0))) == c3
-        @test (@inferred ZeroRate(FinancialMonteCarlo.Curve((0.01, 0.02), 1.0))).r == c1
-        @test FinancialMonteCarlo.integral(Curve((0.01,), 1.0), 2.0) ≈ 0.02
-        @test FinancialMonteCarlo.integral(FinancialMonteCarlo.ImpliedCurve([0.01, 0.02], [1.0, 2.0]), 2.0) ≈ 0.04
+        @test (@inferred ImpliedCurve((0.01, 0.02), (1.0, 2.0))) == ImpliedCurve([0.01, 0.02], [1.0, 2.0])
+        @test (@inferred RateCurve((0.01, 0.02), (0.5, 1.0))) == c3
+        @test (@inferred ZeroRate(RateCurve((0.01, 0.02), 1.0))).r == c1
+        @test FinancialMonteCarlo.integral(RateCurve((0.01,), 1.0), 2.0) ≈ 0.02
+        @test FinancialMonteCarlo.integral(ImpliedCurve([0.01, 0.02], [1.0, 2.0]), 2.0) ≈ 0.04
     end
 
     @testset "market data and portfolios" begin
@@ -151,7 +151,7 @@ end
         K_vec_w = [90.0, 100.0, 110.0, 111.0]
         K_vec_w2 = [90.0, 100.0, -111.0]
         isCall_vec = [true, false, true]
-        for Smile in (FinancialMonteCarlo.EuropeanOptionSmile, FinancialMonteCarlo.BinaryEuropeanOptionSmile)
+        for Smile in (EuropeanOptionSmile, BinaryEuropeanOptionSmile)
             @test FinancialMonteCarlo.maturity(Smile(T, K_vec, isCall_vec)) == T
             @test_throws "K and isCall must have the same length" Smile(T, K_vec_w, isCall_vec)
             @test_throws "Strikes must be positive" Smile(T, K_vec_w2, isCall_vec)
@@ -171,9 +171,9 @@ end
     @testset "one-dimensional inputs are vectors (#37)" begin
         @test BermudanOption(0.5:0.25:1.0, K).T_ex == [0.5, 0.75, 1.0]
         @test_throws MethodError BermudanOption([0.5 1.0], K)
-        @test FinancialMonteCarlo.integral(ZeroRate(FinancialMonteCarlo.Curve(0.01:0.01:0.02, T)).r, T) ≈ FinancialMonteCarlo.integral(ZeroRate(FinancialMonteCarlo.Curve([0.01, 0.02], T)).r, T)
-        @test_throws MethodError ZeroRate(FinancialMonteCarlo.Curve([0.01 0.02], T))
+        @test FinancialMonteCarlo.integral(ZeroRate(RateCurve(0.01:0.01:0.02, T)).r, T) ≈ FinancialMonteCarlo.integral(ZeroRate(RateCurve([0.01, 0.02], T)).r, T)
+        @test_throws MethodError ZeroRate(RateCurve([0.01 0.02], T))
         model = BlackScholesProcess(sigma)
-        @test FinancialMonteCarlo.with_parameters(model, view([0.3, 1.0], 1:1)).σ == 0.3
+        @test with_parameters(model, view([0.3, 1.0], 1:1)).σ == 0.3
     end
 end

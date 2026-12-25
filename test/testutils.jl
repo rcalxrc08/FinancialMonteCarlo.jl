@@ -17,7 +17,7 @@ const sigma = 0.2
 const Nsim = 10_000
 const Nstep = 30
 const mc = MonteCarloConfiguration(Nsim, Nstep)
-const mc_anti = MonteCarloConfiguration(Nsim, Nstep; sampling = FinancialMonteCarlo.AntitheticMC())
+const mc_anti = MonteCarloConfiguration(Nsim, Nstep; sampling = AntitheticMC())
 const rfCurve = ZeroRate(r)
 # The underlying of most tests, passed next to the model (#72)
 const und = Underlying(S0, d)
@@ -26,7 +26,7 @@ const und = Underlying(S0, d)
 const Nsim_small = 500
 const Nstep_small = 10
 const mc_small = MonteCarloConfiguration(Nsim_small, Nstep_small)
-const mc_small_anti = MonteCarloConfiguration(Nsim_small, Nstep_small; sampling = FinancialMonteCarlo.AntitheticMC())
+const mc_small_anti = MonteCarloConfiguration(Nsim_small, Nstep_small; sampling = AntitheticMC())
 
 # Black-Scholes reference prices for the market data above (also the limit of the mixture models). The forward, the
 # European and the binary European prices are the closed forms of FinancialToolbox; the others have none there, so

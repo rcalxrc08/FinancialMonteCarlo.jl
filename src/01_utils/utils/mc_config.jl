@@ -39,12 +39,12 @@ base_rng(states::AbstractVector{<:SeededRNG}) = copy(first(states).rng)
 Monte Carlo pricing method: the method argument of [`pricer`](@ref) and of the other metrics.
 
 # Arguments
-- `Nsim`: number of simulated paths, must be positive (and even for [`FinancialMonteCarlo.AntitheticMC`](@ref)).
+- `Nsim`: number of simulated paths, must be positive (and even for [`AntitheticMC`](@ref)).
 - `Nstep`: number of time steps of each path, must be positive.
-- `sampling`: an `AbstractSampling`: [`FinancialMonteCarlo.StandardMC`](@ref), [`FinancialMonteCarlo.AntitheticMC`](@ref),
-  [`FinancialMonteCarlo.SobolMC`](@ref) or [`FinancialMonteCarlo.ControlVariates`](@ref).
-- `mode`: an `AbstractMode`: [`FinancialMonteCarlo.SerialMode`](@ref), [`FinancialMonteCarlo.MultiThreading`](@ref),
-  [`FinancialMonteCarlo.MultiProcess`](@ref) (with `Distributed`) or [`FinancialMonteCarlo.CudaMode`](@ref) (with `CUDA`).
+- `sampling`: an `AbstractSampling`: [`FinancialMonteCarlo.StandardMC`](@ref), [`AntitheticMC`](@ref),
+  [`SobolMC`](@ref) or [`ControlVariates`](@ref).
+- `mode`: an `AbstractMode`: [`FinancialMonteCarlo.SerialMode`](@ref), [`MultiThreading`](@ref),
+  [`MultiProcess`](@ref) (with `Distributed`) or [`CudaMode`](@ref) (with `CUDA`).
 - `seed`: the seed of `rng`. With batches (`MultiThreading`, `MultiProcess`) batch `i` has seed `seed + i`, or
   `seed[i]` when `seed` is a vector with one seed per batch.
 - `rng`: the random number generator, any `Random.AbstractRNG`. Each batch draws from its own copy.
@@ -55,8 +55,8 @@ Monte Carlo pricing method: the method argument of [`pricer`](@ref) and of the o
 ```julia
 MonteCarloConfiguration(10_000, 30)
 MonteCarloConfiguration(10_000, 30; seed = 42)
-MonteCarloConfiguration(10_000, 30; sampling = FinancialMonteCarlo.AntitheticMC())
-MonteCarloConfiguration(10_000, 30; mode = FinancialMonteCarlo.MultiThreading())
+MonteCarloConfiguration(10_000, 30; sampling = AntitheticMC())
+MonteCarloConfiguration(10_000, 30; mode = MultiThreading())
 ```
 """
 struct MonteCarloConfiguration{samplingType <: AbstractSampling, modeType <: AbstractMode, stateType} <: AbstractMonteCarloConfiguration

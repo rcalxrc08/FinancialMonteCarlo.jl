@@ -46,7 +46,7 @@ using FinancialToolbox: blsdelta, blsrho
         end
 
         @testset "parallel shift of a curve" begin
-            flat_curve = ZeroRate(FinancialMonteCarlo.Curve([r, r, r], T))
+            flat_curve = ZeroRate(RateCurve([r, r, r], T))
             @test rho(model, und, flat_curve, mc, EuropeanOption(T, K), 1e-5) ≈ rho(model, und, rfCurve, mc, EuropeanOption(T, K), 1e-5) rtol = 1e-3
         end
     end
@@ -62,12 +62,12 @@ using FinancialToolbox: blsdelta, blsrho
         @test delta_32 ≈ delta_ref atol = 0.03
         @test rho_32 ≈ rho_ref atol = 2.5
         # on the same paths, whose number type is that of the prices
-        smile_32 = FinancialMonteCarlo.EuropeanOptionSmile(Float32(T), Float32[K, K+10], [true, false])
+        smile_32 = EuropeanOptionSmile(Float32(T), Float32[K, K+10], [true, false])
         deltas = delta(model_32, und_32, curve_32, mc, smile_32)
         @test deltas isa Vector{Float32}
         @test deltas[1] ≈ delta_32 rtol = 1e-3
         @test delta("A" → (model_32, und_32), curve_32, mc, "A" → eu_32, "A") ≈ delta_32 rtol = 1e-3
-        @test rho(model_32, und_32, ZeroRate(FinancialMonteCarlo.Curve(Float32[r, r, r], Float32(T))), mc, eu_32) ≈ rho_32 rtol = 1e-2
+        @test rho(model_32, und_32, ZeroRate(RateCurve(Float32[r, r, r], Float32(T))), mc, eu_32) ≈ rho_32 rtol = 1e-2
         # a given Float64 bump
         @test delta(model_32, und_32, curve_32, mc, eu_32, 0.05) isa Float32
         @test delta(model_32, und_32, curve_32, mc, eu_32, 0.05) ≈ delta_32 rtol = 1e-2

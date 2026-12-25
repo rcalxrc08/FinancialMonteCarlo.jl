@@ -7,7 +7,7 @@ worker_ids = addprocs(2; exeflags = "--project=$(Base.active_project())")
 @everywhere using FinancialMonteCarlo, ForwardDiff
 # Differentiated functions must exist on the workers. @everywhere defines them in Main.
 @everywhere begin
-    mp_config() = MonteCarloConfiguration(4000, 5; mode = FinancialMonteCarlo.MultiProcess(4), seed = [11, 12, 13, 14])
+    mp_config() = MonteCarloConfiguration(4000, 5; mode = MultiProcess(4), seed = [11, 12, 13, 14])
     mp_model() = BlackScholesProcess(0.2)
     mp_und(s) = Underlying(s, 0.01)
     mp_eu(k) = EuropeanOption(1.0, k)
@@ -24,13 +24,13 @@ end
     eu, fw = EuropeanOption(T, K), Forward(T)
     Nstep_ = 5
     seeds = [11, 12, 13, 14]
-    process(Nsim_, sampling = FMC.StandardMC(); kwargs...) = MonteCarloConfiguration(Nsim_, Nstep_; sampling = sampling, mode = FMC.MultiProcess(4), seed = seeds, kwargs...)
+    process(Nsim_, sampling = FMC.StandardMC(); kwargs...) = MonteCarloConfiguration(Nsim_, Nstep_; sampling = sampling, mode = MultiProcess(4), seed = seeds, kwargs...)
     mc_mp = process(4000)
     batches = [MonteCarloConfiguration(1000, Nstep_; seed = seed) for seed in seeds]
     on_serial(f) = mean(f(batch) for batch in batches)
 
     @testset "prices are the average of the serial batches" begin
-        smile = FMC.EuropeanOptionSmile(T, [90.0, 110.0], [true, false])
+        smile = EuropeanOptionSmile(T, [90.0, 110.0], [true, false])
         for payoffs in (eu, [eu, fw], smile, 2.0 * eu + fw)
             @test pricer(model, und, rfCurve, mc_mp, payoffs) ≈ on_serial(mc -> pricer(model, und, rfCurve, mc, payoffs))
         end
@@ -57,7 +57,7 @@ end
         Payoff = payoff(S, eu, rfCurve, mc_mp)
         @test variance(model, und, rfCurve, mc_mp, eu) ≈ var(Payoff)
         @test variance(model, und, rfCurve, mc_mp, [eu, fw])[1] ≈ var(Payoff)
-        @test length(variance(model, und, rfCurve, mc_mp, FMC.EuropeanOptionSmile(T, [90.0, 110.0], [true, false]))) == 2
+        @test length(variance(model, und, rfCurve, mc_mp, EuropeanOptionSmile(T, [90.0, 110.0], [true, false]))) == 2
         american = AmericanOption(T, K, false)
         for payoff_ in (eu, american)
             lower, upper = confinter(model, und, rfCurve, mc_mp, payoff_)
@@ -71,19 +71,19 @@ end
 
     @testset "paths and seeds" begin
         @test FMC.batch_sizes(process(10)) == [3, 3, 2, 2]
-        @test FMC.batch_sizes(process(10, FMC.AntitheticMC())) == [4, 2, 2, 2]
-        @test size(simulate(model, und, rfCurve, process(10, FMC.AntitheticMC()), T), 1) == 10
+        @test FMC.batch_sizes(process(10, AntitheticMC())) == [4, 2, 2, 2]
+        @test size(simulate(model, und, rfCurve, process(10, AntitheticMC()), T), 1) == 10
         @test_throws ArgumentError pricer(model, und, rfCurve, process(3), eu)
-        @test [state.seed for state in MonteCarloConfiguration(10, 1; mode = FMC.MultiProcess(2), seed = 5).rng] == [6, 7]
-        @test FMC.MultiProcess().nbatches == nworkers()
-        @test_throws DimensionMismatch MonteCarloConfiguration(10, 1; mode = FMC.MultiProcess(2), seed = [1])
-        @test_throws DomainError FMC.MultiProcess(0)
+        @test [state.seed for state in MonteCarloConfiguration(10, 1; mode = MultiProcess(2), seed = 5).rng] == [6, 7]
+        @test MultiProcess().nbatches == nworkers()
+        @test_throws DimensionMismatch MonteCarloConfiguration(10, 1; mode = MultiProcess(2), seed = [1])
+        @test_throws DomainError MultiProcess(0)
     end
 
     @testset "control variates" begin
         pilot = MonteCarloConfiguration(1000, Nstep_; seed = 1)
         for (variate, payoff_) in ((fw, eu), (eu, fw))
-            mc_cv = process(40_000, FMC.ControlVariates(variate, pilot))
+            mc_cv = process(40_000, ControlVariates(variate, pilot))
             price = pricer(model, und, rfCurve, mc_cv, payoff_)
             @test price == pricer(model, und, rfCurve, mc_cv, payoff_)
             @test abs(price - pricer(model, und, rfCurve, process(40_000), payoff_)) < 1.0
@@ -91,10 +91,10 @@ end
     end
 
     @testset "not supported" begin
-        @test_throws ArgumentError process(1024, FMC.SobolMC())
+        @test_throws ArgumentError process(1024, SobolMC())
         @test_throws ArgumentError process(4000; reseed = false)
-        @test_throws ArgumentError MonteCarloConfiguration(10, 1; mode = FMC.MultiProcess(2), rng = local_rng())
-        @test_throws MethodError FMC.MultiProcess(FMC.CudaMode())
+        @test_throws ArgumentError MonteCarloConfiguration(10, 1; mode = MultiProcess(2), rng = local_rng())
+        @test_throws MethodError MultiProcess(CudaMode())
     end
 
     @testset "forward automatic differentiation" begin

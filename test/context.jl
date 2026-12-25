@@ -2,7 +2,7 @@
 # a contract lists exists, every file the module includes and every reference is reached from a contract, every contract
 # is routed from the root CONTEXT.md, and state/STATUS.md has its sections. A moved or added file without its contract
 # fails here instead of leaving the map stale. Untracked experiments under src/ are not checked: only included files.
-using Test
+using Test, FinancialMonteCarlo
 
 @testset "Context layers" begin
     root = normpath(joinpath(@__DIR__, ".."))
@@ -45,6 +45,15 @@ using Test
     for file in readdir(joinpath(root, "references"))
         path = "references/$file"
         @test path in listed || occursin(path, layer0) || occursin(file, routing) || error("$path is reached from no contract, nor CONTEXT.md, nor CLAUDE.md")
+    end
+    # Every name of the API reference is exported, or public (a keyword of Julia 1.11), under the name the page gives (#138)
+    if VERSION >= v"1.11"
+        for block in eachmatch(r"```@docs\r?\n(.*?)```"s, read(joinpath(root, "docs", "src", "api.md"), String)), entry in split(block.captures[1])
+            name = Symbol(replace(entry, "$pkg." => ""))
+            exported = !startswith(entry, "$pkg.")
+            @test (exported ? Base.isexported : Base.ispublic)(FinancialMonteCarlo, name) || error("$entry of api.md is not $(exported ? "exported" : "public")")
+            @test exported == Base.isexported(FinancialMonteCarlo, name) || error("$entry of api.md is exported")
+        end
     end
     status = joinpath(root, "state", "STATUS.md")
     @test isfile(status) || error("state/STATUS.md is missing")

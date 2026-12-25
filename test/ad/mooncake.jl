@@ -8,7 +8,7 @@ using Mooncake, ForwardDiff, Random
     @testset "curves from vectors (#109)" begin
         # curves built from vectors inside the function: one dynamic dispatch on the number of nodes, then static code (#109)
         times = [0.0, 0.5, 1.0, 2.0]
-        curve_cases = (x -> FinancialMonteCarlo.integral(FinancialMonteCarlo.Curve(x, 2.0), 0.7), x -> FinancialMonteCarlo.integral(FinancialMonteCarlo.Curve(x, times), 1.3), x -> FinancialMonteCarlo.integral(FinancialMonteCarlo.Curve([0.01, 0.02, 0.03, 0.02], x), 1.3), x -> FinancialMonteCarlo.integral(FinancialMonteCarlo.ImpliedCurve(x, [0.5, 1.0, 2.0, 3.0]), 1.7), x -> FinancialMonteCarlo.integral(Underlying(S0, FinancialMonteCarlo.Curve(x, 2.0)).d, 0.7))
+        curve_cases = (x -> FinancialMonteCarlo.integral(RateCurve(x, 2.0), 0.7), x -> FinancialMonteCarlo.integral(RateCurve(x, times), 1.3), x -> FinancialMonteCarlo.integral(RateCurve([0.01, 0.02, 0.03, 0.02], x), 1.3), x -> FinancialMonteCarlo.integral(ImpliedCurve(x, [0.5, 1.0, 2.0, 3.0]), 1.7), x -> FinancialMonteCarlo.integral(Underlying(S0, RateCurve(x, 2.0)).d, 0.7))
         x_cases = ([0.01, 0.02, 0.03, 0.02], [0.01, 0.02, 0.03, 0.02], [0.0, 0.4, 1.1, 2.0], [0.01, 0.012, 0.015, 0.02], [0.01, 0.02, 0.03, 0.02])
         @testset "case $k" for (k, (f, x)) in enumerate(zip(curve_cases, x_cases))
             g_ref = ForwardDiff.gradient(f, x)
@@ -41,7 +41,7 @@ using Mooncake, ForwardDiff, Random
 
     @testset "a surface of options (#83, #120)" begin
         # the surface of test/metrics/surfaces.jl, whose ForwardDiff gradient is checked there against the smiles
-        surface = FinancialMonteCarlo.EuropeanOptionSurface([0.25, 0.5, 1.0], [[90.0, 100.0], [80.0, 100.0, 120.0], [100.0]], [[false, true], [false, true, true], [true]])
+        surface = EuropeanOptionSurface([0.25, 0.5, 1.0], [[90.0, 100.0], [80.0, 100.0, 120.0], [100.0]], [[false, true], [false, true, true], [true]])
         f(x) = sum(pricer(BlackScholesProcess(x[2]), Underlying(x[1], d), ZeroRate(x[3]), mc_xo, surface))
         x0 = [S0, sigma, r]
         cache = Mooncake.prepare_gradient_cache(f, x0)
@@ -66,11 +66,11 @@ using Mooncake, ForwardDiff, Random
         # every kernel with a rule in the extension (bm_step!, exp_paths!, affine_carry!, add_carry!, heston_step!,
         # lnm_step!, add_jump_sizes!, path_range), antithetic, with a rate curve and three payoffs on the same paths
         x0 = [S0, sigma, r, d]
-        mc_anti_xo = MonteCarloConfiguration(200, Nstep_small; sampling = FinancialMonteCarlo.AntitheticMC(), rng = Xoshiro())
+        mc_anti_xo = MonteCarloConfiguration(200, Nstep_small; sampling = AntitheticMC(), rng = Xoshiro())
         legs = EuropeanOption(T, K) + AsianFixedStrikeOption(T, K) + BarrierOptionDownOut(T, K, 85.0)
         models = (x -> BlackScholesProcess(x[2]), x -> BachelierProcess(100 * x[2]), x -> HestonProcess(0.5, x[2], 0.0, 2.0, -0.7, 0.04), x -> KouProcess(x[2], 3.0, 0.3, 30.0, 20.0), x -> MertonProcess(x[2], 3.0, -0.05, 0.1), x -> LogNormalMixture((x[2], 0.3), (0.5,)), x -> ShiftedProcess(BlackScholesProcess(x[2]), 0.2))
         @testset "model $k" for (k, build) in enumerate(models)
-            f(x) = pricer(build(x), Underlying(x[1], x[4]), ZeroRate(FinancialMonteCarlo.Curve([x[3], 2 * x[3]], T)), mc_anti_xo, legs)
+            f(x) = pricer(build(x), Underlying(x[1], x[4]), ZeroRate(RateCurve([x[3], 2 * x[3]], T)), mc_anti_xo, legs)
             g_ref = ForwardDiff.gradient(f, x0)
             cache = Mooncake.prepare_gradient_cache(f, x0)
             _, (_, g) = Mooncake.value_and_gradient!!(cache, f, x0)
@@ -84,7 +84,7 @@ using Mooncake, ForwardDiff, Random
         # x = [S_1, σ_1, σ_2, ρ, r]: the correlated steps are one bm_step! per normal, so its rule covers them
         x0 = [S0, 0.2, 0.3, 0.5, r]
         und_2 = Underlying(90.0)
-        @testset "$(nameof(typeof(sampling)))" for sampling in (FinancialMonteCarlo.AntitheticMC(), FinancialMonteCarlo.SobolMC())
+        @testset "$(nameof(typeof(sampling)))" for sampling in (AntitheticMC(), SobolMC())
             mc_nd = MonteCarloConfiguration(128, Nstep_small; sampling = sampling, rng = Xoshiro())
             function f(x)
                 model, unds = MultivariateBlackScholesProcess((x[2], x[3]), (x[4],)), (Underlying(x[1], d), und_2)
@@ -103,7 +103,7 @@ using Mooncake, ForwardDiff, Random
     @testset "SobolMC: the points have a rule (#97)" begin
         # Sobol.next! bitcasts integers to floats: the point is drawn by the primal, with a zero tangent
         x0 = [S0, sigma, r, d]
-        mc_sobol = MonteCarloConfiguration(128, Nstep_small; sampling = FinancialMonteCarlo.SobolMC())
+        mc_sobol = MonteCarloConfiguration(128, Nstep_small; sampling = SobolMC())
         legs = EuropeanOption(T, K) + AsianFixedStrikeOption(T, K)
         models = (x -> BlackScholesProcess(x[2]), x -> HestonProcess(0.5, x[2], 0.0, 2.0, -0.7, 0.04), x -> KouProcess(x[2], 3.0, 0.3, 30.0, 20.0), x -> MertonProcess(x[2], 3.0, -0.05, 0.1), x -> LogNormalMixture((x[2], 0.3), (0.5,)), x -> VarianceGammaProcess(x[2], 0.1, 0.2))
         @testset "model $k" for (k, build) in enumerate(models)

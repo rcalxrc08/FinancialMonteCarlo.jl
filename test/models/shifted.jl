@@ -7,14 +7,14 @@ using FinancialToolbox: blsprice
     model = ShiftedProcess(BlackScholesProcess(sigma), α)
 
     @testset "construction and parameters" begin
-        @test FinancialMonteCarlo.get_parameters(model) === (σ = sigma, α = α)
+        @test get_parameters(model) === (σ = sigma, α = α)
         # a flat merge, split back by with_parameters; a name left out keeps its value
-        @test FinancialMonteCarlo.with_parameters(model, (σ = 0.3, α = 0.1)) == ShiftedProcess(BlackScholesProcess(0.3), 0.1)
-        @test FinancialMonteCarlo.with_parameters(model, (α = 0.1,)).model.σ == sigma
-        @test FinancialMonteCarlo.with_parameters(model, (σ = 0.3,)).α == α
-        new_model = FinancialMonteCarlo.with_parameters(model, [0.3, 0.1])
+        @test with_parameters(model, (σ = 0.3, α = 0.1)) == ShiftedProcess(BlackScholesProcess(0.3), 0.1)
+        @test with_parameters(model, (α = 0.1,)).model.σ == sigma
+        @test with_parameters(model, (σ = 0.3,)).α == α
+        new_model = with_parameters(model, [0.3, 0.1])
         @test (new_model.model.σ, new_model.α) == (0.3, 0.1)
-        @test_throws DimensionMismatch FinancialMonteCarlo.with_parameters(model, [0.3])
+        @test_throws DimensionMismatch with_parameters(model, [0.3])
         @test_throws DomainError ShiftedProcess(BlackScholesProcess(sigma), 1.0)
         @test occursin("ShiftedProcess", capture_stdout(() -> display(model)))
     end
@@ -22,7 +22,7 @@ using FinancialToolbox: blsprice
     @testset "displaced Black-Scholes against the formula" begin
         # S_T - α F is a GBM started from (1 - α) S0: a call on S_T is a call on it with strike K - α F
         F = S0 * exp((r - d) * T)
-        mc_sobol = MonteCarloConfiguration(2^17, 1; sampling = FinancialMonteCarlo.SobolMC())
+        mc_sobol = MonteCarloConfiguration(2^17, 1; sampling = SobolMC())
         for strike in (80.0, K, 120.0), isCall in (true, false)
             @test abs(pricer(model, und, rfCurve, mc_sobol, EuropeanOption(T, strike, isCall)) - blsprice((1 - α) * S0, strike - α * F, r, T, sigma, d, isCall)) < 1e-2
         end
@@ -46,10 +46,10 @@ using FinancialToolbox: blsprice
         # the forward is unchanged, and on the same seed the shifted call is cheaper: the payoff is convex
         @test abs(pricer(shifted, und, rfCurve, mc_anti, Forward(T)) - S0 * exp(-d * T)) < 0.5
         @test pricer(shifted, und, rfCurve, mc, EuropeanOption(T, K)) < pricer(inner, und, rfCurve, mc, EuropeanOption(T, K))
-        for config in (mc_small, mc_small_anti, MonteCarloConfiguration(Nsim_small, Nstep_small; sampling = FinancialMonteCarlo.SobolMC()))
+        for config in (mc_small, mc_small_anti, MonteCarloConfiguration(Nsim_small, Nstep_small; sampling = SobolMC()))
             check_prices(shifted, und, rfCurve, config, standard_payoffs())
         end
-        check_prices(shifted, und, ZeroRate(FinancialMonteCarlo.Curve([0.01, 0.02], T)), mc_small, standard_payoffs())
+        check_prices(shifted, und, ZeroRate(RateCurve([0.01, 0.02], T)), mc_small, standard_payoffs())
     end
 
     @testset "Float32" begin

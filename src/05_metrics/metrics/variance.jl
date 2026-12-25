@@ -3,12 +3,12 @@
 
 Variance of the discounted payoff per path (a vector for a vector of payoffs or a smile), such that the variance of the
 price estimate is this value divided by the number of paths `Nsim`. With [`FinancialMonteCarlo.StandardMC`](@ref) it is
-the sample variance of the paths; with [`FinancialMonteCarlo.AntitheticMC`](@ref) the paths of a pair `(Z, -Z)` are
+the sample variance of the paths; with [`AntitheticMC`](@ref) the paths of a pair `(Z, -Z)` are
 correlated, so it is twice the sample variance of the averages of the `Nsim / 2` pairs (#76): smaller than the
 variance of the paths for a monotone payoff, larger for an even one (a straddle), for which antithetic sampling
-increases the error. With [`FinancialMonteCarlo.ControlVariates`](@ref) it is the variance of the estimator
+increases the error. With [`ControlVariates`](@ref) it is the variance of the estimator
 `X + c (V - E[V])` on the main run (the reduced one), its samples those of the inner sampling. With
-[`FinancialMonteCarlo.SobolMC`](@ref) the points are not independent and this is not an error estimate.
+[`SobolMC`](@ref) the points are not independent and this is not an error estimate.
 
 # Arguments
 - `mcProcess`: the model.

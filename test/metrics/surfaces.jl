@@ -18,7 +18,7 @@ Adapt.adapt_storage(::ToFloat32, x::AbstractArray{Float64}) = Float32.(x)
     calls = [[false, true], [false, true, true], [true]]
     model, und, rfCurve = BlackScholesProcess(sigma), Underlying(S0, d), ZeroRate(r)
 
-    @testset "$(nameof(Surface))" for (Surface, Smile) in ((FMC.EuropeanOptionSurface, FMC.EuropeanOptionSmile), (FMC.BinaryEuropeanOptionSurface, FMC.BinaryEuropeanOptionSmile))
+    @testset "$(nameof(Surface))" for (Surface, Smile) in ((EuropeanOptionSurface, EuropeanOptionSmile), (BinaryEuropeanOptionSurface, BinaryEuropeanOptionSmile))
         surface = Surface(Ts, Ks, calls)
         smiles = [Smile(Ts[i], Ks[i], calls[i]) for i in eachindex(Ts)]
 
@@ -67,7 +67,7 @@ Adapt.adapt_storage(::ToFloat32, x::AbstractArray{Float64}) = Float32.(x)
     end
 
     @testset "gradients through a surface: ForwardDiff" begin
-        surface = FMC.EuropeanOptionSurface(Ts, Ks, calls)
+        surface = EuropeanOptionSurface(Ts, Ks, calls)
         mc_xo = MonteCarloConfiguration(200, Nstep_small; rng = Xoshiro())
         f(x) = sum(pricer(BlackScholesProcess(x[2]), Underlying(x[1], d), ZeroRate(x[3]), mc_xo, surface))
         f_smiles(x) = sum(sum(pricer(BlackScholesProcess(x[2]), Underlying(x[1], d), ZeroRate(x[3]), mc_xo, smile)) for smile in FMC.smiles(surface))

@@ -139,8 +139,8 @@ On a multivariate model ([`MultivariateBlackScholesProcess`](@ref)), whose compo
 ## Smiles
 
 ```julia
-FinancialMonteCarlo.EuropeanOptionSmile(T, K, isCall)         # K, isCall: vectors
-FinancialMonteCarlo.BinaryEuropeanOptionSmile(T, K, isCall)
+EuropeanOptionSmile(T, K, isCall)         # K, isCall: vectors
+BinaryEuropeanOptionSmile(T, K, isCall)
 ```
 
 The European options of one maturity and several strikes, priced on the same paths: the metrics return one value

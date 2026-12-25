@@ -20,13 +20,13 @@ pricer(model, und, rfCurve, mcConfig, exotics)
 # ## Smiles
 # A smile is a set of European (or binary) options with the same maturity and different strikes,
 # all priced on the same paths.
-smile = FinancialMonteCarlo.EuropeanOptionSmile(T, [80.0, 90.0, 100.0, 110.0, 120.0], [false, false, true, true, true])
+smile = EuropeanOptionSmile(T, [80.0, 90.0, 100.0, 110.0, 120.0], [false, false, true, true, true])
 pricer(model, und, rfCurve, mcConfig, smile)
 
 # A smile prices many strikes on a single simulation, so a whole price curve costs one run:
 strikes = collect(70.0:2.0:130.0)
-calls = pricer(model, und, rfCurve, mcConfig, FinancialMonteCarlo.EuropeanOptionSmile(T, strikes, fill(true, length(strikes))))
-puts = pricer(model, und, rfCurve, mcConfig, FinancialMonteCarlo.EuropeanOptionSmile(T, strikes, fill(false, length(strikes))))
+calls = pricer(model, und, rfCurve, mcConfig, EuropeanOptionSmile(T, strikes, fill(true, length(strikes))))
+puts = pricer(model, und, rfCurve, mcConfig, EuropeanOptionSmile(T, strikes, fill(false, length(strikes))))
 plot(strikes, calls; color = "#2a78d6", label = "calls", legend = :top, xlabel = "strike", ylabel = "price", title = "European options by strike, one simulation per curve")
 plot!(strikes, puts; color = "#eb6834", label = "puts")
 annotate!([(strikes[3], calls[3], text("calls", 9, "#2a78d6", :left, :bottom)), (strikes[end-5], puts[end-5], text("puts", 9, "#eb6834", :right, :bottom))])
@@ -41,8 +41,8 @@ using FinancialToolbox: blsimpv
 
 smile_strikes = collect(70.0:5.0:140.0)
 otm_is_call = smile_strikes .>= S0
-otm_smile = FinancialMonteCarlo.EuropeanOptionSmile(T, smile_strikes, otm_is_call)
-mcSmile = MonteCarloConfiguration(100_000, 100; sampling = FinancialMonteCarlo.AntitheticMC())
+otm_smile = EuropeanOptionSmile(T, smile_strikes, otm_is_call)
+mcSmile = MonteCarloConfiguration(100_000, 100; sampling = AntitheticMC())
 smile_models = (("Black-Scholes", model, "#2a78d6"), ("Heston, ρ = -0.7", HestonProcess(0.5, 0.2, 0.0, 2.0, -0.7, 0.04), "#eb6834"), ("Kou", KouProcess(0.2, 5.0, 0.3, 30.0, 20.0), "#1baf7a"), ("Variance Gamma", VarianceGammaProcess(0.2, -0.1, 0.2), "#eda100"))
 plot(; legend = :bottomleft, xlabel = "strike", ylabel = "implied volatility", title = "Implied volatility by strike, one year maturity")
 for (name, m, colour) in smile_models

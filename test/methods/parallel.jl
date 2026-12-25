@@ -1,11 +1,12 @@
 include("../testutils.jl")
+using FinancialMonteCarlo: BrownianMotion
 using Distributed, ForwardDiff, Random, Statistics, VectorizedRNG
 
 @testset "Parallel modes and RNGs" begin
     model = BlackScholesProcess(sigma)
     eu = EuropeanOption(T, K)
 
-    @testset "$name" for (name, mc_par) in [("MultiThreading", MonteCarloConfiguration(Nsim, Nstep; mode = FinancialMonteCarlo.MultiThreading())), ("MultiProcess", MonteCarloConfiguration(Nsim, Nstep; mode = FinancialMonteCarlo.MultiProcess())), ("VectorizedRNG", MonteCarloConfiguration(Nsim, Nstep; seed = 10, rng = local_rng()))]
+    @testset "$name" for (name, mc_par) in [("MultiThreading", MonteCarloConfiguration(Nsim, Nstep; mode = MultiThreading())), ("MultiProcess", MonteCarloConfiguration(Nsim, Nstep; mode = MultiProcess())), ("VectorizedRNG", MonteCarloConfiguration(Nsim, Nstep; seed = 10, rng = local_rng()))]
         @test abs(pricer(model, und, rfCurve, mc_par, eu) - BS_CALL_REF.eu) < 1.0
         prices = pricer(model, und, rfCurve, mc_par, [eu, eu])
         @test prices[1] ≈ prices[2]
@@ -19,7 +20,7 @@ end
     eu, fw = EuropeanOption(T, K), Forward(T)
     Nstep_ = 5
     seeds = [11, 12, 13, 14]
-    threaded(Nsim_, sampling = FMC.StandardMC(); kwargs...) = MonteCarloConfiguration(Nsim_, Nstep_; sampling = sampling, mode = FMC.MultiThreading(4), seed = seeds, kwargs...)
+    threaded(Nsim_, sampling = FMC.StandardMC(); kwargs...) = MonteCarloConfiguration(Nsim_, Nstep_; sampling = sampling, mode = MultiThreading(4), seed = seeds, kwargs...)
     mc_mt = threaded(4000)
     batches = [MonteCarloConfiguration(1000, Nstep_; seed = seed) for seed in seeds]
     on_serial(f) = mean(f(batch) for batch in batches)
@@ -29,7 +30,7 @@ end
     end
 
     @testset "prices are the average of the serial batches" begin
-        smile = FMC.EuropeanOptionSmile(T, [90.0, 110.0], [true, false])
+        smile = EuropeanOptionSmile(T, [90.0, 110.0], [true, false])
         for payoffs in (eu, [eu, fw], smile, 2.0 * eu + fw)
             @test pricer(model, und, rfCurve, mc_mt, payoffs) ≈ on_serial(mc -> pricer(model, und, rfCurve, mc, payoffs))
         end
@@ -62,7 +63,7 @@ end
     end
 
     @testset "reproducible with $name" for (name, rng) in (("MersenneTwister", MersenneTwister()), ("Xoshiro", Xoshiro()), ("default_rng", Random.default_rng()))
-        mc_rng = MonteCarloConfiguration(1000, Nstep_; mode = FMC.MultiThreading(4), seed = seeds, rng = rng)
+        mc_rng = MonteCarloConfiguration(1000, Nstep_; mode = MultiThreading(4), seed = seeds, rng = rng)
         prices = [pricer(model, und, rfCurve, mc_rng, eu) for _ = 1:50]
         @test allequal(prices)
     end
@@ -87,20 +88,20 @@ end
 
     @testset "paths" begin
         @test FMC.batch_sizes(threaded(10)) == [3, 3, 2, 2]
-        @test FMC.batch_sizes(threaded(10, FMC.AntitheticMC())) == [4, 2, 2, 2]
+        @test FMC.batch_sizes(threaded(10, AntitheticMC())) == [4, 2, 2, 2]
         @test size(simulate(model, und, rfCurve, threaded(10), T), 1) == 10
-        @test size(simulate(model, und, rfCurve, threaded(10, FMC.AntitheticMC()), T), 1) == 10
+        @test size(simulate(model, und, rfCurve, threaded(10, AntitheticMC()), T), 1) == 10
         @test abs(pricer(model, und, rfCurve, threaded(40_002), eu) - BS_CALL_REF.eu) < 1.0
         @test_throws ArgumentError pricer(model, und, rfCurve, threaded(3), eu)
-        @test_throws ArgumentError pricer(model, und, rfCurve, threaded(6, FMC.AntitheticMC()), eu)
+        @test_throws ArgumentError pricer(model, und, rfCurve, threaded(6, AntitheticMC()), eu)
     end
 
     @testset "seeds" begin
-        @test [state.seed for state in MonteCarloConfiguration(10, 1; mode = FMC.MultiThreading(2), seed = 5).rng] == [6, 7]
-        @test length(MonteCarloConfiguration(10, 1; mode = FMC.MultiThreading()).rng) == Threads.nthreads()
-        @test_throws DimensionMismatch MonteCarloConfiguration(10, 1; mode = FMC.MultiThreading(2), seed = [1])
+        @test [state.seed for state in MonteCarloConfiguration(10, 1; mode = MultiThreading(2), seed = 5).rng] == [6, 7]
+        @test length(MonteCarloConfiguration(10, 1; mode = MultiThreading()).rng) == Threads.nthreads()
+        @test_throws DimensionMismatch MonteCarloConfiguration(10, 1; mode = MultiThreading(2), seed = [1])
         @test_throws ArgumentError MonteCarloConfiguration(10, 1; seed = [1, 2])
-        @test_throws DomainError FMC.MultiThreading(0)
+        @test_throws DomainError MultiThreading(0)
     end
 
     @testset "reseed = false continues the streams of the batches" begin
@@ -113,12 +114,12 @@ end
     @testset "control variates" begin
         pilot = MonteCarloConfiguration(1000, Nstep_; seed = 1)
         for (variate, payoff_) in ((fw, eu), (eu, fw))
-            mc_cv = threaded(40_000, FMC.ControlVariates(variate, pilot))
+            mc_cv = threaded(40_000, ControlVariates(variate, pilot))
             price = pricer(model, und, rfCurve, mc_cv, payoff_)
             @test price == pricer(model, und, rfCurve, mc_cv, payoff_)
             @test abs(price - pricer(model, und, rfCurve, threaded(40_000), payoff_)) < 1.0
         end
-        cv_method = FMC.ControlVariates(fw, pilot)
+        cv_method = ControlVariates(fw, pilot)
         price = pricer(model, und, rfCurve, threaded(4000, cv_method), eu)
         # the moments of the estimator pooled over the batches, with one pilot for all of them (#88)
         mean_, var_ = FMC.mean_and_variance(model, und, rfCurve, threaded(4000, cv_method), eu)
@@ -132,10 +133,10 @@ end
     end
 
     @testset "not supported" begin
-        @test_throws ArgumentError threaded(1024, FMC.SobolMC())
-        @test_throws ArgumentError threaded(1024, FMC.ControlVariates(fw, MonteCarloConfiguration(100, 1), FMC.SobolMC()))
-        @test_throws MethodError FMC.MultiThreading(FMC.CudaMode())
-        @test_throws ArgumentError MonteCarloConfiguration(10, 1; mode = FMC.MultiThreading(2), rng = local_rng())
+        @test_throws ArgumentError threaded(1024, SobolMC())
+        @test_throws ArgumentError threaded(1024, ControlVariates(fw, MonteCarloConfiguration(100, 1), SobolMC()))
+        @test_throws MethodError MultiThreading(CudaMode())
+        @test_throws ArgumentError MonteCarloConfiguration(10, 1; mode = MultiThreading(2), rng = local_rng())
     end
 
     @testset "forward automatic differentiation" begin
@@ -152,7 +153,7 @@ end
 
 # CudaMode exists without CUDA, so that the package extensions of other packages can dispatch on it.
 @testset "CudaMode without CUDA" begin
-    mode = FinancialMonteCarlo.CudaMode()
+    mode = CudaMode()
     @test mode isa FinancialMonteCarlo.AbstractMode
     @test_throws ArgumentError MonteCarloConfiguration(10, 1; mode = mode)
 end

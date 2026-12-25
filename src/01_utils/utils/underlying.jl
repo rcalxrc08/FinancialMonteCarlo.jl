@@ -7,15 +7,15 @@ abstract type AbstractUnderlying end
 
 Spot price `S0` and continuous dividend yield `d` of an asset, passed next to the model to every entry point
 (`pricer(model, underlying, zeroCurve, method, payoff)`): the models hold only their parameters (#72).
-`d` is either a number or a time dependent curve (see [`FinancialMonteCarlo.Curve`](@ref) and
-[`FinancialMonteCarlo.ImpliedCurve`](@ref)): one type, whose methods dispatch on the type of `d` where they differ.
+`d` is either a number or a time dependent curve (see [`RateCurve`](@ref) and
+[`ImpliedCurve`](@ref)): one type, whose methods dispatch on the type of `d` where they differ.
 `S0` must be non negative.
 
 # Examples
 ```julia
 Underlying(100.0)
 Underlying(100.0, 0.01)
-Underlying(100.0, FinancialMonteCarlo.Curve([0.01, 0.02], 1.0))
+Underlying(100.0, RateCurve([0.01, 0.02], 1.0))
 ```
 """
 struct Underlying{S <: Number, D <: Rate} <: AbstractUnderlying

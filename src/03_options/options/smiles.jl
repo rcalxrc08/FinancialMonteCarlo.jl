@@ -39,3 +39,5 @@ method can specialize them to price every quote at once. `FinancialMonteCarlo.sm
 
 The [`BinaryEuropeanOptionSmile`](@ref)s of several maturities, as [`EuropeanOptionSurface`](@ref).
 """ BinaryEuropeanOptionSurface
+
+export EuropeanOptionSmile, BinaryEuropeanOptionSmile, EuropeanOptionSurface, BinaryEuropeanOptionSurface

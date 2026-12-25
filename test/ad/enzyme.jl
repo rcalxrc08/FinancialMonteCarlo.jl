@@ -6,7 +6,7 @@ using Enzyme, ForwardDiff, Random
     @testset "curves from vectors (#109)" begin
         # curves built from vectors inside the function: one dynamic dispatch on the number of nodes, then static code (#109)
         times = [0.0, 0.5, 1.0, 2.0]
-        curve_cases = (x -> FinancialMonteCarlo.integral(FinancialMonteCarlo.Curve(x, 2.0), 0.7), x -> FinancialMonteCarlo.integral(FinancialMonteCarlo.Curve(x, times), 1.3), x -> FinancialMonteCarlo.integral(FinancialMonteCarlo.Curve([0.01, 0.02, 0.03, 0.02], x), 1.3), x -> FinancialMonteCarlo.integral(FinancialMonteCarlo.ImpliedCurve(x, [0.5, 1.0, 2.0, 3.0]), 1.7), x -> FinancialMonteCarlo.integral(Underlying(S0, FinancialMonteCarlo.Curve(x, 2.0)).d, 0.7))
+        curve_cases = (x -> FinancialMonteCarlo.integral(RateCurve(x, 2.0), 0.7), x -> FinancialMonteCarlo.integral(RateCurve(x, times), 1.3), x -> FinancialMonteCarlo.integral(RateCurve([0.01, 0.02, 0.03, 0.02], x), 1.3), x -> FinancialMonteCarlo.integral(ImpliedCurve(x, [0.5, 1.0, 2.0, 3.0]), 1.7), x -> FinancialMonteCarlo.integral(Underlying(S0, RateCurve(x, 2.0)).d, 0.7))
         x_cases = ([0.01, 0.02, 0.03, 0.02], [0.01, 0.02, 0.03, 0.02], [0.0, 0.4, 1.1, 2.0], [0.01, 0.012, 0.015, 0.02], [0.01, 0.02, 0.03, 0.02])
         @testset "case $k" for (k, (f, x)) in enumerate(zip(curve_cases, x_cases))
             g_ref = ForwardDiff.gradient(f, x)
@@ -39,7 +39,7 @@ using Enzyme, ForwardDiff, Random
         @test Enzyme.gradient(mode, Enzyme.Const(f), x0)[1] ≈ ForwardDiff.gradient(f, x0) rtol = 1e-10
         # a surface of options (#83, #120), that of test/metrics/surfaces.jl, whose ForwardDiff gradient is checked there
         # against the smiles; the constant smiles next to the active prices also need runtime activity on Julia 1.10
-        surface = FinancialMonteCarlo.EuropeanOptionSurface([0.25, 0.5, 1.0], [[90.0, 100.0], [80.0, 100.0, 120.0], [100.0]], [[false, true], [false, true, true], [true]])
+        surface = EuropeanOptionSurface([0.25, 0.5, 1.0], [[90.0, 100.0], [80.0, 100.0, 120.0], [100.0]], [[false, true], [false, true, true], [true]])
         f_surface(x) = sum(pricer(BlackScholesProcess(x[2]), Underlying(x[1], d), ZeroRate(x[3]), mc_xo, surface))
         x1 = [S0, sigma, r]
         @test Enzyme.gradient(mode, Enzyme.Const(f_surface), x1)[1] ≈ ForwardDiff.gradient(f_surface, x1) rtol = 1e-8
@@ -65,13 +65,13 @@ using Enzyme, ForwardDiff, Random
         # every kernel with a rule in the extension (bm_step!, exp_paths!, affine_carry!, add_carry!, heston_step!,
         # lnm_step!, add_jump_sizes!, path_range), antithetic, with a rate curve and three payoffs on the same paths
         x0 = [S0, sigma, r, d]
-        mc_anti_xo = MonteCarloConfiguration(200, Nstep_small; sampling = FinancialMonteCarlo.AntitheticMC(), rng = Xoshiro())
+        mc_anti_xo = MonteCarloConfiguration(200, Nstep_small; sampling = AntitheticMC(), rng = Xoshiro())
         # the three payoffs priced one by one: a position of payoffs of different types holds them in an abstract vector,
         # which Enzyme does not differentiate (#65)
         legs = (EuropeanOption(T, K), AsianFixedStrikeOption(T, K), BarrierOptionDownOut(T, K, 85.0))
         models = (x -> BlackScholesProcess(x[2]), x -> BachelierProcess(100 * x[2]), x -> HestonProcess(0.5, x[2], 0.0, 2.0, -0.7, 0.04), x -> KouProcess(x[2], 3.0, 0.3, 30.0, 20.0), x -> MertonProcess(x[2], 3.0, -0.05, 0.1), x -> LogNormalMixture((x[2], 0.3), (0.5,)), x -> ShiftedProcess(BlackScholesProcess(x[2]), 0.2))
         @testset "model $k" for (k, build) in enumerate(models)
-            f(x) = sum(leg -> pricer(build(x), Underlying(x[1], x[4]), ZeroRate(FinancialMonteCarlo.Curve([x[3], 2 * x[3]], T)), mc_anti_xo, leg), legs)
+            f(x) = sum(leg -> pricer(build(x), Underlying(x[1], x[4]), ZeroRate(RateCurve([x[3], 2 * x[3]], T)), mc_anti_xo, leg), legs)
             g_ref = ForwardDiff.gradient(f, x0)
             @test Enzyme.gradient(Enzyme.Reverse, Enzyme.Const(f), x0)[1] ≈ g_ref rtol = 1e-10
             @test collect(Enzyme.gradient(Enzyme.Forward, Enzyme.Const(f), x0)[1]) ≈ g_ref rtol = 1e-10
@@ -82,7 +82,7 @@ using Enzyme, ForwardDiff, Random
         # x = [S_1, σ_1, σ_2, ρ, r]: the correlated steps are one bm_step! per normal, so its rule covers them
         x0 = [S0, 0.2, 0.3, 0.5, r]
         und_2 = Underlying(90.0)
-        @testset "$(nameof(typeof(sampling)))" for sampling in (FinancialMonteCarlo.AntitheticMC(), FinancialMonteCarlo.SobolMC())
+        @testset "$(nameof(typeof(sampling)))" for sampling in (AntitheticMC(), SobolMC())
             mc_nd = MonteCarloConfiguration(128, Nstep_small; sampling = sampling, rng = Xoshiro())
             function f(x)
                 model, unds = MultivariateBlackScholesProcess((x[2], x[3]), (x[4],)), (Underlying(x[1], d), und_2)
@@ -100,15 +100,15 @@ using Enzyme, ForwardDiff, Random
         # the nodes of a Curve are SVectors: an Underlying on a curve is isbits, so a model built from active parameters
         # and passed with it holds no constant heap memory next to the active numbers (EnzymeRuntimeActivityError with
         # Vector nodes)
-        underlying = Underlying(S0, FinancialMonteCarlo.ImpliedCurve([0.01, 0.012, 0.015], [0.5, 1.0, 2.0]))
+        underlying = Underlying(S0, ImpliedCurve([0.01, 0.012, 0.015], [0.5, 1.0, 2.0]))
         @noinline escape(m, u) = m.σ * u.S0 # the model escapes into a call, as in every pricer
         f_one(x) = escape(BlackScholesProcess(x[1]), underlying)
         @test Enzyme.gradient(Enzyme.Reverse, Enzyme.Const(f_one), [sigma])[1] ≈ [S0]
         # nested models rebuilt by with_parameters, as FinancialCalibrator's vol_errors does
         shifted = ShiftedProcess(LogNormalMixture((0.2, 0.3), (0.6,)), 0.1)
         @noinline escape_mixture(m, u) = m.model.η[1] * u.S0 + m.model.λ[1] * m.α
-        f_nested(x) = escape_mixture(FinancialMonteCarlo.with_parameters(shifted, x), underlying)
-        x0 = FinancialMonteCarlo.parameter_vector(FinancialMonteCarlo.get_parameters(shifted))
+        f_nested(x) = escape_mixture(with_parameters(shifted, x), underlying)
+        x0 = FinancialMonteCarlo.parameter_vector(get_parameters(shifted))
         @test Enzyme.gradient(Enzyme.Reverse, Enzyme.Const(f_nested), x0)[1] ≈ ForwardDiff.gradient(f_nested, x0) rtol = 1e-12
         # a price on the curve
         mc_xo = MonteCarloConfiguration(500, Nstep_small; rng = Xoshiro())

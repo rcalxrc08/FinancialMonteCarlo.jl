@@ -39,9 +39,9 @@ The payoff hierarchy, the generic engines per family, the concrete payoffs and t
 ## Verify (Kaimon)
 
 Setup: `using FinancialMonteCarlo, FinancialToolbox`; `bs = BlackScholesProcess(0.2, Underlying(100.0, 0.0))`,
-`mc = MonteCarloConfiguration(100_000, 1; sampling = FinancialMonteCarlo.AntitheticMC())`.
+`mc = MonteCarloConfiguration(100_000, 1; sampling = AntitheticMC())`.
 
 | Check | Expect |
 |:--|:--|
 | `pricer(bs, ZeroRate(0.01), mc, EuropeanOption(1.0, 100.0)) - blsprice(100.0, 100.0, 0.01, 1.0, 0.2, 0.0)` | within a few standard errors (observed -0.050 with seed 0; absolute error below 0.15) |
-| `length(pricer(bs, ZeroRate(0.01), mc, FinancialMonteCarlo.EuropeanOptionSmile(1.0, [90.0, 100.0], [true, true])))` | `2` |
+| `length(pricer(bs, ZeroRate(0.01), mc, EuropeanOptionSmile(1.0, [90.0, 100.0], [true, true])))` | `2` |

@@ -21,7 +21,7 @@ function price(U, mode)
     CUDA.reclaim()
     return times
 end
-series = [("CPU, Float64", "#2a78d6", price(Float64, FMC.SerialMode())), ("GPU, Float64", "#eb6834", price(Float64, FMC.CudaMode())), ("GPU, Float32", "#1baf7a", price(Float32, FMC.CudaMode()))]
+series = [("CPU, Float64", "#2a78d6", price(Float64, FMC.SerialMode())), ("GPU, Float64", "#eb6834", price(Float64, CudaMode())), ("GPU, Float32", "#1baf7a", price(Float32, CudaMode()))]
 for (name, _, times) in series
     println(rpad(name, 14), join([@sprintf("%10.2f ms", t) for t in times]))
 end

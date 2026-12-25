@@ -60,7 +60,7 @@ first rule build is slow (~2 min in `test/ad/mooncake.jl`).
   constant integer weights sit next to active payoffs); Julia 1.11 and later do not (#66 drops the 1.10 workarounds).
 - Curve underlyings (#79, fixed in 0.9): with `Vector` nodes a model built from active parameters on an underlying on a curve
   needed `set_runtime_activity` (Enzyme 0.13.221); with `SVector` nodes it does not (tested in `test/ad/enzyme.jl`, also
-  a `ShiftedProcess` of a mixture through `with_parameters`). `EnzymeRules.inactive_type(::Type{<:Curve})` was rejected:
+  a `ShiftedProcess` of a mixture through `with_parameters`). `EnzymeRules.inactive_type(::Type{<:RateCurve})` was rejected:
   it fixed only the one-level case and would zero the curve sensitivities. A closure annotated `Const` that captures
   constant heap data (FinancialCalibrator's loss cache) still makes Enzyme ask for runtime activity on any underlying:
   pass such data as `Const` arguments.
@@ -70,9 +70,9 @@ first rule build is slow (~2 min in `test/ad/mooncake.jl`).
 ## Zygote scope (user, 2026-11-19)
 
 - The simulations are not meant for Zygote, but the structs are: model constructors, `with_parameters`,
-  `Curve`/`ImpliedCurve`, `integral`, the underlyings. FinancialCalibrator differentiates its `vol_errors` through them
+  `RateCurve`/`ImpliedCurve`, `integral`, the underlyings. FinancialCalibrator differentiates its `vol_errors` through them
   with Zygote (#80, reopened).
-- Three `ChainRulesCore.rrule`s (the only ones in `src/`): `integral(::Curve, ::Number)` (closed-form partials in
+- Three `ChainRulesCore.rrule`s (the only ones in `src/`): `integral(::RateCurve, ::Number)` (closed-form partials in
   `integral_partials`, `curves.jl`: trapezoid weights, `value_at`, the times; 483 → 4 μs on the DAX curve) and
   `with_parameters` (`io_utils.jl`: the tangent of the returned model read back in `get_parameters` order by the
   generated `parameter_tangent_values`, `LogNormalMixture` and `ShiftedProcess` methods; the rule is on the vector

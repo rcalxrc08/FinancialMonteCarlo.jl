@@ -21,8 +21,17 @@ releases: the GitHub releases page.
   as before. The fields of `SubordinatedBrownianMotion` are `σ, μ, θ, subordinator` (they were `sigma, drift, θ, subordinator_`).
 - `FinancialMonteCarlo.with_parameters(model, params)` is the new name of `set_parameters!` (#139), which returns a copy of the model and never changed it.
   The old name works for this release, with a deprecation warning. A model of your own with a method of `set_parameters!` moves it to `with_parameters`.
+- `FinancialMonteCarlo.RateCurve` is the new name of `FinancialMonteCarlo.Curve` (#138), and it is exported. The old name works for this release, deprecated.
+- The engines `BrownianMotion`, `GeometricBrownianMotion` and `SubordinatedBrownianMotion` are not exported any more (#138): write `FinancialMonteCarlo.BrownianMotion`, or
+  `using FinancialMonteCarlo: BrownianMotion`.
 - Other abstract types removed, which told no methods apart: `ParallelMode`, `AbstractCudaMode` (use `CudaMode`), `AbstractMultiThreading` (`MultiThreading`),
   `AbstractMultiProcess` (`MultiProcess`), `AbstractGeometricBrownianMotion`, `AmericanBasketPayoff`, `BarrierBasketPayoff`, `AsianBasketPayoff`.
+
+### New features
+
+- Exported (#138): the smiles and surfaces (`EuropeanOptionSmile`, `BinaryEuropeanOptionSmile`, `EuropeanOptionSurface`, `BinaryEuropeanOptionSurface`), the modes
+  `CudaMode`, `MultiThreading` and `MultiProcess`, the samplings `AntitheticMC`, `SobolMC` and `ControlVariates`, the curves `RateCurve` and `ImpliedCurve`,
+  `get_parameters` and `with_parameters`. The other documented names are marked `public` on Julia 1.11 and later.
 
 ## 0.12.4 (2026-12-25)
 

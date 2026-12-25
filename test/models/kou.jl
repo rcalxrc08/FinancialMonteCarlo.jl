@@ -16,7 +16,7 @@ const KOU_REF = (fwd = 99.41332633109904, eu = 10.347332240535199, barrier = 8.8
     end
 
     @testset "sobol" begin
-        mc_sobol = MonteCarloConfiguration(Nsim, Nstep; sampling = FinancialMonteCarlo.SobolMC())
+        mc_sobol = MonteCarloConfiguration(Nsim, Nstep; sampling = SobolMC())
         check_prices(model, und, rfCurve, mc_sobol, standard_payoffs(), KOU_REF; toll = 0.8)
         # the jumps are quasi random too: the forward is close to its exact value
         @test abs(pricer(model, und, rfCurve, mc_sobol, Forward(T)) - S0 * exp(-d * T)) < 0.05

@@ -5,10 +5,10 @@ using ForwardDiff
 # The correlated Black-Scholes model (#86): the joint law of its paths is known, at every date.
 @testset "Multivariate Black-Scholes" begin
     FMC = FinancialMonteCarlo
-    samplings = (FMC.StandardMC(), FMC.AntitheticMC(), FMC.SobolMC())
+    samplings = (FMC.StandardMC(), AntitheticMC(), SobolMC())
     bs_1, bs_2 = BlackScholesProcess(0.2), BlackScholesProcess(0.3)
     und_1, und_2 = Underlying(S0, 0.01), Underlying(90.0)
-    curve = ZeroRate(FMC.Curve([0.01, 0.02], T))
+    curve = ZeroRate(RateCurve([0.01, 0.02], T))
     ρ_4 = [1.0 0.2 -0.3 0.1; 0.2 1.0 0.4 0.0; -0.3 0.4 1.0 0.6; 0.1 0.0 0.6 1.0]
     model_4 = MultivariateBlackScholesProcess(ρ_4, bs_1, bs_2, bs_1, bs_2)
     paths(model, unds, rate, config) = (FMC.set_seed!(config); simulate(model, unds, rate, config, T))
@@ -17,7 +17,7 @@ using ForwardDiff
     @testset "constructors and parameters" begin
         @test model_4.ρ == (0.2, -0.3, 0.1, 0.4, 0.0, 0.6)
         @test isbits(model_4)
-        @test FMC.get_parameters(model_4) == (σ = (0.2, 0.3, 0.2, 0.3), ρ = model_4.ρ)
+        @test get_parameters(model_4) == (σ = (0.2, 0.3, 0.2, 0.3), ρ = model_4.ρ)
         @test MultivariateBlackScholesProcess(bs_1, bs_2, 0.5) == MultivariateBlackScholesProcess([1.0 0.5; 0.5 1.0], bs_1, bs_2) == MultivariateBlackScholesProcess((0.2, 0.3), (0.5,))
         @test MultivariateBlackScholesProcess(bs_1, bs_2) == MultivariateBlackScholesProcess(bs_1, bs_2, 0.0)
         @test MultivariateBlackScholesProcess((0.2f0, 0.3), (0.5f0,)).σ isa NTuple{2, Float64}
@@ -44,7 +44,7 @@ using ForwardDiff
         S = @inferred paths(model_4, unds, rfCurve, config)
         first_half, second_half = map(s -> log_returns(s, 1, 2), S), map(s -> log_returns(s, 2, 3), S)
         # five standard errors of a sample correlation, 1 / √n: with antithetic variates n is the number of pairs
-        toll = 5 / sqrt(sampling isa FMC.AntitheticMC ? config.Nsim / 2 : config.Nsim)
+        toll = 5 / sqrt(sampling isa AntitheticMC ? config.Nsim / 2 : config.Nsim)
         # over each step the correlation is ρ and the standard deviation σ √dt
         for increments in (first_half, second_half)
             @test maximum(abs, cor(reduce(hcat, increments)) - ρ_4) < toll
@@ -61,7 +61,7 @@ using ForwardDiff
     # Margrabe: the second asset is the numeraire, so an exchange option is a Black-Scholes call of volatility
     # √(σ₁² + σ₂² - 2 ρ σ₁ σ₂), the dividend of the second asset being the rate
     @testset "exchange option, ρ = $ρ" for ρ in (-0.5, 0.0, 0.8)
-        config = MonteCarloConfiguration(2^16, 1; sampling = FMC.SobolMC())
+        config = MonteCarloConfiguration(2^16, 1; sampling = SobolMC())
         reference(x) = blsprice(S0, 90.0, 0.0, T, sqrt(x[1]^2 + x[2]^2 - 2 * x[3] * x[1] * x[2]), 0.01)
         function exchange(x)
             S_1, S_2 = paths(MultivariateBlackScholesProcess((x[1], x[2]), (x[3],)), (und_1, und_2), rfCurve, config)

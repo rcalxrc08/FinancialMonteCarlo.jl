@@ -46,7 +46,7 @@ end
 
 function FinancialMonteCarlo.simulate!(S, model::BlackScholesVarianceProcess, underlying::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, mcConfig::FinancialMonteCarlo.AbstractMonteCarloConfiguration, T::Number)
     μ = rfCurve.r - underlying.d # risk neutral drift
-    FinancialMonteCarlo.simulate!(S, GeometricBrownianMotion(sqrt(model.v), μ, underlying.S0), mcConfig, T)
+    FinancialMonteCarlo.simulate!(S, FinancialMonteCarlo.GeometricBrownianMotion(sqrt(model.v), μ, underlying.S0), mcConfig, T)
     return nothing
 end
 

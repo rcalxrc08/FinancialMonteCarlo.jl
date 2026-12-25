@@ -13,10 +13,10 @@ const FMC = FinancialMonteCarlo
 
     @testset "the default plan prices as pricer" begin
         model, model′ = BlackScholesProcess(sigma), BlackScholesProcess(0.3)
-        smile = FMC.EuropeanOptionSmile(T, [90.0, 100.0, 110.0], [true, true, false])
-        surface = FMC.EuropeanOptionSurface([0.5, 1.0], [[90.0, 100.0], [100.0]], [[false, true], [true]])
+        smile = EuropeanOptionSmile(T, [90.0, 100.0, 110.0], [true, true, false])
+        surface = EuropeanOptionSurface([0.5, 1.0], [[90.0, 100.0], [100.0]], [[false, true], [true]])
         payoffs = (EuropeanOption(T, K), AmericanOption(T, K, false), [Forward(T), AsianFloatingStrikeOption(T)], smile, surface, 2 * EuropeanOption(T, K) - EuropeanOption(T, 110.0))
-        methods = (mc_small, mc_small_anti, MonteCarloConfiguration(Nsim_small, Nstep_small; mode = FMC.MultiThreading()), MonteCarloConfiguration(Nsim_small, Nstep_small; sampling = FMC.ControlVariates(Forward(T), mc_small)))
+        methods = (mc_small, mc_small_anti, MonteCarloConfiguration(Nsim_small, Nstep_small; mode = MultiThreading()), MonteCarloConfiguration(Nsim_small, Nstep_small; sampling = ControlVariates(Forward(T), mc_small)))
         @testset "method $i" for (i, method) in enumerate(methods)
             plan = @inferred init(method, model, und, rfCurve)
             @test isnothing(plan.structure) && isnothing(plan.values)

@@ -30,7 +30,7 @@ Numeric parameters of a model or of a payoff as a `NamedTuple`, named and ordere
 `(σ = 0.2,)` for a `BlackScholesProcess`. It allocates nothing, a parameter is read by name at compile
 time (`get_parameters(model).σ`), and a tuple field (the volatilities and weights of a `LogNormalMixture`) stays a tuple.
 The parameters of a [`ShiftedProcess`](@ref) are those of its model followed by `α`. The inverse of
-[`FinancialMonteCarlo.with_parameters`](@ref); [`FinancialMonteCarlo.parameter_vector`](@ref) flattens it into the vector
+[`with_parameters`](@ref); [`FinancialMonteCarlo.parameter_vector`](@ref) flattens it into the vector
 an optimizer works on.
 """
 get_parameters(x::Union{AbstractPayoff, ModelOrEngine}) = NamedTuple{parameter_names(typeof(x))}(parameter_values(x))
@@ -57,12 +57,12 @@ field_parameter_count(::Type{F}) where {F} = throw(ArgumentError("the number of 
 """
     FinancialMonteCarlo.parameter_vector(params::NamedTuple)
 
-The parameters `params` of [`FinancialMonteCarlo.get_parameters`](@ref) flattened into one vector of their promoted
+The parameters `params` of [`get_parameters`](@ref) flattened into one vector of their promoted
 number type, in their order (a tuple or an array parameter contributes its elements, a Bool `isCall` becomes a number):
-the vector an optimizer starts from, which [`FinancialMonteCarlo.with_parameters`](@ref) takes back.
+the vector an optimizer starts from, which [`with_parameters`](@ref) takes back.
 ```julia
 model = LogNormalMixture((0.2, 0.3), (0.4,))
-FinancialMonteCarlo.parameter_vector(FinancialMonteCarlo.get_parameters(model))   # [0.2, 0.3, 0.4]
+FinancialMonteCarlo.parameter_vector(get_parameters(model))   # [0.2, 0.3, 0.4]
 ```
 """
 parameter_vector(params::NamedTuple) = parameter_vector(values(params))
@@ -87,7 +87,7 @@ parameter_at(param, i) = param[i]
     with_parameters(model, params)
 
 Return a copy of `model` whose parameters are replaced by `params`: a `NamedTuple` as returned by
-[`FinancialMonteCarlo.get_parameters`](@ref), in which the parameters not named keep their values, or a vector in the
+[`get_parameters`](@ref), in which the parameters not named keep their values, or a vector in the
 order of [`FinancialMonteCarlo.parameter_vector`](@ref) (what an optimizer works on). Useful to write calibration loops
 that do not depend on the model. Its name was `set_parameters!` before 0.13.
 """
@@ -124,6 +124,7 @@ function with_parameters(model::ShiftedProcess, param::AbstractVector{<:Number})
     return ShiftedProcess(with_parameters(model.model, param[1:(end-1)]), parameter_at(param, lastindex(param)))
 end
 
+export get_parameters, with_parameters
 # The name before 0.13 (#139): it said that the model changes. To be removed in the next breaking release.
 Base.@deprecate set_parameters!(model::ModelOrEngine, params) with_parameters(model, params) false
 

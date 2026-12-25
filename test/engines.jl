@@ -1,9 +1,10 @@
 include("testutils.jl")
+using FinancialMonteCarlo: BrownianMotion, GeometricBrownianMotion, SubordinatedBrownianMotion
 using Distributions, ForwardDiff, Statistics
 
 # Engines are the building blocks of the models: they know nothing about rates or dividends.
 @testset "Engines" begin
-    mu_curve = ZeroRate(FinancialMonteCarlo.Curve([0.00, 0.02], T)).r
+    mu_curve = ZeroRate(RateCurve([0.00, 0.02], T)).r
     drift = 0.0
 
     @testset "BrownianMotion" begin

@@ -1,4 +1,5 @@
 include("../testutils.jl")
+using FinancialMonteCarlo: BrownianMotion, GeometricBrownianMotion, SubordinatedBrownianMotion
 using ForwardDiff, Distributions
 using ForwardDiff: Dual
 
@@ -7,7 +8,7 @@ using ForwardDiff: Dual
 const FMC = FinancialMonteCarlo
 dual(x) = Dual{:inner}(x, 1.0)
 nested(x) = Dual{:outer}(dual(x), dual(0.0))
-const curve = FMC.Curve((0.01, 0.02), (0.5, 1.0))
+const curve = RateCurve((0.01, 0.02), (0.5, 1.0))
 
 # every model and engine as a function of its first parameter and of its last one
 const makers = (

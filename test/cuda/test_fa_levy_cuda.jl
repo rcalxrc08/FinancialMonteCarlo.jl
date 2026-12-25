@@ -16,8 +16,8 @@ und = Underlying(S0, d);
 models = [KouProcess(0.2, 3.0, 0.5, 25.0, 30.0), MertonProcess(0.2, 3.0, 0.03, 0.02)];
 
 @testset "$(nameof(typeof(model)))" for model in models
-    @testset "$(nameof(typeof(method)))" for method in (FMC.StandardMC(), FMC.AntitheticMC())
-        mc = MonteCarloConfiguration(Nsim, Nstep; sampling = method, mode = FMC.CudaMode(), seed = 1)
+    @testset "$(nameof(typeof(method)))" for method in (FMC.StandardMC(), AntitheticMC())
+        mc = MonteCarloConfiguration(Nsim, Nstep; sampling = method, mode = CudaMode(), seed = 1)
         mc_cpu = MonteCarloConfiguration(Nsim, Nstep; sampling = method, seed = 3)
         # The generic method also works on a CuMatrix: jumps drawn on the host, added by one kernel (#100).
         jump_method = which(FMC.add_jump_matrix!, Tuple{CuMatrix{Float64}, typeof(model), typeof(mc), Float64})

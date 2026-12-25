@@ -5,10 +5,10 @@ include("../testutils.jl")
 
     @testset "parameters" begin
         m = BlackScholesProcess(0.1)
-        @test FinancialMonteCarlo.get_parameters(m).σ == 0.1
-        m = FinancialMonteCarlo.with_parameters(m, [sigma])
+        @test get_parameters(m).σ == 0.1
+        m = with_parameters(m, [sigma])
         @test m.σ == sigma
-        @test FinancialMonteCarlo.get_parameters(Forward(T)) === (T = T,)
+        @test get_parameters(Forward(T)) === (T = T,)
         @test occursin("BlackScholesProcess", capture_stdout(() -> display(m)))
         @test_throws DomainError BlackScholesProcess(-sigma)
     end
@@ -43,7 +43,7 @@ include("../testutils.jl")
     @testset "smiles" begin
         K_vec = [80.0, 90.0, 100.0, 110.0, 120.0]
         isCall_vec = [true, true, true, false, true]
-        for smile in (FinancialMonteCarlo.EuropeanOptionSmile(T, K_vec, isCall_vec), FinancialMonteCarlo.BinaryEuropeanOptionSmile(T, K_vec, isCall_vec))
+        for smile in (EuropeanOptionSmile(T, K_vec, isCall_vec), BinaryEuropeanOptionSmile(T, K_vec, isCall_vec))
             options = FinancialMonteCarlo.smile_to_options(smile)
             @test pricer(model, und, rfCurve, mc_small, smile) ≈ pricer(model, und, rfCurve, mc_small, options)
             @test variance(model, und, rfCurve, mc_small, smile) ≈ variance(model, und, rfCurve, mc_small, options)
@@ -59,18 +59,18 @@ include("../testutils.jl")
             @test all(payoffs[:, i] ≈ payoff(S, options[i], rfCurve, mc_small, 2 * T) for i in eachindex(options))
         end
 
-        batches = MonteCarloConfiguration(Nsim_small, Nstep_small; mode = FinancialMonteCarlo.MultiThreading(1), seed = [1])
-        prices = pricer(model, und, rfCurve, batches, FinancialMonteCarlo.EuropeanOptionSmile(T, K_vec, isCall_vec))
+        batches = MonteCarloConfiguration(Nsim_small, Nstep_small; mode = MultiThreading(1), seed = [1])
+        prices = pricer(model, und, rfCurve, batches, EuropeanOptionSmile(T, K_vec, isCall_vec))
         @test prices isa Vector{Float64}
         @test length(prices) == length(K_vec)
     end
 
     @testset "time dependent rates and dividends" begin
         model_curve = BlackScholesProcess(sigma)
-        rf_curve = ZeroRate(FinancialMonteCarlo.Curve([0.00, 0.02], T))
-        @test isfinite(pricer(model_curve, Underlying(S0, FinancialMonteCarlo.Curve([0.019, 0.019, 0.02], T)), rf_curve, mc_small_anti, Forward(T)))
+        rf_curve = ZeroRate(RateCurve([0.00, 0.02], T))
+        @test isfinite(pricer(model_curve, Underlying(S0, RateCurve([0.019, 0.019, 0.02], T)), rf_curve, mc_small_anti, Forward(T)))
         payoffs = merge(standard_payoffs(), (binary_eu = BinaryEuropeanOption(T, K),))
-        check_prices(model_curve, Underlying(S0, FinancialMonteCarlo.Curve([0.019, 0.019, 0.02], T)), rf_curve, mc, payoffs, BS_CALL_REF; toll = 1.8)
+        check_prices(model_curve, Underlying(S0, RateCurve([0.019, 0.019, 0.02], T)), rf_curve, mc, payoffs, BS_CALL_REF; toll = 1.8)
     end
 end
 

@@ -27,6 +27,7 @@ struct ControlVariates{abstractPayoff <: AbstractPayoff{<:Number}, abstractMonte
         return new{T1, abstractMonteCarloConfiguration, abstractSampling, P}(variate, conf_variate, sampling, price)
     end
 end
+export ControlVariates
 # The main simulation uses the sampling of the control variates
 check_sampling(cv::ControlVariates, Nsim::Integer) = check_sampling(cv.sampling, Nsim)
 check_sampling_mode(cv::ControlVariates, mode::AbstractMode) = check_sampling_mode(cv.sampling, mode)

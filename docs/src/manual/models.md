@@ -31,7 +31,7 @@ Models come in two flavours:
   underlying;
 - **engines** (subtypes of `AbstractMonteCarloEngine`) are plain stochastic processes, with no
   notion of rates or dividends. Processes are built on top of them: e.g. a
-  [`KouProcess`](@ref) computes its risk neutral drift, simulates a [`BrownianMotion`](@ref),
+  [`KouProcess`](@ref) computes its risk neutral drift, simulates a [`FinancialMonteCarlo.BrownianMotion`](@ref),
   adds the jumps and exponentiates.
 
 ```@raw html
@@ -73,11 +73,11 @@ zero rate curve for them. The models are built on top of them, and so can new on
 
 | Engine | Dynamics | Used by |
 |:--|:--|:--|
-| [`BrownianMotion`](@ref)`(σ, μ)` | ``X_t = μ t + σ W_t`` | Bachelier; Merton, Kou (plus their jumps) |
-| [`GeometricBrownianMotion`](@ref)`(σ, μ, x0)` | ``dX_t = μ X_t\,dt + σ X_t\,dW_t`` | Black-Scholes |
-| [`SubordinatedBrownianMotion`](@ref)`(σ, μ, θ, subordinator)` | ``X_{t+Δt} = X_t + μ\,Δt + θ\,Δτ + σ\sqrt{Δτ}\,Z`` | Variance Gamma, Normal Inverse Gaussian |
+| [`FinancialMonteCarlo.BrownianMotion`](@ref)`(σ, μ)` | ``X_t = μ t + σ W_t`` | Bachelier; Merton, Kou (plus their jumps) |
+| [`FinancialMonteCarlo.GeometricBrownianMotion`](@ref)`(σ, μ, x0)` | ``dX_t = μ X_t\,dt + σ X_t\,dW_t`` | Black-Scholes |
+| [`FinancialMonteCarlo.SubordinatedBrownianMotion`](@ref)`(σ, μ, θ, subordinator)` | ``X_{t+Δt} = X_t + μ\,Δt + θ\,Δτ + σ\sqrt{Δτ}\,Z`` | Variance Gamma, Normal Inverse Gaussian |
 
-The drift `μ` is a number or a curve, see [Market data](@ref). The `subordinator` of a [`SubordinatedBrownianMotion`](@ref)
+The drift `μ` is a number or a curve, see [Market data](@ref). The `subordinator` of a [`FinancialMonteCarlo.SubordinatedBrownianMotion`](@ref)
 is any continuous univariate `Distribution` of the increment over one step, so other time changed Lévy models need
 only their law and their martingale drift. Heston and the lognormal mixture have Euler schemes of their own, on the
 hooks of the package (antithetic sides, draws on the device of the mode), see [Extending the package](@ref).
@@ -88,7 +88,7 @@ hooks of the package (antithetic sides, draws on the device of the mode), see [E
 
 ```julia
 S = simulate(model, underlying, rfCurve, mcConfig, T)   # processes: Nsim × (Nstep + 1) matrix
-X = simulate(BrownianMotion(0.2, 0.0), mcConfig, T)  # engines need no zero rate curve
+X = simulate(FinancialMonteCarlo.BrownianMotion(0.2, 0.0), mcConfig, T)  # engines need no zero rate curve
 ```
 
 Multivariate processes take a tuple of underlyings, one per component, and return a vector of such matrices.
@@ -108,19 +108,19 @@ See [Portfolios and multivariate](@ref) for how to price contracts on these mode
 
 ## Parameters
 
-[`FinancialMonteCarlo.get_parameters`](@ref) returns the parameters of a model (or of a payoff) as
-a `NamedTuple`, and [`FinancialMonteCarlo.with_parameters`](@ref) builds a new model with the given
+[`get_parameters`](@ref) returns the parameters of a model (or of a payoff) as
+a `NamedTuple`, and [`with_parameters`](@ref) builds a new model with the given
 parameters, by name or from a flat vector. Together they make calibration loops independent of the
 model. The parameters are the fields of the model in their order;
 those of a [`ShiftedProcess`](@ref) are the ones of its model followed by `α`:
 
 ```julia
 model = ShiftedProcess(HestonProcess(0.2, 0.2, 0.1, 1.5, -0.5, 0.04), 0.1)
-params = FinancialMonteCarlo.get_parameters(model)   # (σ = 0.2, σ₀ = 0.2, λ = 0.1, κ = 1.5, ρ = -0.5, θ = 0.04, α = 0.1)
+params = get_parameters(model)   # (σ = 0.2, σ₀ = 0.2, λ = 0.1, κ = 1.5, ρ = -0.5, θ = 0.04, α = 0.1)
 params.ρ                                             # read by name, no allocation
-FinancialMonteCarlo.with_parameters(model, (ρ = -0.7, α = 0.2))   # the other parameters keep their values
+with_parameters(model, (ρ = -0.7, α = 0.2))   # the other parameters keep their values
 x0 = FinancialMonteCarlo.parameter_vector(params)    # the flat vector of an optimizer
-FinancialMonteCarlo.with_parameters(model, x0)       # and back
+with_parameters(model, x0)       # and back
 ```
 
 All of them are type stable: their result is inferred from the type of the model, also when the

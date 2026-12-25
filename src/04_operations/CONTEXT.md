@@ -35,7 +35,7 @@ Setup: `using FinancialMonteCarlo`; `bs = BlackScholesProcess(0.2)`.
 
 | Check | Expect |
 |:--|:--|
-| `FinancialMonteCarlo.get_parameters(bs)` | `(σ = 0.2,)`, `@allocated` 0 |
-| `FinancialMonteCarlo.parameter_vector(FinancialMonteCarlo.get_parameters(bs))` | `[0.2]` |
-| `FinancialMonteCarlo.with_parameters(bs, (σ = 0.3,))` | `BlackScholesProcess(0.3)`, inferred |
-| `FinancialMonteCarlo.get_parameters(ShiftedProcess(bs, 0.1))` | `(σ = 0.2, α = 0.1)` |
+| `get_parameters(bs)` | `(σ = 0.2,)`, `@allocated` 0 |
+| `FinancialMonteCarlo.parameter_vector(get_parameters(bs))` | `[0.2]` |
+| `with_parameters(bs, (σ = 0.3,))` | `BlackScholesProcess(0.3)`, inferred |
+| `get_parameters(ShiftedProcess(bs, 0.1))` | `(σ = 0.2, α = 0.1)` |

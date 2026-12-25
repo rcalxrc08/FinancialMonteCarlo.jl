@@ -24,7 +24,7 @@ using FinancialToolbox: blsprice, normcdf, normpdf
         # one path did on Julia 1.10, and dp was 4e-4 off.
         h = 1e-7
         fd(f, x, i) = (f(x .+ h .* (1:length(x) .== i)) - f(x .- h .* (1:length(x) .== i))) / (2h)
-        for sampling in (FinancialMonteCarlo.StandardMC(), FinancialMonteCarlo.AntitheticMC(), FinancialMonteCarlo.SobolMC())
+        for sampling in (FinancialMonteCarlo.StandardMC(), AntitheticMC(), SobolMC())
             mc_jumps = MonteCarloConfiguration(2000, 5; sampling = sampling)
             kou(x) = pricer(KouProcess(sigma, 5.0, x[1], x[2], x[3]), und, rfCurve, mc_jumps, EuropeanOption(T, K))
             x_kou = [0.3, 30.0, 20.0]
@@ -37,7 +37,7 @@ using FinancialToolbox: blsprice, normcdf, normpdf
 
     @testset "Bachelier and shifted Black-Scholes: gradients against the formulas" begin
         # One step of a long Sobol sequence: the European price is exact up to 1e-5, and so are its derivatives
-        mc_sobol = MonteCarloConfiguration(2^17, 1; sampling = FinancialMonteCarlo.SobolMC())
+        mc_sobol = MonteCarloConfiguration(2^17, 1; sampling = SobolMC())
         # x = [S0, σ, r, d]: the Bachelier formula with mean the forward and normal volatility σ e^{(r - d) T} (not in
         # FinancialToolbox yet: rcalxrc08/FinancialToolbox.jl#84)
         function bachelier_formula(x)
@@ -58,7 +58,7 @@ using FinancialToolbox: blsprice, normcdf, normpdf
     @testset "lognormal mixture: gradient against the mixture of Black-Scholes prices" begin
         # x = [S0, η₁, η₂, λ₁]; the Euler scheme leaves a small bias, in the derivatives too
         mixture_formula(x) = x[4] * blsprice(x[1], K, r, T, x[2], d) + (1 - x[4]) * blsprice(x[1], K, r, T, x[3], d)
-        mixture(x) = pricer(LogNormalMixture((x[2], x[3]), (x[4],)), Underlying(x[1], d), rfCurve, MonteCarloConfiguration(2^16, 50; sampling = FinancialMonteCarlo.SobolMC()), EuropeanOption(T, K))
+        mixture(x) = pricer(LogNormalMixture((x[2], x[3]), (x[4],)), Underlying(x[1], d), rfCurve, MonteCarloConfiguration(2^16, 50; sampling = SobolMC()), EuropeanOption(T, K))
         x_mixture = [S0, 0.15, 0.3, 0.5]
         @test ForwardDiff.gradient(mixture, x_mixture) ≈ ForwardDiff.gradient(mixture_formula, x_mixture) rtol = 2e-2
     end
@@ -66,11 +66,11 @@ using FinancialToolbox: blsprice, normcdf, normpdf
     @testset "smiles" begin
         Ks, isCall = [90.0, 100.0, 110.0], [false, true, true]
         model(s) = BlackScholesProcess(s)
-        smile = FinancialMonteCarlo.EuropeanOptionSmile(T, Ks, isCall)
+        smile = EuropeanOptionSmile(T, Ks, isCall)
         vega(payoffs) = ForwardDiff.derivative(s -> pricer(model(s), und, rfCurve, mc_small, payoffs), sigma)
         @test vega(smile) ≈ vega(FinancialMonteCarlo.smile_to_options(smile))
         # the strikes are differentiated too, not only the model
-        by_strike(k) = pricer(model(sigma), und, rfCurve, mc_small, FinancialMonteCarlo.EuropeanOptionSmile(T, [k, 110.0], [true, true]))
+        by_strike(k) = pricer(model(sigma), und, rfCurve, mc_small, EuropeanOptionSmile(T, [k, 110.0], [true, true]))
         dK = ForwardDiff.derivative(by_strike, K)
         @test dK[1] ≈ ForwardDiff.derivative(k -> pricer(model(sigma), und, rfCurve, mc_small, EuropeanOption(T, k)), K)
         @test dK[2] == 0.0

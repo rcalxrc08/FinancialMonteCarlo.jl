@@ -53,7 +53,7 @@ variance(model, underlying, rfCurve, mcConfig, euOption)
 confinter(model, underlying, rfCurve, mcConfig, euOption, 0.99)
 
 # Antithetic variates reduce the variance at no extra cost (the number of paths must be even):
-mcAntithetic = MonteCarloConfiguration(10_000, 30; sampling = FinancialMonteCarlo.AntitheticMC())
+mcAntithetic = MonteCarloConfiguration(10_000, 30; sampling = AntitheticMC())
 variance(model, underlying, rfCurve, mcAntithetic, euOption)
 
 # The interval shrinks like one over the square root of the number of paths. Under Black-Scholes the
@@ -76,8 +76,8 @@ hline!([exact]; color = "#eb6834", linestyle = :dash, label = "exact Black-Schol
 # one of a single run), on logarithmic axes, where the ``1/\sqrt{N}`` rate of plain Monte Carlo is a line of slope -1/2:
 rmse(sampling, n) = sqrt(mean((pricer(model, underlying, rfCurve, MonteCarloConfiguration(n, 1; sampling = sampling, seed = seed), euOption) - exact)^2 for seed = 1:20))
 errors_standard = [rmse(FinancialMonteCarlo.StandardMC(), n) for n in paths]
-errors_antithetic = [rmse(FinancialMonteCarlo.AntitheticMC(), n) for n in paths]
-errors_sobol = [abs(pricer(model, underlying, rfCurve, MonteCarloConfiguration(n, 1; sampling = FinancialMonteCarlo.SobolMC()), euOption) - exact) for n in paths]
+errors_antithetic = [rmse(AntitheticMC(), n) for n in paths]
+errors_sobol = [abs(pricer(model, underlying, rfCurve, MonteCarloConfiguration(n, 1; sampling = SobolMC()), euOption) - exact) for n in paths]
 plot(paths, errors_standard; color = "#2a78d6", marker = :circle, markersize = 4, markerstrokewidth = 0, label = "standard", xscale = :log10, yscale = :log10, xticks = ([1_000, 10_000, 100_000], ["1k", "10k", "100k"]), legend = :bottomleft, xlabel = "number of paths", ylabel = "error (log scale)", title = "European call: error of the estimate by sampling method")
 plot!(paths, errors_antithetic; color = "#eb6834", marker = :circle, markersize = 4, markerstrokewidth = 0, label = "antithetic")
 plot!(paths, errors_sobol; color = "#1baf7a", marker = :circle, markersize = 4, markerstrokewidth = 0, label = "Sobol")
