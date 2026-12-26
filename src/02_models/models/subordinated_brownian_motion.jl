@@ -7,7 +7,7 @@ plus a deterministic drift `μ`: at every time step
 
 # Arguments
 - `σ`: volatility, must be positive.
-- `μ`: deterministic drift in calendar time, a number or a curve (see [`FinancialMonteCarlo.Curve`](@ref)).
+- `μ`: deterministic drift in calendar time, a number or a curve (see [`RateCurve`](@ref)).
 - `θ`: drift in subordinated time.
 - `subordinator`: univariate continuous `Distribution` of the subordinator increment over one time step.
 """
@@ -21,8 +21,6 @@ struct SubordinatedBrownianMotion{num <: Number, R <: Rate, num2 <: Number, Dist
         return new{num, R, num2, Distr}(σ, μ, θ, subordinator)
     end
 end
-
-export SubordinatedBrownianMotion;
 
 """
     subordinator_type(law)

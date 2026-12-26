@@ -24,7 +24,7 @@ Batched metrics equal in distribution to the serial ones. Checked by `test/metho
 ## Verify (Kaimon)
 
 Setup: `using FinancialMonteCarlo`; `bs = BlackScholesProcess(0.2, Underlying(100.0, 0.0))`,
-`mc = MonteCarloConfiguration(10_000, 10; mode = FinancialMonteCarlo.MultiThreading(4))`.
+`mc = MonteCarloConfiguration(10_000, 10; mode = MultiThreading(4))`.
 
 | Check | Expect |
 |:--|:--|

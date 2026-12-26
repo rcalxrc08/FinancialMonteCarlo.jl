@@ -19,8 +19,8 @@ abstract type MultivariateProcess <: BaseProcess end
 """
     FinancialMonteCarlo.AbstractMonteCarloEngine
 
-Supertype of the engines, plain stochastic processes with no notion of rates and dividends ([`BrownianMotion`](@ref),
-[`GeometricBrownianMotion`](@ref), [`SubordinatedBrownianMotion`](@ref)): [`simulate`](@ref) takes them, the metrics do not.
+Supertype of the engines, plain stochastic processes with no notion of rates and dividends ([`FinancialMonteCarlo.BrownianMotion`](@ref),
+[`FinancialMonteCarlo.GeometricBrownianMotion`](@ref), [`FinancialMonteCarlo.SubordinatedBrownianMotion`](@ref)): [`simulate`](@ref) takes them, the metrics do not.
 """
 abstract type AbstractMonteCarloEngine end
 
@@ -98,7 +98,7 @@ ChainRulesCore.@non_differentiable check_underlyings(::Any, ::Any)
 """
     simulate(engine, mcConfig, T)
 
-Simulate the paths of an engine (e.g. [`BrownianMotion`](@ref)), which needs no zero rate curve,
+Simulate the paths of an engine (e.g. [`FinancialMonteCarlo.BrownianMotion`](@ref)), which needs no zero rate curve,
 from time 0 to `T`. Returns an `Nsim × (Nstep + 1)` matrix, one path per row.
 """
 function simulate(mcProcess::AbstractMonteCarloEngine, mcBaseData::AbstractMonteCarloConfiguration, T::Number)

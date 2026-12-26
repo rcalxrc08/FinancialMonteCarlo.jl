@@ -14,10 +14,10 @@ model = BlackScholesProcess(sigma);
 und = Underlying(S0, d);
 K = [80.0, 90.0, 100.0, 110.0, 120.0];
 isCall = [true, false, true, false, true];
-mc = MonteCarloConfiguration(Nsim, Nstep; mode = FMC.CudaMode(), seed = 1);
+mc = MonteCarloConfiguration(Nsim, Nstep; mode = CudaMode(), seed = 1);
 mc_cpu = FMC.with_mode(mc, FMC.SerialMode());
 
-@testset "$(nameof(Smile))" for Smile in (FMC.EuropeanOptionSmile, FMC.BinaryEuropeanOptionSmile)
+@testset "$(nameof(Smile))" for Smile in (EuropeanOptionSmile, BinaryEuropeanOptionSmile)
     smile = Smile(T, K, isCall)
     options = FMC.smile_to_options(smile)
     @test which(FMC.payoff, Tuple{CuMatrix{Float64}, typeof(smile), typeof(rfCurve), typeof(mc), Float64}).module === Base.get_extension(FMC, :FinancialMonteCarloCUDAExt)
@@ -48,7 +48,7 @@ mc_cpu = FMC.with_mode(mc, FMC.SerialMode());
     # The mode decides where the smile is priced: its strikes move there, once per metric.
     @testset "strikes on the other device" begin
         smile_gpu = Smile(T, CuArray(K), CuArray(isCall))
-        @test FMC.to_mode(smile, FMC.CudaMode()).K isa CuVector{Float64}
+        @test FMC.to_mode(smile, CudaMode()).K isa CuVector{Float64}
         @test FMC.to_mode(smile_gpu, FMC.SerialMode()).K isa Vector{Float64}
         @test pricer(model, und, rfCurve, mc_cpu, smile_gpu) isa Vector{Float64}
         @test pricer(model, und, rfCurve, mc_cpu, smile_gpu) ≈ pricer(model, und, rfCurve, mc_cpu, smile)
@@ -62,7 +62,7 @@ mc_cpu = FMC.with_mode(mc, FMC.SerialMode());
 end
 
 @testset "dual numbers" begin
-    smile = FMC.EuropeanOptionSmile(T, K, isCall)
+    smile = EuropeanOptionSmile(T, K, isCall)
     options = FMC.smile_to_options(smile)
     vega(payoffs) = ForwardDiff.derivative(s -> pricer(BlackScholesProcess(s), und, rfCurve, mc, payoffs), sigma)
     @test vega(smile) isa CuVector{Float64}

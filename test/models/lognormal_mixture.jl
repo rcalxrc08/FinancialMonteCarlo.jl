@@ -8,13 +8,13 @@ using FinancialToolbox: blsprice
     η, λ = (0.15, 0.3), (0.5,)
     model = LogNormalMixture(η, λ)
     mixture_price(η, λ, K, isCall, T_ = T; spot = S0, strike_shift = 0.0) = sum(w * blsprice(spot, K - strike_shift, r, T_, η_i, d, isCall) for (w, η_i) in zip((λ..., 1 - sum(λ)), η))
-    mc_sobol = MonteCarloConfiguration(2^16, 50; sampling = FinancialMonteCarlo.SobolMC())
+    mc_sobol = MonteCarloConfiguration(2^16, 50; sampling = SobolMC())
 
     @testset "parameters" begin
-        @test FinancialMonteCarlo.get_parameters(model) === (η = (0.15, 0.3), λ = (0.5,))
-        @test FinancialMonteCarlo.parameter_vector(FinancialMonteCarlo.get_parameters(model)) == [0.15, 0.3, 0.5]
-        @test FinancialMonteCarlo.with_parameters(model, (η = (0.2, 0.25), λ = (0.3,))).λ == (0.3,)
-        @test FinancialMonteCarlo.with_parameters(model, [0.2, 0.25, 0.3]).η == (0.2, 0.25)
+        @test get_parameters(model) === (η = (0.15, 0.3), λ = (0.5,))
+        @test FinancialMonteCarlo.parameter_vector(get_parameters(model)) == [0.15, 0.3, 0.5]
+        @test with_parameters(model, (η = (0.2, 0.25), λ = (0.3,))).λ == (0.3,)
+        @test with_parameters(model, [0.2, 0.25, 0.3]).η == (0.2, 0.25)
         @test occursin("LogNormalMixture", capture_stdout(() -> display(model)))
         @test_throws DomainError LogNormalMixture((-0.2, 0.2, 0.2), (0.1, 0.1))
         @test_throws DomainError LogNormalMixture((0.2, 0.2, 0.2), (-0.1, 0.1))
@@ -53,10 +53,10 @@ using FinancialToolbox: blsprice
     end
 
     @testset "curves" begin
-        r_curve = ZeroRate(FinancialMonteCarlo.Curve([0.0, 0.04], T))
+        r_curve = ZeroRate(RateCurve([0.0, 0.04], T))
         model_curve = LogNormalMixture(η, λ)
-        @test abs(pricer(model_curve, Underlying(S0, FinancialMonteCarlo.Curve([0.01, 0.01], T)), r_curve, mc_sobol, Forward(T)) - S0 * exp(-d * T)) < 0.02
-        check_prices(model_curve, Underlying(S0, FinancialMonteCarlo.Curve([0.01, 0.01], T)), r_curve, mc_small_anti, standard_payoffs())
+        @test abs(pricer(model_curve, Underlying(S0, RateCurve([0.01, 0.01], T)), r_curve, mc_sobol, Forward(T)) - S0 * exp(-d * T)) < 0.02
+        check_prices(model_curve, Underlying(S0, RateCurve([0.01, 0.01], T)), r_curve, mc_small_anti, standard_payoffs())
     end
 
     @testset "Float32" begin

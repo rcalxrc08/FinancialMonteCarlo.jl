@@ -18,20 +18,20 @@ The plans (since 0.12.2, #94): `init`/`solve` of CommonSolve, `with_model`, `wit
 package overloads, `plan_structure`, `plan_values`, `plan_price`, `widen!`, `AbstractPlanStructure`. Their signatures are
 part of this interface.
 
-## Exports (checked 2026-11-22 with `names(FinancialMonteCarlo)`)
+## Exports (D-032, #138)
 
 | Group | Names |
 |:--|:--|
 | metrics | `pricer`, `variance`, `confinter`, `delta`, `rho`, `simulate`, `payoff`, `→` |
 | pricing plans | `init`, `solve` (CommonSolve's), `with_model`, `with_market` |
-| configuration and market | `MonteCarloConfiguration`, `ZeroRate`, `Underlying` |
-| engines | `BrownianMotion`, `GeometricBrownianMotion`, `SubordinatedBrownianMotion` |
+| configuration | `MonteCarloConfiguration`, the modes `CudaMode`, `MultiThreading`, `MultiProcess`, the samplings `AntitheticMC`, `SobolMC`, `ControlVariates` |
+| market | `ZeroRate`, `Underlying`, `RateCurve` (`Curve` before 0.13, deprecated), `ImpliedCurve` |
 | models | `BlackScholesProcess`, `BachelierProcess`, `HestonProcess`, `KouProcess`, `MertonProcess`, `VarianceGammaProcess`, `NormalInverseGaussianProcess`, `LogNormalMixture`, `ShiftedProcess`, `MultivariateBlackScholesProcess`, `MonteCarloDiffEqModel` |
-| payoffs | `Spot`, `Forward`, `EuropeanOption`, `BinaryEuropeanOption`, `BarrierOptionDownIn`, `BarrierOptionDownOut`, `BarrierOptionUpIn`, `BarrierOptionUpOut`, `DoubleBarrierOption`, `AmericanOption`, `BinaryAmericanOption`, `BermudanOption`, `AsianFixedStrikeOption`, `AsianFloatingStrikeOption`, `EuropeanOptionND` |
+| parameters | `get_parameters`, `with_parameters` (`set_parameters!` before 0.13, deprecated, #139) |
+| payoffs | `Spot`, `Forward`, `EuropeanOption`, `BinaryEuropeanOption`, `BarrierOptionDownIn`, `BarrierOptionDownOut`, `BarrierOptionUpIn`, `BarrierOptionUpOut`, `DoubleBarrierOption`, `AmericanOption`, `BinaryAmericanOption`, `BermudanOption`, `AsianFixedStrikeOption`, `AsianFloatingStrikeOption`, `EuropeanOptionND`, the smiles and surfaces `EuropeanOptionSmile`, `BinaryEuropeanOptionSmile`, `EuropeanOptionSurface`, `BinaryEuropeanOptionSurface` |
 | portfolios | `MarketDataSet` |
 
-Not exported, used qualified (`FinancialMonteCarlo.X`) by users and the other packages: the modes (`SerialMode`,
-`MultiThreading`, `MultiProcess`, `CudaMode`), the samplings (`StandardMC`, `AntitheticMC`,
-`SobolMC`, `ControlVariates`), `execution_mode`, `with_mode`, `to_mode`, `Curve`, `ImpliedCurve`, `underlying(market, key)`, the smiles
-(`EuropeanOptionSmile`, `BinaryEuropeanOptionSmile`), `Position`, `Portfolio`, `distribution`, `get_parameters`,
-`with_parameters` (`set_parameters!` before 0.13, deprecated, #139), `parameter_vector`, `parameter_count`, `integral`. `docs/src/api.md` lists every exported or documented name.
+The other documented names are `public` (the list at the end of `src/FinancialMonteCarlo.jl`, Julia 1.11 or later) and used qualified, `FinancialMonteCarlo.X`: the defaults
+`SerialMode` and `StandardMC`, the engines, `execution_mode`, `with_mode`, `distribution`, `Position`, `Portfolio`, `underlying(market, key)`, `parameter_vector`,
+`parameter_count`, and what a package with its own methods or models extends. `to_mode` and `integral` are shared with the other packages and not documented.
+`test/context.jl` checks the names of the API page. `docs/src/api.md` lists every exported or documented name.

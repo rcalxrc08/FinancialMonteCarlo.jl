@@ -40,6 +40,7 @@ struct SerialMode <: AbstractMode end
 Execution on the GPU, which needs `using CUDA`. The paths, and the results of a smile, stay on the device.
 """
 struct CudaMode <: AbstractMode end
+export CudaMode
 # Defined here and not in the CUDA extension: an extension can only add methods, and the package extensions of other
 # packages can dispatch on this type only if it exists without CUDA.
 
@@ -89,7 +90,7 @@ an anonymous function defined only on the main process raises an error.
 `simulate` and `distribution` send all the paths back to the main process, which can take longer
 than simulating them; the other metrics send back only their results.
 
-`reseed = false`, generators that cannot be copied (VectorizedRNG) and [`FinancialMonteCarlo.SobolMC`](@ref)
+`reseed = false`, generators that cannot be copied (VectorizedRNG) and [`SobolMC`](@ref)
 are not supported. Of the automatic differentiation backends, only the forward ones are supported.
 """
 struct MultiProcess <: AbstractBatchedMode
@@ -101,6 +102,7 @@ struct MultiProcess <: AbstractBatchedMode
         return new(nbatches_)
     end
 end
+export MultiProcess
 
 ## Sampling schemes of the Monte Carlo methods
 "Abstract type of the sampling schemes of a [`MonteCarloConfiguration`](@ref)."
@@ -114,3 +116,4 @@ struct AntitheticMC <: AbstractSampling end
 
 "Quasi Monte Carlo sampling with Sobol low discrepancy sequences. Only in [`FinancialMonteCarlo.SerialMode`](@ref)."
 struct SobolMC <: AbstractSampling end
+export AntitheticMC, SobolMC

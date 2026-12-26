@@ -1,13 +1,13 @@
-########### Curve Section
+########### Curves
 
-# A rate that depends on time: a Curve, or the difference of two rates (CurveDifference). Models only integrate them
+# A rate that depends on time: a RateCurve, or the difference of two rates (CurveDifference). Models only integrate them
 # (integral, incremental_integral, step_drifts), so the same code covers constant and time dependent rates.
 abstract type AbstractCurve end
 # What a rate, a dividend and the drift of an engine are: a field of this type holds either, a type parameter
 const Rate = Union{Number, AbstractCurve}
 
 """
-    Curve(r, T)
+    RateCurve(r, T)
 
 Curve of instantaneous rates with values `r` at the increasing times `T` (two vectors or two tuples; or `r` on a uniform
 grid from 0 to a number `T`), linearly interpolated in between and flat outside. Models only use its integrals over time
@@ -19,15 +19,15 @@ Enzyme without runtime activity and captured by a GPU kernel (#79). The number o
 built from vectors has a type known only at run time, which costs one dynamic dispatch where it is built (about 0.1 μs
 for 10 nodes, and a few μs in a gradient with any backend, #109); from tuples the type is inferred.
 """
-struct Curve{N, num1 <: Number, num2 <: Number} <: AbstractCurve
+struct RateCurve{N, num1 <: Number, num2 <: Number} <: AbstractCurve
     times::SVector{N, num1}
     values::SVector{N, num2}
-    function Curve{N, num1, num2}(times::SVector{N, num1}, values::SVector{N, num2}) where {N, num1 <: Number, num2 <: Number}
+    function RateCurve{N, num1, num2}(times::SVector{N, num1}, values::SVector{N, num2}) where {N, num1 <: Number, num2 <: Number}
         check_curve(times)
         return new{N, num1, num2}(times, values)
     end
     # the times of an existing curve, already checked (map)
-    Curve{N, num1, num2}(times::SVector{N, num1}, values::SVector{N, num2}, ::Val{:unchecked}) where {N, num1 <: Number, num2 <: Number} = new{N, num1, num2}(times, values)
+    RateCurve{N, num1, num2}(times::SVector{N, num1}, values::SVector{N, num2}, ::Val{:unchecked}) where {N, num1 <: Number, num2 <: Number} = new{N, num1, num2}(times, values)
 end
 # the nodes of a curve (#85: one @non_differentiable function, see checks.jl)
 function check_curve(times)
@@ -35,10 +35,10 @@ function check_curve(times)
     check_argument(issorted(times; lt = <=), "the times of a curve must be increasing")
 end
 ChainRulesCore.@non_differentiable check_curve(::Any)
-curve_from_nodes(times::SVector{N, num1}, values::SVector{N, num2}, checked...) where {N, num1 <: Number, num2 <: Number} = Curve{N, num1, num2}(times, values, checked...)
+curve_from_nodes(times::SVector{N, num1}, values::SVector{N, num2}, checked...) where {N, num1 <: Number, num2 <: Number} = RateCurve{N, num1, num2}(times, values, checked...)
 curve_from_nodes(times::NTuple{N, Number}, values::NTuple{N, Number}) where {N} = curve_from_nodes(SVector(times), SVector(values))
 # From vectors the number of nodes is known only at run time: one dynamic dispatch on Val(N), then the conversion and the
-# constructor are compiled for N (#109). Before, SVector{N}(times), SVector{N}(values) and Curve{N} each dispatched at
+# constructor are compiled for N (#109). Before, SVector{N}(times), SVector{N}(values) and RateCurve{N} each dispatched at
 # run time (2.2 μs for 10 nodes, 0.1 μs now).
 function curve_from_nodes(times::AbstractVector, values::AbstractVector)
     check_argument(length(times) == length(values), "a curve needs one value per time")
@@ -58,17 +58,17 @@ vector_tangent(Δ) = collect(Δ)
 # N times from 0 to T
 uniform_times(T::Number, N::Integer) = N == 1 ? [zero(T / 1)] : [(i - 1) * (T / (N - 1)) for i = 1:N]
 uniform_times(T::Number, ::Val{N}) where {N} = N == 1 ? SVector(zero(T / 1)) : SVector(ntuple(i -> (i - 1) * (T / (N - 1)), Val(N)))
-Curve(r_::AbstractVector{<:Number}, T::Number) = curve_from_nodes(uniform_times(T, length(r_)), r_)
-Curve(r_::NTuple{N, Number}, T::Number) where {N} = curve_from_nodes(Tuple(uniform_times(T, Val(N))), r_)
-Curve(r_::AbstractVector{<:Number}, T::AbstractVector{<:Number}) = curve_from_nodes(T, r_)
-Curve(r_::NTuple{N, Number}, T::NTuple{N, Number}) where {N} = curve_from_nodes(T, r_)
+RateCurve(r_::AbstractVector{<:Number}, T::Number) = curve_from_nodes(uniform_times(T, length(r_)), r_)
+RateCurve(r_::NTuple{N, Number}, T::Number) where {N} = curve_from_nodes(Tuple(uniform_times(T, Val(N))), r_)
+RateCurve(r_::AbstractVector{<:Number}, T::AbstractVector{<:Number}) = curve_from_nodes(T, r_)
+RateCurve(r_::NTuple{N, Number}, T::NTuple{N, Number}) where {N} = curve_from_nodes(T, r_)
 
 """
     ImpliedCurve(r, T)
 
 Piecewise linear curve of instantaneous rates, starting from zero at time zero, whose integral up to
 each `T[i]` equals `r[i] * T[i]`: use it to turn zero rates (or dividend yields) quoted at maturities
-`T` into a [`FinancialMonteCarlo.Curve`](@ref). `r` and `T` are two vectors or two tuples; with a scalar `T` the
+`T` into a [`RateCurve`](@ref). `r` and `T` are two vectors or two tuples; with a scalar `T` the
 maturities are `T/N, 2T/N, ..., T`.
 """
 function ImpliedCurve(r_::AbstractVector{num1}, T::AbstractVector{num2}) where {num1 <: Number, num2 <: Number}
@@ -89,17 +89,21 @@ ImpliedCurve(r_::AbstractVector{<:Number}, T::Number) = ImpliedCurve(r_, [i * (T
 prepend(x, v::AbstractVector) = vcat(x, v)
 prepend(x, v::SVector) = pushfirst(v, x)
 
-Base.keys(curve::Curve) = curve.times
-Base.values(curve::Curve) = curve.values
-Base.length(::Curve{N}) where {N} = N
-Base.map(f, curve::Curve) = curve_from_nodes(curve.times, map(f, curve.values), Val(:unchecked))
-Base.:(==)(x::Curve, y::Curve) = x.times == y.times && x.values == y.values
-Base.isequal(x::Curve, y::Curve) = isequal(x.times, y.times) && isequal(x.values, y.values)
-Base.hash(curve::Curve, h::UInt) = hash(curve.values, hash(curve.times, hash(:Curve, h)))
-Base.show(io::IO, curve::Curve) = print(io, "Curve(", join(("$t => $v" for (t, v) in zip(curve.times, curve.values)), ", "), ")")
+export RateCurve, ImpliedCurve
+# The name before 0.13 (#138), too general to export. To be removed in the next breaking release.
+Base.@deprecate_binding Curve RateCurve false
+
+Base.keys(curve::RateCurve) = curve.times
+Base.values(curve::RateCurve) = curve.values
+Base.length(::RateCurve{N}) where {N} = N
+Base.map(f, curve::RateCurve) = curve_from_nodes(curve.times, map(f, curve.values), Val(:unchecked))
+Base.:(==)(x::RateCurve, y::RateCurve) = x.times == y.times && x.values == y.values
+Base.isequal(x::RateCurve, y::RateCurve) = isequal(x.times, y.times) && isequal(x.values, y.values)
+Base.hash(curve::RateCurve, h::UInt) = hash(curve.values, hash(curve.times, hash(:RateCurve, h)))
+Base.show(io::IO, curve::RateCurve) = print(io, "RateCurve(", join(("$t => $v" for (t, v) in zip(curve.times, curve.values)), ", "), ")")
 
 # The value of the curve at t: linear between the nodes, flat before the first and after the last
-function value_at(curve::Curve, t::Number)
+function value_at(curve::RateCurve, t::Number)
     T = curve.times
     r = curve.values
     t <= T[1] && return r[1] + zero(t)
@@ -111,10 +115,10 @@ value_at(x::Number, ::Number) = x
 
 # Arithmetic with a number, on the values
 for op in (:+, :-, :*, :/)
-    @eval Base.$op(x::Curve, y::Number) = map(value -> $op(value, y), x)
-    @eval Base.$op(x::Number, y::Curve) = map(value -> $op(x, value), y)
+    @eval Base.$op(x::RateCurve, y::Number) = map(value -> $op(value, y), x)
+    @eval Base.$op(x::Number, y::RateCurve) = map(value -> $op(x, value), y)
 end
-Base.:-(curve::Curve) = map(-, curve)
+Base.:-(curve::RateCurve) = map(-, curve)
 
 """
     CurveDifference(a, b)
@@ -144,7 +148,7 @@ end
 
 # The integral of the curve from 0 to x: trapezoids between the nodes, the rate flat before the first node and after the
 # last one
-function integral(curve::Curve, x::Number)
+function integral(curve::RateCurve, x::Number)
     T = curve.times
     r = curve.values
     iszero(x) && return zero(r[1] * x)
@@ -162,7 +166,7 @@ integral(x::Number, t::Number) = x * t
 # segment i, the part of it before x: w (r_i + s w / 2), w = min(x, T_{i+1}) - T_i ≥ 0, s = (r_{i+1} - r_i) / h,
 # h = T_{i+1} - T_i. Its partials, in closed form: in the values the trapezoid weights, in x the value of the curve, in
 # the times through w and s. Only the segments before x contribute.
-function integral_partials(curve::Curve{N}, x::Number) where {N}
+function integral_partials(curve::RateCurve{N}, x::Number) where {N}
     T, r = curve.times, curve.values
     FT = typeof(zero(eltype(T)) * zero(eltype(r)) * zero(x))
     dT, dr, dx = zeros(FT, N), zeros(FT, N), zero(FT)
@@ -189,7 +193,7 @@ function integral_partials(curve::Curve{N}, x::Number) where {N}
     end
     return dT, dr, dx
 end
-function ChainRulesCore.rrule(::typeof(integral), curve::Curve{N}, x::Number) where {N}
+function ChainRulesCore.rrule(::typeof(integral), curve::RateCurve{N}, x::Number) where {N}
     function integral_pullback(Δ)
         Δ_ = unthunk(Δ)
         dT, dr, dx = integral_partials(curve, x)

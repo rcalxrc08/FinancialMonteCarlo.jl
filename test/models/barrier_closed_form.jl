@@ -8,7 +8,7 @@ using ForwardDiff
 # exp(β σ √Δt), β = -ζ(1/2)/√(2π) ≈ 0.5826, gives the price of the discrete one to o(√Δt).
 @testset "Barrier options: closed forms" begin
     Nsim_bar, Nstep_bar = 100_000, 50
-    mc_bar = MonteCarloConfiguration(Nsim_bar, Nstep_bar; sampling = FinancialMonteCarlo.AntitheticMC(), seed = 1)
+    mc_bar = MonteCarloConfiguration(Nsim_bar, Nstep_bar; sampling = AntitheticMC(), seed = 1)
     model = BlackScholesProcess(sigma)
     shift = exp(0.5826 * sigma * sqrt(T / Nstep_bar))
     H_down, H_up = D, 1.15 * S0

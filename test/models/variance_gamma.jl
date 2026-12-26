@@ -19,12 +19,12 @@ const VG_REF = (fwd = 99.09861035102614, eu = 8.368903690692187, barrier = 7.469
     @testset "time dependent rates and dividends" begin
         r_vec = [0.00, 0.02]
         model_curve = VarianceGammaProcess(sigma, theta1, k1)
-        und_curve = Underlying(S0, FinancialMonteCarlo.Curve([0.0, 0.02], T))
-        und_curve_3 = Underlying(S0, FinancialMonteCarlo.Curve([0.0, 0.01, 0.02], T))
-        implied_curve = ZeroRate(FinancialMonteCarlo.ImpliedCurve(r_vec, T))
+        und_curve = Underlying(S0, RateCurve([0.0, 0.02], T))
+        und_curve_3 = Underlying(S0, RateCurve([0.0, 0.01, 0.02], T))
+        implied_curve = ZeroRate(ImpliedCurve(r_vec, T))
         @test occursin("VarianceGammaProcess", capture_stdout(() -> display(model_curve)))
         @test occursin("VarianceGammaProcess", capture_stdout(() -> print(model_curve)))
-        @testset "forward with $(name)" for (name, u, rf, cfg) in [("scalar rate", und_curve, ZeroRate(r_vec[end]), mc), ("implied curve", und_curve, implied_curve, mc), ("zero curve", und_curve, ZeroRate(FinancialMonteCarlo.Curve(r_vec, T)), mc), ("3-point dividend curve", und_curve_3, implied_curve, mc), ("antithetic", und_curve, implied_curve, mc_anti)]
+        @testset "forward with $(name)" for (name, u, rf, cfg) in [("scalar rate", und_curve, ZeroRate(r_vec[end]), mc), ("implied curve", und_curve, implied_curve, mc), ("zero curve", und_curve, ZeroRate(RateCurve(r_vec, T)), mc), ("3-point dividend curve", und_curve_3, implied_curve, mc), ("antithetic", und_curve, implied_curve, mc_anti)]
             @test isfinite(pricer(model_curve, u, rf, cfg, Forward(T)))
         end
         payoffs = merge(standard_payoffs(), (binary_eu = BinaryEuropeanOption(T, K),))

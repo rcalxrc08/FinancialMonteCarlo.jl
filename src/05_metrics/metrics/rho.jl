@@ -1,5 +1,5 @@
 bump_rate(rfCurve::ZeroRate{<:Number}, dr) = ZeroRate(rfCurve.r + dr)
-bump_rate(rfCurve::ZeroRate{<:Curve}, dr) = ZeroRate(map(x -> x + dr, rfCurve.r))
+bump_rate(rfCurve::ZeroRate{<:RateCurve}, dr) = ZeroRate(map(x -> x + dr, rfCurve.r))
 
 """
     rho(mcProcess, underlying, rfCurve, mcConfig, payoff[, dr])

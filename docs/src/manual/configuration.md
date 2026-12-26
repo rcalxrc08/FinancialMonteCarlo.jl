@@ -23,8 +23,8 @@ number generator.
 ```julia
 MonteCarloConfiguration(Nsim, Nstep)                                                 # standard MC, serial, seed 0
 MonteCarloConfiguration(Nsim, Nstep; seed = 42)                                      # seed 42
-MonteCarloConfiguration(Nsim, Nstep; sampling = FinancialMonteCarlo.AntitheticMC())  # antithetic variates
-MonteCarloConfiguration(Nsim, Nstep; mode = FinancialMonteCarlo.MultiThreading())    # on all the threads
+MonteCarloConfiguration(Nsim, Nstep; sampling = AntitheticMC())  # antithetic variates
+MonteCarloConfiguration(Nsim, Nstep; mode = MultiThreading())    # on all the threads
 MonteCarloConfiguration(Nsim, Nstep; rng = Xoshiro(), reseed = false)                # your generator, its stream continues
 ```
 

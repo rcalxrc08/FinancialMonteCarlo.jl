@@ -82,7 +82,7 @@ BlackScholesProcess(0.2)
 |:--|:--|:--|
 | `σ` | volatility | ``σ > 0`` |
 
-Simulated exactly (a [`GeometricBrownianMotion`](@ref) with the risk neutral drift). The reference for everything
+Simulated exactly (a [`FinancialMonteCarlo.GeometricBrownianMotion`](@ref) with the risk neutral drift). The reference for everything
 else: its European, binary and implied volatility formulas are in FinancialToolbox (`blsprice`, `blsbin`, `blsimpv`).
 
 ## Bachelier
@@ -109,7 +109,7 @@ BachelierProcess(20.0)
 ``v = σ \sqrt{T} e^{\int_0^T μ}``, so a call is worth
 ``e^{-\int_0^T r} \left[(F - K)\,Φ\!\left(\frac{F - K}{v}\right) + v\,φ\!\left(\frac{F - K}{v}\right)\right]``:
 the normal volatility at maturity ``T`` is ``σ e^{\int_0^T μ}``, ``σ`` itself when ``r = d`` (a future).
-Simulated exactly, as a [`BrownianMotion`](@ref) times the carry.
+Simulated exactly, as a [`FinancialMonteCarlo.BrownianMotion`](@ref) times the carry.
 
 ## Heston
 
@@ -216,7 +216,7 @@ VarianceGammaProcess(0.2, -0.1, 0.2)
 
 An infinite activity Lévy process (`InfiniteActivityProcess`,
 [ia_levy.jl](https://github.com/rcalxrc08/FinancialMonteCarlo.jl/blob/master/src/02_models/models/ia_levy.jl)),
-exact at the time steps: a [`SubordinatedBrownianMotion`](@ref) whose subordinator increments are
+exact at the time steps: a [`FinancialMonteCarlo.SubordinatedBrownianMotion`](@ref) whose subordinator increments are
 gamma draws (on the GPU, by a Marsaglia-Tsang kernel). Enzyme cannot differentiate it, because the
 gamma sampler of Distributions.jl draws scalar exponentials.
 
@@ -293,7 +293,7 @@ ShiftedProcess(LogNormalMixture((0.2, 0.3), (0.4,)), 0.1)   # shifted lognormal 
 
 | Parameter | Meaning | Constraint |
 |:--|:--|:--|
-| `model` | the model of ``Y``: its parameters, then `α`, are those of [`FinancialMonteCarlo.get_parameters`](@ref) | |
+| `model` | the model of ``Y``: its parameters, then `α`, are those of [`get_parameters`](@ref) | |
 | `α` | shift, as a fraction of the spot | ``α < 1`` |
 
 The forward is the one of `model`. With ``0 ≤ α < 1`` the price stays above ``α`` times the forward and the
@@ -329,7 +329,7 @@ Simulated exactly, with one normal per component and step, correlated by the Cho
 a basket payoff needs one step. The paths have the joint law of the model at every date, so path-dependent and early
 exercise payoffs are priced correctly, on a component and on a basket. One component alone is
 [`BlackScholesProcess`](@ref), path for path. The parameters are tuples, so the model can be rebuilt by an optimizer
-([`FinancialMonteCarlo.with_parameters`](@ref)) and differentiated in the volatilities and in the correlations.
+([`with_parameters`](@ref)) and differentiated in the volatilities and in the correlations.
 
 An exchange option, ``(S^1_T - S^2_T)^+``, has a closed form (Margrabe): with the second asset as the numeraire it is the
 Black-Scholes call `blsprice(S1, S2, d2, T, sqrt(σ1^2 + σ2^2 - 2ρ * σ1 * σ2), d1)`. The test suite checks the prices and their

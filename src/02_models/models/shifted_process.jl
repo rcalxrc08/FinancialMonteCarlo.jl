@@ -19,7 +19,7 @@ sampling, mode and number type it supports works shifted too.
 - `model`: a single name model, e.g. [`BlackScholesProcess`](@ref), [`BachelierProcess`](@ref), [`HestonProcess`](@ref).
 - `α`: shift, as a fraction of the spot price, smaller than 1.
 
-[`FinancialMonteCarlo.get_parameters`](@ref) returns the parameters of `model` followed by `α`, in one flat
+[`get_parameters`](@ref) returns the parameters of `model` followed by `α`, in one flat
 `NamedTuple` (`(σ = 0.2, α = 0.3)` below).
 
 # Examples

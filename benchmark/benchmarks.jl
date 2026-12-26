@@ -44,7 +44,10 @@ SUITE["payoffs"]["Butterfly position"] = @benchmarkable pricer($(models.BlackSch
 
 # Rate curves, a basket on correlated Black-Scholes, and a portfolio
 SUITE["markets"] = BenchmarkGroup()
-const curve_rate = ZeroRate(FinancialMonteCarlo.Curve(collect(range(0.01, 0.03; length = 12)), T))
+# the names before 0.13, for a comparison with an older version
+const curve_type = isdefined(FMC, :RateCurve) ? FMC.RateCurve : FMC.Curve
+const rebuild = isdefined(FMC, :with_parameters) ? FMC.with_parameters : FMC.set_parameters!
+const curve_rate = ZeroRate(curve_type(collect(range(0.01, 0.03; length = 12)), T))
 SUITE["markets"]["BlackScholes on a rate curve"] = @benchmarkable pricer($(models.BlackScholes), $underlying, $curve_rate, $mc, $european)
 const basket = EuropeanOptionND(T, K)
 const correlated = MultivariateBlackScholesProcess(models.BlackScholes, models.BlackScholes, 0.4)
@@ -71,9 +74,7 @@ SUITE["greeks"]["ForwardDiff American (σ, S0)"] = @benchmarkable ForwardDiff.gr
 SUITE["constructors"] = BenchmarkGroup()
 heston_and_option(x) = (m = HestonProcess(x[1], x[2], x[3], x[4], x[5], x[6]); o = EuropeanOption(x[7], 100.0); m.σ * m.σ₀ + m.κ * m.θ + m.ρ * m.λ + o.T)
 kou(x) = (m = KouProcess(x[1], x[2], x[3], x[4], x[5]); m.σ + m.λ * m.p + m.λ₊ * m.λ₋)
-# the name before 0.13, for a comparison with an older version
-const with_parameters = isdefined(FMC, :with_parameters) ? FMC.with_parameters : FMC.set_parameters!
-mixture(x) = (m = with_parameters(LogNormalMixture((0.2, 0.25, 0.3), (0.3, 0.3)), x); sum(m.η) + sum(m.λ))
+mixture(x) = (m = rebuild(LogNormalMixture((0.2, 0.25, 0.3), (0.3, 0.3)), x); sum(m.η) + sum(m.λ))
 payouts(x) = sum(FMC.payout_untyped.(x, Ref(european)))
 for (name, f, x) in (("Heston and option", heston_and_option, [0.2, 0.2, 0.0, 1.5, -0.7, 0.04, 1.0]), ("Kou", kou, [0.2, 3.0, 0.4, 10.0, 5.0]), ("LogNormalMixture with_parameters", mixture, [0.2, 0.25, 0.3, 0.3, 0.3]), ("1000 payouts", payouts, collect(range(0.5, 1.5; length = 1000))))
     SUITE["constructors"]["$name, Zygote"] = @benchmarkable Zygote.gradient($f, $x)

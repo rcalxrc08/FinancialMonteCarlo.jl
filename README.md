@@ -42,7 +42,7 @@ confinter(model, und, rfCurve, mcConfig, option, 0.95)          # 95% confidence
 | **Metrics** | `pricer`, `variance`, `confinter`, `delta`, `rho`, `distribution`, `simulate` |
 | **Sampling** | standard, antithetic, control variates, Sobol sequences, any `AbstractRNG` |
 | **Execution** | serial, `MultiThreading`, `MultiProcess` and `CudaMode` (CUDA.jl): results do not depend on the number of threads or workers |
-| **Market data** | constant or time dependent zero rates and dividends (`Curve`, `ImpliedCurve` from quoted zero rates) |
+| **Market data** | constant or time dependent zero rates and dividends (`RateCurve`, `ImpliedCurve` from quoted zero rates) |
 | **Number types** | the inputs decide: `Float32` stays `Float32`, dual numbers and Taylor series go through |
 
 ## Greeks by automatic differentiation
@@ -75,7 +75,7 @@ for timings and caveats.
 position = EuropeanOption(1.0, 100.0) - 2 * BinaryEuropeanOption(1.0, 110.0)
 pricer(model, und, rfCurve, mcConfig, position)
 
-smile = FinancialMonteCarlo.EuropeanOptionSmile(1.0, [90.0, 100.0, 110.0], [false, true, true])
+smile = EuropeanOptionSmile(1.0, [90.0, 100.0, 110.0], [false, true, true])
 pricer(model, und, rfCurve, mcConfig, smile)       # one price per strike, from one simulation
 
 market    = ("ENI" → (model, und)) + ("AAPL" → (HestonProcess(0.3, 0.2, 0.0, 1.5, -0.5, 0.04), Underlying(150.0)))
@@ -90,8 +90,8 @@ Rates and dividends can depend on time. A curve holds instantaneous rates, linea
 curve:
 
 ```julia
-rfCurve   = ZeroRate(FinancialMonteCarlo.ImpliedCurve([0.01, 0.015, 0.02], [0.5, 1.0, 2.0]))
-dividends = FinancialMonteCarlo.ImpliedCurve([0.010, 0.012, 0.011], [0.5, 1.0, 2.0])
+rfCurve   = ZeroRate(ImpliedCurve([0.01, 0.015, 0.02], [0.5, 1.0, 2.0]))
+dividends = ImpliedCurve([0.010, 0.012, 0.011], [0.5, 1.0, 2.0])
 pricer(model, Underlying(100.0, dividends), rfCurve, mcConfig, option)
 ```
 
@@ -102,7 +102,7 @@ activity, and a GPU kernel can capture it. There is no multi-currency support.
 
 ```julia
 using CUDA
-gpuConfig = MonteCarloConfiguration(100_000, 50; mode = FinancialMonteCarlo.CudaMode())
+gpuConfig = MonteCarloConfiguration(100_000, 50; mode = CudaMode())
 pricer(BlackScholesProcess(0.2f0), Underlying(100.0f0, 0.01f0), ZeroRate(0.02f0), gpuConfig, EuropeanOption(1.0f0, 100.0f0))
 ```
 

@@ -6,7 +6,7 @@ constant drift.
 
 # Arguments
 - `σ`: volatility, must be positive.
-- `μ`: drift, a number or a curve (see [`FinancialMonteCarlo.Curve`](@ref)).
+- `μ`: drift, a number or a curve (see [`RateCurve`](@ref)).
 """
 struct BrownianMotion{num <: Number, R <: Rate} <: AbstractMonteCarloEngine
     σ::num
@@ -16,8 +16,6 @@ struct BrownianMotion{num <: Number, R <: Rate} <: AbstractMonteCarloEngine
         return new{num, R}(σ, μ)
     end
 end
-
-export BrownianMotion;
 
 function simulate!(X, mcProcess::BrownianMotion, mcBaseData::MonteCarloConfiguration, T::Number)
     σ = mcProcess.σ

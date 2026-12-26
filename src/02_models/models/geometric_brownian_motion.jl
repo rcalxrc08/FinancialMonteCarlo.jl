@@ -5,7 +5,7 @@ Engine simulating the geometric Brownian motion ``dX_t = μ_t X_t\\,dt + σ X_t\
 
 # Arguments
 - `σ`: volatility, must be positive.
-- `μ`: drift, a number or a curve (see [`FinancialMonteCarlo.Curve`](@ref)).
+- `μ`: drift, a number or a curve (see [`RateCurve`](@ref)).
 - `x0`: initial value.
 """
 struct GeometricBrownianMotion{num <: Number, R <: Rate, num2 <: Number} <: AbstractMonteCarloEngine
@@ -17,8 +17,6 @@ struct GeometricBrownianMotion{num <: Number, R <: Rate, num2 <: Number} <: Abst
         return new{num, R, num2}(σ, μ, x0)
     end
 end
-
-export GeometricBrownianMotion;
 
 function simulate!(X, mcProcess::GeometricBrownianMotion, mcBaseData::AbstractMonteCarloConfiguration, T::Number)
     check_maturity(T)

@@ -53,7 +53,7 @@ For this to be exact, maturities should fall on the time grid `0:T/Nstep:T`.
 A smile groups European (or binary European) options with the same maturity and different strikes:
 
 ```julia
-FinancialMonteCarlo.EuropeanOptionSmile(1.0, [90.0, 100.0, 110.0], [false, true, true])
+EuropeanOptionSmile(1.0, [90.0, 100.0, 110.0], [false, true, true])
 ```
 
 `pricer`, `variance`, `confinter`, `delta` and `rho` return one value per strike, in the order of
@@ -67,8 +67,8 @@ mode once per metric, whichever device they are on. With the strikes on the GPU 
 volatilities need no transfer:
 
 ```julia
-smile = FinancialMonteCarlo.EuropeanOptionSmile(T, CuArray(K), CuArray(isCall))
-prices = pricer(model, underlying, rfCurve, MonteCarloConfiguration(Nsim, Nstep; mode = FinancialMonteCarlo.CudaMode()), smile)
+smile = EuropeanOptionSmile(T, CuArray(K), CuArray(isCall))
+prices = pricer(model, underlying, rfCurve, MonteCarloConfiguration(Nsim, Nstep; mode = CudaMode()), smile)
 volatilities = blsimpv.(S0, smile.K, r, T, prices, d, smile.isCall) # FinancialToolbox
 ```
 

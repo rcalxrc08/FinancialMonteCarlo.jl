@@ -57,7 +57,7 @@ using Statistics: cor
         # reproducible, and common random numbers for the bumps of delta
         @test pricer(market, rfCurve, mc_small, portfolio) == pricer(market, rfCurve, mc_small, portfolio)
         @test abs(FinancialMonteCarlo.delta(market, rfCurve, mc_small, portfolio, "A") - FinancialMonteCarlo.delta(bs(), und, rfCurve, mc_small, eu)) < 1e-4
-        mc_sobol = MonteCarloConfiguration(Nsim_small, Nstep_small; sampling = FinancialMonteCarlo.SobolMC())
+        mc_sobol = MonteCarloConfiguration(Nsim_small, Nstep_small; sampling = SobolMC())
         @test_throws ArgumentError pricer(market, rfCurve, mc_sobol, portfolio)
         @test isfinite(pricer(market, rfCurve, mc_sobol, "A" → eu)) # one model: no stream to share
     end

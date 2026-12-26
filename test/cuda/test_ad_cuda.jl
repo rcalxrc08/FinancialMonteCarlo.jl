@@ -12,7 +12,7 @@ using Test, FinancialMonteCarlo, CUDA, ForwardDiff, Mooncake, Enzyme
 const FMC = FinancialMonteCarlo
 
 const T, K = 1.0, 100.0
-const mc = MonteCarloConfiguration(2_000, 10; mode = FMC.CudaMode(), seed = 1)
+const mc = MonteCarloConfiguration(2_000, 10; mode = CudaMode(), seed = 1)
 const x0 = [100.0, 0.2, 0.02, 0.01] # S0, σ, r, d
 const models = (BlackScholes = x -> BlackScholesProcess(x[2]), Bachelier = x -> BachelierProcess(100 * x[2]), Heston = x -> HestonProcess(0.5, x[2], 0.0, 2.0, -0.7, 0.04), Kou = x -> KouProcess(x[2], 3.0, 0.3, 30.0, 20.0), LogNormalMixture = x -> LogNormalMixture((x[2], 0.3), (0.5,)), NormalInverseGaussian = x -> NormalInverseGaussianProcess(x[2], -0.1, x[2]), VarianceGamma = x -> VarianceGammaProcess(x[2], -0.1, 0.2))
 

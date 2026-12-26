@@ -33,7 +33,7 @@ end
         return S ./ (und.S0 .* exp.(carry'))
     end
     M = martingale(und, rfCurve)
-    markets = ((Underlying(130.0, 0.03), ZeroRate(-0.01)), (Underlying(70.0, 0.0), ZeroRate(FMC.Curve([0.0, 0.01, 0.05], T))))
+    markets = ((Underlying(130.0, 0.03), ZeroRate(-0.01)), (Underlying(70.0, 0.0), ZeroRate(RateCurve([0.0, 0.01, 0.05], T))))
     scales = @inferred FMC.scales_with_forward(model)
     @test scales == !(model isa BachelierProcess || model isa ShiftedProcess && model.model isa BachelierProcess)
     @test all(market -> isapprox(martingale(market...), M; rtol = 1e-10), markets) == scales

@@ -18,7 +18,7 @@ early exercise are priced correctly, on a component and on a basket.
 - `model_i`: the [`BlackScholesProcess`](@ref) of each component.
 
 The model holds its parameters only, two tuples: the volatilities `σ` and the correlations `ρ` of the pairs ``i < j``,
-row by row (``ρ_{12}, ρ_{13}, …, ρ_{1n}, ρ_{23}, …``). They are what [`FinancialMonteCarlo.get_parameters`](@ref)
+row by row (``ρ_{12}, ρ_{13}, …, ρ_{1n}, ρ_{23}, …``). They are what [`get_parameters`](@ref)
 returns, and the last constructor takes them.
 
 # Examples

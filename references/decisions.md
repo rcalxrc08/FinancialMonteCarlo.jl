@@ -363,6 +363,16 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
 - **Consequences:** a user's method of `set_parameters!` for a model of their own is not called by `with_parameters`: it has to move to the new name.
 - **Status:** active
 
+## D-032 (2026-12-26, #138) What is exported
+
+- **Decision:** exported is what a user writes to price: models, payoffs, smiles and surfaces, curves, the samplings and the modes that are not the
+  default, `get_parameters` and `with_parameters`. The other documented names are `public`: the defaults, the engines, the names for packages with their own methods.
+  `Curve` is renamed `RateCurve`; the old name stays for one release, deprecated.
+- **Why:** the README had to write `FinancialMonteCarlo.` in front of a smile and of `CudaMode`, while the engines, which only models use, were exported. `Curve` is too
+  general a name to put in a user's namespace.
+- **Consequences:** breaking for a user of the engines (VibratoMonteCarlo). `test/context.jl` compares the API page with the exported and public names.
+- **Status:** active
+
 ## Search visibility (2026-12-02)
 
 The docs set `canonical` to https://rcalxrc08.github.io/FinancialMonteCarlo.jl/stable/, so the versioned and unversioned copies of a page count as one for search

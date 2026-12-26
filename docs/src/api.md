@@ -56,8 +56,8 @@ FinancialMonteCarlo.widen!
 ```@docs
 Underlying
 ZeroRate
-FinancialMonteCarlo.Curve
-FinancialMonteCarlo.ImpliedCurve
+RateCurve
+ImpliedCurve
 FinancialMonteCarlo.CurveDifference
 ```
 
@@ -71,14 +71,14 @@ FinancialMonteCarlo.execution_mode
 FinancialMonteCarlo.with_mode
 FinancialMonteCarlo.AbstractSampling
 FinancialMonteCarlo.StandardMC
-FinancialMonteCarlo.AntitheticMC
-FinancialMonteCarlo.SobolMC
-FinancialMonteCarlo.ControlVariates
+AntitheticMC
+SobolMC
+ControlVariates
 FinancialMonteCarlo.AbstractMode
 FinancialMonteCarlo.SerialMode
-FinancialMonteCarlo.MultiThreading
-FinancialMonteCarlo.MultiProcess
-FinancialMonteCarlo.CudaMode
+MultiThreading
+MultiProcess
+CudaMode
 ```
 
 ## [Models](@id api-models)
@@ -111,9 +111,9 @@ FinancialMonteCarlo.scales_with_forward
 ### Engines
 
 ```@docs
-BrownianMotion
-GeometricBrownianMotion
-SubordinatedBrownianMotion
+FinancialMonteCarlo.BrownianMotion
+FinancialMonteCarlo.GeometricBrownianMotion
+FinancialMonteCarlo.SubordinatedBrownianMotion
 ```
 
 ### Jumps from uniforms
@@ -130,8 +130,8 @@ FinancialMonteCarlo.jump_quantile
 ### Parameters
 
 ```@docs
-FinancialMonteCarlo.get_parameters
-FinancialMonteCarlo.with_parameters
+get_parameters
+with_parameters
 FinancialMonteCarlo.parameter_vector
 FinancialMonteCarlo.parameter_count
 FinancialMonteCarlo.price_type
@@ -157,10 +157,10 @@ AmericanOption
 BinaryAmericanOption
 BermudanOption
 EuropeanOptionND
-FinancialMonteCarlo.EuropeanOptionSmile
-FinancialMonteCarlo.BinaryEuropeanOptionSmile
-FinancialMonteCarlo.EuropeanOptionSurface
-FinancialMonteCarlo.BinaryEuropeanOptionSurface
+EuropeanOptionSmile
+BinaryEuropeanOptionSmile
+EuropeanOptionSurface
+BinaryEuropeanOptionSurface
 ```
 
 ## [Portfolios](@id api-portfolios)

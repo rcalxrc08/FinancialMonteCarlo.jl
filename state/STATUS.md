@@ -7,7 +7,7 @@ the index an agent reads first._ Updated: 2026-12-25
 
 0.13.0 (breaking, branch `v0.13-type-tree`): the copulas removed (#23, #46, #130, #149, D-028); no number type
 in the types of the models, a new type tree (#147, D-029); one type per engine (#140, D-030); the types of the
-arguments written on the arguments (`references/conventions.md`); `with_parameters`, the new name of `set_parameters!` (#139, D-031). The paths of
+arguments written on the arguments (`references/conventions.md`); `with_parameters`, the new name of `set_parameters!` (#139, D-031); the exports (#138, D-032), `Curve` renamed `RateCurve`. The paths of
 912 cases (models, engines, samplings, rates, number types) are those of 0.12.4 bit for bit. Suite 2428, 1 broken (known), on Julia 1.10.
 
 0.12.4 (2026-12-25, LocalRegistry), #145 (PR #148, D-027): `LevyProcess` without Heston, the mixture and Bachelier; `scales_with_forward` here, from FinancialChebyshev. Then, with this
