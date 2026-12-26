@@ -5,7 +5,7 @@
 
 # Metrics
 
-Metrics are functions of a model, a zero rate curve, a Monte Carlo configuration and a payoff.
+Metrics are functions of a model, an underlying, a zero rate curve, a Monte Carlo configuration and a payoff.
 They all accept a single payoff or a vector of payoffs (priced on the same paths), and most of
 them also positions and portfolios.
 

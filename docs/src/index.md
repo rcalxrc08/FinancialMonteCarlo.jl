@@ -164,6 +164,8 @@ pricer(model, underlying, rfCurve, mcConfig, position)
 ## The ecosystem
 
 [FinancialFFT.jl](https://github.com/rcalxrc08/FinancialFFT.jl) (Fourier methods),
+[FinancialClosedForms.jl](https://github.com/rcalxrc08/FinancialClosedForms.jl) (closed forms),
+[FinancialChebyshev.jl](https://github.com/rcalxrc08/FinancialChebyshev.jl) (Chebyshev interpolants of a slow method),
 [VibratoMonteCarlo.jl](https://github.com/rcalxrc08/VibratoMonteCarlo.jl) (smooth Greeks) and
 [FinancialCalibrator.jl](https://github.com/rcalxrc08/FinancialCalibrator.jl) (calibration) extend the `pricer` of this
 package with methods of their own, on the same models and payoffs. The test suite runs with `] test FinancialMonteCarlo`.

@@ -118,6 +118,10 @@ and payoffs:
   densities of the log-return;
 - [VibratoMonteCarlo.jl](https://github.com/rcalxrc08/VibratoMonteCarlo.jl): smooth Greeks of discontinuous payoffs
   (Vibrato, likelihood ratio method);
+- [FinancialClosedForms.jl](https://github.com/rcalxrc08/FinancialClosedForms.jl): closed form prices of
+  Black–Scholes and of the lognormal mixtures, shifted or not (`AnalyticMethod`);
+- [FinancialChebyshev.jl](https://github.com/rcalxrc08/FinancialChebyshev.jl): a Chebyshev interpolant of the
+  prices of a slow method, in the parameters of the model and the strike;
 - [FinancialCalibrator.jl](https://github.com/rcalxrc08/FinancialCalibrator.jl): calibration to implied volatility
   surfaces, differentiable in the quotes;
 - [FinancialToolbox.jl](https://github.com/rcalxrc08/FinancialToolbox.jl): Black–Scholes closed forms and implied

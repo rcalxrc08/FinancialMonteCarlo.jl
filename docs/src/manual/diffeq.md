@@ -56,7 +56,7 @@ p, λ, λ₊, λ₋ = 0.3, 5.0, 30.0, 20.0
 
 drift(u, p_, t) = r - d - σ^2 / 2 - λ * (p / (λ₊ - 1) - (1 - p) / (λ₋ + 1))
 diffusion(u, p_, t) = σ
-rate(u, p_, t) = λ * T
+rate(u, p_, t) = λ
 function jump!(integrator)
     rng = JumpProcesses.SciMLBase.get_rng(integrator) # the generator of the trajectory
     integrator.u += rand(rng) < p ? randexp(rng) / λ₊ : -randexp(rng) / λ₋

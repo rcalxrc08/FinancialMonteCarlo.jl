@@ -72,6 +72,15 @@ prices = pricer(model, underlying, rfCurve, MonteCarloConfiguration(Nsim, Nstep;
 volatilities = blsimpv.(S0, smile.K, r, T, prices, d, smile.isCall) # FinancialToolbox
 ```
 
+The smiles of several maturities make a surface, [`EuropeanOptionSurface`](@ref) or
+[`BinaryEuropeanOptionSurface`](@ref), from the maturities, the strikes and the flags of each one, or from a vector of
+smiles. The metrics return one value per quote in one vector, maturity by maturity:
+
+```julia
+surface = EuropeanOptionSurface([0.5, 1.0], [[95.0, 105.0], [90.0, 100.0, 110.0]], [[false, true], [false, true, true]])
+pricer(model, underlying, rfCurve, mcConfig, surface)   # 5 prices
+```
+
 ## Positions
 
 Payoffs can be added, subtracted and multiplied by numbers, giving a

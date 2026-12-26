@@ -39,15 +39,15 @@ with the three samplings (standard, antithetic, Sobol), with rate and dividend c
 
 | Model | Family | Parameters | Scheme | GPU | Enzyme | Closed form |
 |:--|:--|:--|:--|:--:|:--:|:--|
-| [`BlackScholesProcess`](@ref) | diffusion | 1 | exact | tested | yes | FinancialToolbox, FinancialFFT |
+| [`BlackScholesProcess`](@ref) | diffusion | 1 | exact | tested | yes | FinancialToolbox, FinancialClosedForms, FinancialFFT |
 | [`BachelierProcess`](@ref) | normal diffusion | 1 | exact | tested | yes | Bachelier formula |
 | [`HestonProcess`](@ref) | stochastic volatility | 6 | Euler | | yes | FinancialFFT |
 | [`MertonProcess`](@ref) | jump diffusion | 4 | exact | tested | yes | FinancialFFT |
 | [`KouProcess`](@ref) | jump diffusion | 5 | exact | tested | yes | FinancialFFT |
 | [`VarianceGammaProcess`](@ref) | infinite activity Lévy | 3 | exact | tested | no | FinancialFFT |
 | [`NormalInverseGaussianProcess`](@ref) | infinite activity Lévy | 3 | exact | tested | yes | FinancialFFT |
-| [`LogNormalMixture`](@ref) | local volatility | ``2n - 1`` | Euler | tested | yes | FinancialCalibrator |
-| [`ShiftedProcess`](@ref) | any of the above, shifted | model + 1 | the model's | tested | yes | strike shift |
+| [`LogNormalMixture`](@ref) | local volatility | ``2n - 1`` | Euler | tested | yes | FinancialClosedForms |
+| [`ShiftedProcess`](@ref) | any of the above, shifted | model + 1 | the model's | tested | yes | FinancialClosedForms (Black-Scholes, mixture), else a strike shift |
 | [`MultivariateBlackScholesProcess`](@ref) | multivariate diffusion | ``n (n + 1) / 2`` | exact | tested | yes | Margrabe (exchange option) |
 
 - **Scheme**: *exact* means the law of the paths at the time steps is the one of the model, so a European payoff
@@ -59,7 +59,7 @@ with the three samplings (standard, antithetic, Sobol), with rate and dividend c
 - **Closed form**: a reference for the European prices of the Monte Carlo:
   [FinancialToolbox.jl](https://github.com/rcalxrc08/FinancialToolbox.jl) (`blsprice`),
   [FinancialFFT.jl](https://github.com/rcalxrc08/FinancialFFT.jl) (from the characteristic function),
-  [FinancialCalibrator.jl](https://github.com/rcalxrc08/FinancialCalibrator.jl) (`AnalyticMethod`), or the formula
+  [FinancialClosedForms.jl](https://github.com/rcalxrc08/FinancialClosedForms.jl) (`AnalyticMethod`), or the formula
   given in the card.
 - **Martingale drift**: the drift of each Lévy card (Black-Scholes, Merton, Kou, Variance Gamma, Normal Inverse
   Gaussian) is ``-ψ(1)``, the characteristic exponent at ``u = 1``. The documentation of FinancialFFT.jl derives
@@ -254,7 +254,7 @@ dX_t = \left(μ_t - \frac{σ^2(t, X_t)}{2}\right) dt + σ(t, X_t)\,dW_t, \qquad
 
 where ``p_i(t, \cdot)`` is the density of ``X_t`` under Black-Scholes with volatility ``η_i``. The law of ``S_t`` is
 the mixture ``\sum_i λ_i \text{Law}(S^i_t)`` at every time, so a European price is ``\sum_i λ_i`` times the
-Black-Scholes price with volatility ``η_i`` (the closed form of FinancialCalibrator's `AnalyticMethod`).
+Black-Scholes price with volatility ``η_i`` (the closed form of FinancialClosedForms' `AnalyticMethod`).
 
 ```julia
 LogNormalMixture(η, λ)
@@ -346,5 +346,5 @@ on, which new models can reuse, are in [Models](@ref).
 ## Not yet here
 
 SABR, CEV, Bates and the other models that the current building blocks make easy to add are collected in
-[#62](https://github.com/rcalxrc08/FinancialMonteCarlo.jl/issues/62). To write one yourself, see
+[#103](https://github.com/rcalxrc08/FinancialMonteCarlo.jl/issues/103). To write one yourself, see
 [Extending the package](@ref).

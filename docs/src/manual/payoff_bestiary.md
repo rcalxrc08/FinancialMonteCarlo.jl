@@ -141,10 +141,13 @@ On a multivariate model ([`MultivariateBlackScholesProcess`](@ref)), whose compo
 ```julia
 EuropeanOptionSmile(T, K, isCall)         # K, isCall: vectors
 BinaryEuropeanOptionSmile(T, K, isCall)
+EuropeanOptionSurface(T, K, isCall)       # T: a vector; K, isCall: a vector per maturity
+BinaryEuropeanOptionSurface(T, K, isCall)
 ```
 
 The European options of one maturity and several strikes, priced on the same paths: the metrics return one value
-per strike, and in `CudaMode` all the strikes run in one kernel. See [Payoffs](@ref).
+per strike, and in `CudaMode` all the strikes run in one kernel. A surface is a smile per maturity. See
+[Payoffs](@ref).
 
 ## Combinations
 
