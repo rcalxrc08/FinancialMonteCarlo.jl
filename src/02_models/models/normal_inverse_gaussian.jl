@@ -12,14 +12,13 @@ chosen to make the discounted price a martingale.
 
 The parameters must satisfy ``1 - σ^2 κ - 2 θ κ > 0`` for the forward to be finite.
 """
-struct NormalInverseGaussianProcess{num <: Number, num1 <: Number, num2 <: Number, numtype <: Number} <: InfiniteActivityProcess{numtype}
+struct NormalInverseGaussianProcess{num <: Number, num1 <: Number, num2 <: Number} <: InfiniteActivityProcess
     σ::num
     θ::num1
     κ::num2
     function NormalInverseGaussianProcess(σ::num, θ::num1, κ::num2) where {num <: Number, num1 <: Number, num2 <: Number}
         check_nig(σ, θ, κ)
-        zero_typed = zero_of_types(num, num1, num2)
-        return new{num, num1, num2, typeof(zero_typed)}(σ, θ, κ)
+        return new{num, num1, num2}(σ, θ, κ)
     end
 end
 

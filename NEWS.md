@@ -3,6 +3,27 @@
 Release notes of FinancialMonteCarlo.jl (sections: Breaking changes, New features, Performance, Bug fixes). Older
 releases: the GitHub releases page.
 
+## 0.13.0 (unreleased)
+
+### Breaking changes
+
+- The Gaussian copulas `GaussianCopulaNVariateProcess` and `GaussianCopulaNVariateLogProcess` are removed (#23, #46, #130, #149). They gave the
+  prices of each date a joint law, but not the paths, so Asian, barrier, American and Bermudan payoffs had wrong prices. With Black-Scholes components
+  use `MultivariateBlackScholesProcess(ρ, model_1, …, model_n)`, which has the same law at each date and valid paths. There
+  is no replacement for components of other models.
+- The types of the models (#147). They have no number type any more: a model of your own is a `<: FinancialMonteCarlo.LevyProcess`, not
+  `<: FinancialMonteCarlo.LevyProcess{num}`, and needs no parameter for it. The number type of the paths and the prices is read from the types of the fields.
+  `ScalarMonteCarloProcess` is now `SingleNameProcess`, `VectorialMonteCarloProcess` and `NDimensionalMonteCarloProcess` are
+  `MultivariateProcess`, `AbstractMonteCarloProcess` is `BaseProcess`, and `ItoProcess` is removed: its models are a `SingleNameProcess`. The engines
+  (`BrownianMotion`, …) are an `AbstractMonteCarloEngine`, no longer a `BaseProcess`.
+- One type per engine (#140): the drift of `BrownianMotion`, `GeometricBrownianMotion` and `SubordinatedBrownianMotion` is a number or a curve.
+  `BrownianMotionVec`, `GeometricBrownianMotionVec` (it was exported) and `SubordinatedBrownianMotionVec` are removed: call the engine with the curve,
+  as before. The fields of `SubordinatedBrownianMotion` are `σ, μ, θ, subordinator` (they were `sigma, drift, θ, subordinator_`).
+- `FinancialMonteCarlo.with_parameters(model, params)` is the new name of `set_parameters!` (#139), which returns a copy of the model and never changed it.
+  The old name works for this release, with a deprecation warning. A model of your own with a method of `set_parameters!` moves it to `with_parameters`.
+- Other abstract types removed, which told no methods apart: `ParallelMode`, `AbstractCudaMode` (use `CudaMode`), `AbstractMultiThreading` (`MultiThreading`),
+  `AbstractMultiProcess` (`MultiProcess`), `AbstractGeometricBrownianMotion`, `AmericanBasketPayoff`, `BarrierBasketPayoff`, `AsianBasketPayoff`.
+
 ## 0.12.4 (2026-12-25)
 
 ### Changes

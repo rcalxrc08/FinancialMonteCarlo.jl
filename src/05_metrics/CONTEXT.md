@@ -18,7 +18,7 @@ The pricing pipeline and every metric built on it, and the output number types.
 | `metrics/variance.jl` | `variance`, `independent_samples`, `sample_count`, `per_path_variance`, `payoff_moments` |
 | `metrics/surface.jl` | every metric of a surface for every method: the smiles one after the other (#83, D-016) |
 | `metrics/plan.jl` | the pricing plans: `init`, `solve` (CommonSolve's), `with_model`, `with_market`, and the hooks of a method with a plan of its own, `plan_structure`, `plan_values`, `plan_price`, `widen!` (#94, D-025) |
-| `output_type.jl` | `price_type`, `number_type` |
+| `output_type.jl` | `price_type`, `number_type` (generated from the types of the fields, D-029) |
 | `references/metrics.md` | the pipeline, control variates, variance and intervals, output types, known biases |
 | `references/configuration.md` | modes, `to_mode`, seeding |
 

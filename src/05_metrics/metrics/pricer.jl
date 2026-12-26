@@ -41,10 +41,10 @@ function pricer(mcProcess::BaseProcess, und::UnderlyingArg, rfCurve::AbstractZer
 end
 
 # The arrays of the paths with numbers of type T (see price_type), on the device of the mode
-get_matrix_type(mcConfig::MonteCarloConfiguration, ::BaseProcess, ::Type{T}) where {T <: Number} = array_type(mcConfig.mode){T}(undef, mcConfig.Nsim, mcConfig.Nstep + 1);
-get_matrix_type(mcConfig::MonteCarloConfiguration, ::VectorialMonteCarloProcess, ::Type{T}) where {T <: Number} = Array{array_type(mcConfig.mode){T, 2}};
+get_matrix_type(mcConfig::MonteCarloConfiguration, ::ModelOrEngine, ::Type{T}) where {T <: Number} = array_type(mcConfig.mode){T}(undef, mcConfig.Nsim, mcConfig.Nstep + 1);
+get_matrix_type(mcConfig::MonteCarloConfiguration, ::MultivariateProcess, ::Type{T}) where {T <: Number} = Array{array_type(mcConfig.mode){T, 2}};
 
-function pricer(mcProcess::BaseProcess, und::UnderlyingArg, rfCurve::AbstractZeroRateCurve, mcConfig::MonteCarloConfiguration, abstractPayoffs::Array{abstractPayoff_, N}) where {abstractPayoff_ <: AbstractPayoff, N}
+function pricer(mcProcess::BaseProcess, und::UnderlyingArg, rfCurve::AbstractZeroRateCurve, mcConfig::MonteCarloConfiguration, abstractPayoffs::Array{<:AbstractPayoff, N}) where {N}
     set_seed!(mcConfig)
     maxT = maturity(abstractPayoffs)
     S = simulate(mcProcess, und, rfCurve, mcConfig, maxT)
@@ -69,7 +69,7 @@ end
 #####Pricer for multivariate
 # One position per subset of the components of the model, in the order of compute_indices; undefined or empty where
 # there is none. The paths of a subset are those of its components.
-function pricer(mcProcess::VectorialMonteCarloProcess, und::UnderlyingTuple, rfCurve::AbstractZeroRateCurve, mcConfig::MonteCarloConfiguration, positions::Array{<:Position})
+function pricer(mcProcess::MultivariateProcess, und::UnderlyingTuple, rfCurve::AbstractZeroRateCurve, mcConfig::MonteCarloConfiguration, positions::Array{<:Position})
     subsets = compute_indices(component_count(mcProcess))
     priced = [i for i in eachindex(positions) if isassigned(positions, i) && !isempty(positions[i])]
     T_price = price_type(mcProcess, und, rfCurve, positions[priced])

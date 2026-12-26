@@ -8,22 +8,20 @@ Engines and financial models, the shared simulation hooks, Sobol bodies, jumps, 
 |:--|:--|
 | `models.jl` | includes `models/models.jl` |
 | `models/models.jl` | the aggregator: the order of the files below |
-| `models/base_models.jl` | the hierarchy: `BaseProcess`, `AbstractMonteCarloEngine`, `AbstractMonteCarloProcess`, `ScalarMonteCarloProcess`, `LevyProcess`, `FiniteActivityProcess`, `InfiniteActivityProcess`, `ItoProcess`, `VectorialMonteCarloProcess`, `NDimensionalMonteCarloProcess`, `component_count`, the property `scales_with_forward`, `simulate` |
-| `models/utils.jl` | `gausscopulagen` |
+| `models/base_models.jl` | the hierarchy: `BaseProcess`, `SingleNameProcess`, `LevyProcess`, `FiniteActivityProcess`, `InfiniteActivityProcess`, `MultivariateProcess`, `AbstractMonteCarloEngine`, `component_count`, the property `scales_with_forward`, `simulate` |
 | `models/paths.jl` | the hooks (`step_drifts`, `path_sides`, `draw_buffer`, `draw_normals!`, `draw_subordinator!`, the hook `device_draws_and_partials!` of the CUDA extension, scalar draws), the kernels `bm_step!`, `exp_paths!`, `affine_carry!`, `add_carry!`, `carry_factors`; the Sobol path loop (`sobol_skip!`, `next_sobol_point!`, `sobol_paths!`) and its inverse normal `normal_quantiles!` (AS241, D-017) |
-| `models/brownian_motion.jl`, `models/brownian_motion_aug.jl`, `models/brownian_motion_sobol.jl` | `BrownianMotion` (plain, vector/curve drift, Sobol) |
-| `models/geometric_brownian_motion.jl`, `models/geometric_brownian_motion_aug.jl` | `GeometricBrownianMotion`, `GeometricBrownianMotionVec` |
+| `models/brownian_motion.jl` | `BrownianMotion`, its drift a `Rate` (a number or a curve), and its Sobol body |
+| `models/geometric_brownian_motion.jl` | `GeometricBrownianMotion` |
 | `models/black_scholes.jl`, `models/bachelier.jl` | Black–Scholes; Bachelier (Brownian motion times the carry factors) |
-| `models/heston.jl`, `models/heston_sobol.jl` | Heston: `heston_step!`, `heston_log_step`, `heston_variance_step`, `variance_floor`; its Sobol body |
+| `models/heston.jl` | Heston: `heston_step!`, `heston_log_step`, `heston_variance_step`, `variance_floor`; its Sobol body |
 | `models/log_normal_mixture.jl` | `LogNormalMixture` (tuples `η`, `λ`), `lnm_local_variance`, `lnm_step!` |
 | `models/fa_levy.jl`, `models/kou.jl`, `models/merton.jl` | finite-activity Lévy: one `simulate!`, `JumpList`, `JumpUniforms`, `record_jumps`, `add_jump_sizes!`; Kou and Merton supply `jump_quantile` (the size at a uniform, every sampling) and `compute_drift` |
-| `models/subordinated_brownian_motion.jl`, `models/subordinated_brownian_motion_aug.jl`, `models/subordinated_brownian_motion_sobol.jl` | `SubordinatedBrownianMotion` (plain, curve, Sobol); `subordinator_type(law)`, the number type of the draws (also VibratoMonteCarlo's) |
+| `models/subordinated_brownian_motion.jl` | `SubordinatedBrownianMotion` (fields `σ, μ, θ, subordinator`) and its Sobol body; `subordinator_type(law)`, the number type of the draws (also VibratoMonteCarlo's) |
 | `models/ia_levy.jl`, `models/variance_gamma.jl`, `models/normal_inverse_gaussian.jl` | infinite-activity Lévy: one `simulate!`; VG and NIG supply `compute_drift`, `compute_subordinator_law` in two forms |
 | `models/diff_eq_monte_carlo.jl` | `MonteCarloDiffEqModel` (the StochasticDiffEq extension simulates it) |
 | `models/shifted_process.jl` | `ShiftedProcess(model, α)`, `add_shift!` |
 | `models/adjoints.jl` | closed-form adjoints `*_adjoint!` of the kernels, used by the Mooncake and Enzyme rules |
-| `models/multivariate_black_scholes.jl` | `MultivariateBlackScholesProcess` (tuples `σ`, `ρ`), `correlation_matrix`, `step_factors`, `correlated_step!` on `bm_step!`, its Sobol body |
-| `models/nvariate.jl`, `models/nvariate_log.jl` | `GaussianCopulaNVariateProcess`, `GaussianCopulaNVariateLogProcess`: models of one date, no law across dates (#23) |
+| `models/multivariate_black_scholes.jl` | `MultivariateBlackScholesProcess` (tuples `σ`, `ρ`), `correlation_matrix`, `check_correlation`, `step_factors`, `correlated_step!` on `bm_step!`, its Sobol body |
 | `references/models.md` | hierarchy, hooks, Sobol, jumps, parameters, adding a model |
 | `references/autodiff.md` | kernels with rules, Enzyme draws, Mooncake seeding |
 | `references/conventions.md` | before adding a model |

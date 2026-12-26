@@ -51,8 +51,9 @@ batch holds whole pairs, `batch_sizes`). With `SobolMC` neither is an error esti
 Output element types come from `price_type(inputs...)`, a number type (`typeof(zero(T1) + zero(T2) + …)` over the
 inputs' `number_type`s), used to allocate path/price arrays of the right (possibly Dual) type: never hardcode `Float64`
 buffers. It works on types only (no array traversal, so GPU arrays and ReverseDiff tapes are untouched);
-`BaseProcess{T}` and `AbstractPayoff{T}` carry their type, anything else needs a `number_type` method (there is no
-catch-all, so a missing one is a `MethodError`). `get_matrix_type(mcConfig, process, T)` takes that type.
+`AbstractPayoff{T}` carries its type; for a model, an engine, an underlying, a rate and a curve one generated method promotes the
+number types of the fields (D-029), with a method per leaf: numbers, arrays of numbers, `Distribution` (`Int8`, not
+counted), `MonteCarloDiffEqModel` (`Float64`). There is no catch-all, so a field of an unknown type is a `MethodError`. `get_matrix_type(mcConfig, process, T)` takes that type.
 
 Results must be inferred also for an array of payoffs of different types (abstract element type): take the element type
 from `price_type` and annotate the comprehension (`pricer`, `payoff_moments`).

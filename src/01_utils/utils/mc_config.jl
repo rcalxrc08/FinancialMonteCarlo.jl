@@ -1,5 +1,5 @@
 
-"Abstract type of the Monte Carlo pricing methods."
+"Abstract type of the Monte Carlo pricing methods: [`MonteCarloConfiguration`](@ref), and a user's own, which needs `simulate` and `payoff`."
 abstract type AbstractMonteCarloConfiguration <: AbstractMethod end
 
 # A generator with the seed every metric resets it to.
@@ -91,13 +91,13 @@ check_sampling(::AntitheticMC, Nsim::Integer) = check_argument(iseven(Nsim), "An
 check_sampling_mode(::AbstractSampling, ::AbstractMode) = nothing
 # The points of a Sobol sequence depend only on Nsim: the batches would all be the same
 check_sampling_mode(::SobolMC, ::AbstractBatchedMode) = throw(ArgumentError("SobolMC does not support batches: every batch would simulate the same paths"))
-check_sampling_mode(::SobolMC, ::AbstractCudaMode) = throw(ArgumentError("SobolMC is not supported in CudaMode"))
+check_sampling_mode(::SobolMC, ::CudaMode) = throw(ArgumentError("SobolMC is not supported in CudaMode"))
 
 check_reseed(::AbstractMode, ::Bool) = nothing
-check_reseed(::AbstractMultiProcess, reseed::Bool) = reseed || throw(ArgumentError("MultiProcess needs reseed = true: the workers receive copies of the generators, so a stream cannot continue from a call to the next"))
+check_reseed(::MultiProcess, reseed::Bool) = reseed || throw(ArgumentError("MultiProcess needs reseed = true: the workers receive copies of the generators, so a stream cannot continue from a call to the next"))
 
 check_mode(::AbstractMode) = nothing
-check_mode(::AbstractCudaMode) = check_extension(:FinancialMonteCarloCUDAExt, "CudaMode needs `using CUDA`")
+check_mode(::CudaMode) = check_extension(:FinancialMonteCarloCUDAExt, "CudaMode needs `using CUDA`")
 
 # The generator of a configuration that is not split into batches (the batches are, see batches.jl)
 host_rng(mcConfig::MonteCarloConfiguration) = mcConfig.rng.rng

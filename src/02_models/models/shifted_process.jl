@@ -28,13 +28,12 @@ model = ShiftedProcess(BlackScholesProcess(0.2), 0.3)
 pricer(model, Underlying(100.0, 0.01), ZeroRate(0.02), MonteCarloConfiguration(10_000, 30), EuropeanOption(1.0, 100.0))
 ```
 """
-struct ShiftedProcess{M <: ScalarMonteCarloProcess, num <: Number, numtype <: Number} <: ScalarMonteCarloProcess{numtype}
+struct ShiftedProcess{M <: SingleNameProcess, num <: Number} <: SingleNameProcess
     model::M
     α::num
-    function ShiftedProcess(model::M, α::num) where {numM <: Number, M <: ScalarMonteCarloProcess{numM}, num <: Number}
+    function ShiftedProcess(model::M, α::num) where {M <: SingleNameProcess, num <: Number}
         check_shift(α)
-        zero_typed = zero_of_types(numM, num)
-        return new{M, num, typeof(zero_typed)}(model, α)
+        return new{M, num}(model, α)
     end
 end
 check_shift(α) = check_domain(α < 1, α, "the shift must be smaller than the spot price")

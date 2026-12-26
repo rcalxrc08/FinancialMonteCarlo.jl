@@ -6,7 +6,7 @@ include("../testutils.jl")
     @testset "parameters" begin
         m = BlackScholesProcess(0.1)
         @test FinancialMonteCarlo.get_parameters(m).σ == 0.1
-        m = FinancialMonteCarlo.set_parameters!(m, [sigma])
+        m = FinancialMonteCarlo.with_parameters(m, [sigma])
         @test m.σ == sigma
         @test FinancialMonteCarlo.get_parameters(Forward(T)) === (T = T,)
         @test occursin("BlackScholesProcess", capture_stdout(() -> display(m)))

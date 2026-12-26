@@ -158,7 +158,7 @@ method chose for the first model (a grid from a tolerance) is kept, see [`Financ
 
 # Arguments
 - `plan`: the plan, from [`init`](@ref).
-- `model`: the new model, e.g. `FinancialMonteCarlo.set_parameters!(plan.model, params)`, with dual numbers to differentiate.
+- `model`: the new model, e.g. `FinancialMonteCarlo.with_parameters(plan.model, params)`, with dual numbers to differentiate.
 """
 @inline with_model(plan::PricingPlan, model::BaseProcess) = PricingPlan(plan.method, model, plan.underlying, plan.zero_rate, plan.structure, plan_values(plan.method, kept_structure(plan), model))
 

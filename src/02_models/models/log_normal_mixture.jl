@@ -26,15 +26,14 @@ LogNormalMixture((0.2, 0.3), (0.4,))   # weights 0.4 and 0.6
 `η` and `λ` are tuples, so the number of components is part of the type: a model can be passed to a GPU kernel, and
 the loops over the components are unrolled.
 """
-struct LogNormalMixture{N, M, num <: Number, num2 <: Number, numtype <: Number} <: ItoProcess{numtype}
+struct LogNormalMixture{N, M, num <: Number, num2 <: Number} <: SingleNameProcess
     η::NTuple{N, num}
     λ::NTuple{M, num2}
     # at least one weight, so two components: the number types are those of the first elements
     function LogNormalMixture(η::Tuple{num, Vararg{num}}, λ::Tuple{num2, Vararg{num2}}) where {num <: Number, num2 <: Number}
         N, M = length(η), length(λ)
         check_lnm(η, λ)
-        zero_typed = zero_of_types(num, num2)
-        return new{N, M, num, num2, typeof(zero_typed)}(η, λ)
+        return new{N, M, num, num2}(η, λ)
     end
 end
 

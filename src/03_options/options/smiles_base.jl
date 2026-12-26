@@ -1,4 +1,4 @@
-function validate_abstract_smile(T::T1, K::T3, isCall::T4) where {T1, T2, T3<:(AbstractVector{T2}), T4<:(AbstractVector{Bool})}
+function validate_abstract_smile(T, K::AbstractVector, isCall::AbstractVector{Bool})
     check_dimension(length(K) == length(isCall), "K and isCall must have the same length")
     check_domain(minimum(K) > 0, K, "Strikes must be positive")
     check_domain(T > 0, T, "Maturity must be positive")
@@ -8,7 +8,7 @@ struct OptionSmile{Option, T1, T2, T3 <: AbstractVector{T2}, T4 <: AbstractVecto
     T::T1
     K::T3
     isCall::T4
-    function OptionSmile{Option}(T::T1, K::T3, isCall::T4) where {Option, T1, T2, T3 <: AbstractVector{T2}, T4 <: AbstractVector{Bool}}
+    function OptionSmile{Option}(T, K::AbstractVector, isCall::AbstractVector{Bool}) where {Option}
         validate_abstract_smile(T, K, isCall)
         return OptionSmile{Option}(T, K, isCall, Val(:unchecked))
     end

@@ -82,7 +82,7 @@ end
 exercise_columns(::AmericanPayoff, Nstep::Integer, ::Number) = Nstep:-1:2
 exercise_columns(bmPayoff::BermudanPayoff, Nstep::Integer, dt::Number) = reverse(filter(j -> j <= Nstep, round.(Int, bmPayoff.T_ex ./ dt) .+ 1))
 
-function payoff(S1::AbstractMatrix{num}, exPayoff::Union{AmericanPayoff, BermudanPayoff}, rfCurve::abstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T1::num2 = maturity(exPayoff)) where {abstractZeroRateCurve <: AbstractZeroRateCurve, num <: Number, num2 <: Number}
+function payoff(S1::AbstractMatrix{<:Number}, exPayoff::Union{AmericanPayoff, BermudanPayoff}, rfCurve::AbstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T1::Number = maturity(exPayoff))
     T = maturity(exPayoff)
     index1 = maturity_index(T, T1, mcBaseData)
     S = view(S1, :, 1:index1)
@@ -93,7 +93,7 @@ function payoff(S1::AbstractMatrix{num}, exPayoff::Union{AmericanPayoff, Bermuda
     exerciseTimes = fill(Nstep, mcBaseData.Nsim)
     df_exerciseTimes = [exp(-integral(r, dt * j_)) for j_ = 0:Nstep]
     #define payout
-    phi(Sti::numtype_) where {numtype_ <: Number} = payout(Sti, exPayoff)
+    phi(Sti::Number) = payout(Sti, exPayoff)
     #compute payout
     @views V = @. phi(S[:, end])
     scale = lsm_scale(S)

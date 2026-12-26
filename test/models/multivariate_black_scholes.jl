@@ -50,7 +50,7 @@ using ForwardDiff
             @test maximum(abs, cor(reduce(hcat, increments)) - ρ_4) < toll
             @test map(std, increments) ≈ collect(model_4.σ) .* sqrt(T / 2) rtol = 0.02
         end
-        # and the increments of the two steps are independent, within a component and across: the copulas fail here (#23)
+        # and the increments of the two steps are independent, within a component and across
         @test maximum(abs, cor(reduce(hcat, first_half), reduce(hcat, second_half))) < toll
         # the discounted prices, dividends included, are martingales
         for (s, u) in zip(S, unds), (j, t) in ((2, T / 2), (3, T))
@@ -73,7 +73,7 @@ using ForwardDiff
         @test ForwardDiff.gradient(exchange, x) ≈ ForwardDiff.gradient(reference, x) rtol = 5e-3
     end
 
-    # Path-dependent payoffs on a component have the price of the single name: what the copulas cannot do
+    # Path-dependent payoffs on a component have the price of the single name
     @testset "path-dependent payoffs on a component" begin
         market = ("A", "B") → (MultivariateBlackScholesProcess(bs_1, bs_2, 0.7), (und_1, und_2))
         for payoff_ in (AsianFixedStrikeOption(T, K), BarrierOptionDownOut(T, 90.0, 75.0), AmericanOption(T, 90.0, false))

@@ -36,7 +36,7 @@ confinter(model, und, rfCurve, mcConfig, option, 0.95)          # 95% confidence
 | | |
 |:--|:--|
 | **Models** | Black–Scholes, Bachelier, Heston, Kou, Merton, Variance Gamma, Normal Inverse Gaussian, lognormal mixture (Brigo–Mercurio), any of them shifted (`ShiftedProcess`); any SDE written with [StochasticDiffEq.jl](https://github.com/SciML/StochasticDiffEq.jl) |
-| **Multivariate** | correlated Black–Scholes (`MultivariateBlackScholesProcess`), Gaussian copulas over any single-name models for payoffs at one date (`GaussianCopulaNVariateProcess`), basket payoffs |
+| **Multivariate** | correlated Black–Scholes (`MultivariateBlackScholesProcess`), basket payoffs |
 | **Payoffs** | forwards, European and binary European, barriers, Asian, Bermudan and American (Longstaff–Schwartz), baskets; smiles of many strikes on one simulation |
 | **Contracts** | positions (`2 * call - put`) and portfolios on many underlyings, priced against a market data set |
 | **Metrics** | `pricer`, `variance`, `confinter`, `delta`, `rho`, `distribution`, `simulate` |
@@ -63,7 +63,7 @@ ForwardDiff.gradient(price, [100.0, 0.2, 0.02])   # delta, vega, rho
 | [Mooncake.jl](https://github.com/chalk-lab/Mooncake.jl) | ✓ CPU, forward and reverse | closed-form adjoints of the inner kernels |
 | [ReverseDiff.jl](https://github.com/JuliaDiff/ReverseDiff.jl) | ✓ CPU | |
 | [DualNumbers.jl](https://github.com/JuliaDiff/DualNumbers.jl), [HyperDualNumbers.jl](https://github.com/JuliaDiff/HyperDualNumbers.jl), [TaylorSeries.jl](https://github.com/JuliaDiff/TaylorSeries.jl) | ✓ CPU | second order through hyper-duals and Taylor series |
-| [Zygote.jl](https://github.com/FluxML/Zygote.jl) | not the simulations | the models, `set_parameters!`, the curves and their integrals, with reverse rules: what a calibration loss differentiates |
+| [Zygote.jl](https://github.com/FluxML/Zygote.jl) | not the simulations | the models, `with_parameters`, the curves and their integrals, with reverse rules: what a calibration loss differentiates |
 
 First order AD runs for every payoff, also where the pathwise derivative is meaningless (binary and barrier options);
 second order results are mostly useless. See the [autodiff manual](https://rcalxrc08.github.io/FinancialMonteCarlo.jl/stable/manual/autodiff/)

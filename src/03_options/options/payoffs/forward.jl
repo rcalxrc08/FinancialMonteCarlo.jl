@@ -16,7 +16,7 @@ end
 
 export Forward;
 
-function payoff(S::AbstractMatrix{num}, optionData::Forward, rfCurve::AbstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T1::num2 = maturity(optionData)) where {num <: Number, num2 <: Number}
+function payoff(S::AbstractMatrix{<:Number}, optionData::Forward, rfCurve::AbstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T1::Number = maturity(optionData))
     r = rfCurve.r
     T = optionData.T
     NStep = mcBaseData.Nstep

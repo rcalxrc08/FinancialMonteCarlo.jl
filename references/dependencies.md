@@ -6,7 +6,7 @@ _Why each dependency exists, hard or weak, and its compat floor._ (Layer 3 refer
 |:--|:--|:--|:--|
 | `Accessors` | hard | `@set` on immutable models and methods (`with_mode`, delta/rho bumps) | 0.1 |
 | `Adapt` | hard | `to_mode`, `adapt_structure` of smiles | 3, 4 |
-| `ChainRulesCore` | hard | `@non_differentiable` validations (#85), the rrules of `integral`, `set_parameters!` (#80), `to_mode` (#108) and `static_nodes` (#109) | 1 |
+| `ChainRulesCore` | hard | `@non_differentiable` validations (#85), the rrules of `integral`, `with_parameters` (#80), `to_mode` (#108) and `static_nodes` (#109) | 1 |
 | `CommonSolve` | hard | the verbs of the plans, `init` and `solve`, shared with SciML so that both can be exported (#94, D-025); its only dependency is PrecompileTools | 0.2 |
 | `Distributions`, `StatsFuns` | hard | subordinator laws, quantiles | 0.25; 1, 2 |
 | `MuladdMacro` | hard | `@muladd` in kernels | 0.2.7 |
@@ -16,7 +16,7 @@ _Why each dependency exists, hard or weak, and its compat floor._ (Layer 3 refer
 | `StaticArrays` | hard | `SVector` curve nodes (#79, since 0.9) | 1.5 |
 | `LinearAlgebra`, `Random`, `Statistics` | hard | stdlib | 1 |
 | `CUDA` | weak | GPU models, device draws | 5, 6 |
-| `Reactant` | weak | models and `set_parameters!` with traced numbers (D-015, #91) | 0.2.309 |
+| `Reactant` | weak | models and `with_parameters` with traced numbers (D-015, #91) | 0.2.309 |
 | `StochasticDiffEq` | weak | `MonteCarloDiffEqModel` (DifferentialEquations 8 has no SDE solvers, #64) | 6, 7 |
 | `Distributed` | weak | `MultiProcess` | 1 |
 | `DualNumbers` | weak | dual-number methods | 0.6 |

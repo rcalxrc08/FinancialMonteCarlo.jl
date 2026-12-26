@@ -88,11 +88,11 @@ function draw_convergence()
     draw_line(Point.(xs, to_y.(prices)))
 end
 
-# The multivariate models: the final log returns, around their mean, of two Black and Scholes underlyings joined by a Gaussian copula.
-function draw_copula()
+# The multivariate models: the final log returns, around their mean, of two correlated Black and Scholes underlyings.
+function draw_correlated()
     Nsim = 200
     marginal = BlackScholesProcess(σ)
-    model = GaussianCopulaNVariateLogProcess(marginal, marginal, 0.7)
+    model = MultivariateBlackScholesProcess(marginal, marginal, 0.7)
     S = seeded_simulate(model, (UND, UND), Nsim, 1, 18)
     x, y = (log.(S[i][:, end]) .- log(S0 * exp((r - d - σ^2 / 2) * T)) for i = 1:2)
     pixels = 84 / (2.2 * σ)
@@ -116,7 +116,7 @@ function draw_logo()
     setlinecap("round")
     setlinejoin("round")
     top, left, right = Point(302, 145), Point(146, 415), Point(458, 415)
-    for (centre, colours, draw) in ((top, GREEN, draw_paths), (left, RED, draw_convergence), (right, PURPLE, draw_copula))
+    for (centre, colours, draw) in ((top, GREEN, draw_paths), (left, RED, draw_convergence), (right, PURPLE, draw_correlated))
         draw_disc(centre, colours)
         draw_symbol(draw, centre)
     end

@@ -9,7 +9,7 @@ Generators that cannot be copied (VectorizedRNG) and [`FinancialMonteCarlo.Sobol
 supported. Of the automatic differentiation backends, only the forward ones are supported: the
 batches would write to the same tape of ReverseDiff, and Mooncake cannot differentiate through tasks.
 """
-struct MultiThreading <: AbstractMultiThreading
+struct MultiThreading <: AbstractBatchedMode
     nbatches::Int64
     function MultiThreading(nbatches::Integer = Threads.nthreads())
         check_nbatches(nbatches)
@@ -17,4 +17,4 @@ struct MultiThreading <: AbstractMultiThreading
     end
 end
 
-run_on_batches(f, configs, ::AbstractMultiThreading) = fetch.([Threads.@spawn f(config) for config in configs])
+run_on_batches(f, configs, ::MultiThreading) = fetch.([Threads.@spawn f(config) for config in configs])

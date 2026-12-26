@@ -1,5 +1,5 @@
-###########Zero Rate Curve Types
-#Abstract
+# What discounts and gives the drift: ZeroRate here, or a type of the user with the field r. The metrics take the abstract
+# type, so that it can be plugged in.
 abstract type AbstractZeroRateCurve end
 
 """
@@ -16,9 +16,9 @@ ZeroRate(FinancialMonteCarlo.Curve([0.01, 0.02], 1.0))          # instantaneous 
 ZeroRate(FinancialMonteCarlo.ImpliedCurve([0.01, 0.02], [0.5, 1.0]))   # zero rates quoted at 0.5 and 1
 ```
 """
-struct ZeroRate{R <: Union{Number, AbstractCurve}} <: AbstractZeroRateCurve
+struct ZeroRate{R <: Rate} <: AbstractZeroRateCurve
     r::R
-    ZeroRate(r::R) where {R <: Union{Number, AbstractCurve}} = new{R}(r)
+    ZeroRate(r::R) where {R <: Rate} = new{R}(r)
 end
 
 export ZeroRate;

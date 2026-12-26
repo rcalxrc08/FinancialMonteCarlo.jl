@@ -13,8 +13,8 @@ using FinancialToolbox: blsprice
     @testset "parameters" begin
         @test FinancialMonteCarlo.get_parameters(model) === (η = (0.15, 0.3), λ = (0.5,))
         @test FinancialMonteCarlo.parameter_vector(FinancialMonteCarlo.get_parameters(model)) == [0.15, 0.3, 0.5]
-        @test FinancialMonteCarlo.set_parameters!(model, (η = (0.2, 0.25), λ = (0.3,))).λ == (0.3,)
-        @test FinancialMonteCarlo.set_parameters!(model, [0.2, 0.25, 0.3]).η == (0.2, 0.25)
+        @test FinancialMonteCarlo.with_parameters(model, (η = (0.2, 0.25), λ = (0.3,))).λ == (0.3,)
+        @test FinancialMonteCarlo.with_parameters(model, [0.2, 0.25, 0.3]).η == (0.2, 0.25)
         @test occursin("LogNormalMixture", capture_stdout(() -> display(model)))
         @test_throws DomainError LogNormalMixture((-0.2, 0.2, 0.2), (0.1, 0.1))
         @test_throws DomainError LogNormalMixture((0.2, 0.2, 0.2), (-0.1, 0.1))

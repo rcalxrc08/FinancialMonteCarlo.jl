@@ -36,7 +36,7 @@ and the elimination use `muladd`, the continuation value `evalpoly`.
   needs only that method and its struct.
 - Strikes and flags are `AbstractVector`s, and `smile_payoffs` is one broadcast of the values at maturity against
   `transpose(K)` on any device (no `reshape`); one-dimensional inputs are typed `AbstractVector` throughout (Bermudan
-  dates, curve nodes, `set_parameters!`).
+  dates, curve nodes, `with_parameters`).
 - In `CudaMode` all the strikes run in one kernel and these metrics return a `CuArray` (`confinter` a `Vector` of
   tuples); `pricer` and `payoff_moments` move the smile to the mode first (`to_mode`), so a host smile is priced on the
   GPU and a GPU smile on the host without errors.

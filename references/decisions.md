@@ -259,8 +259,8 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
 
 - **Decision:** `MultivariateBlackScholesProcess` holds two tuples, the volatilities and the correlations of the pairs, not
   the models of its components and a matrix as the copulas do. Each correlated step is a chain of `bm_step!`, one per
-  normal, through two buffers. The copulas stay, documented as models of one date; the machinery of the multivariate
-  models is tested on the new model.
+  normal, through two buffers. The copulas stay, documented as models of one date (superseded: removed by D-028); the
+  machinery of the multivariate models is tested on the new model.
 - **Why:** with tuples the model is isbits: its parameters are the ones of an optimizer (`parameter_count` from the type), it
   can enter a GPU kernel, and a struct of arrays next to active numbers is what Enzyme asks runtime activity for. A
   chain of `bm_step!` reads each normal once per component that uses it, more passes than one fused kernel, but needs no new
@@ -308,9 +308,59 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
 - **Why:** `ItoProcess` was a subtype of `LevyProcess`, so no method could dispatch on either: FinancialFFT and FinancialChebyshev each kept a
   list of models by hand, where a new model is forgotten without an error.
 - **Rejected:** a trait for the linear exponent (it is what a Lévy process is); a supertype for the scaling (a wrapper has the answer of the model it
-  holds, and a type has one supertype); removing `ItoProcess` (VibratoMonteCarlo 0.10 dispatches on it, and it would not load).
+  holds, and a type has one supertype); removing `ItoProcess` (VibratoMonteCarlo 0.10 dispatches on it, and it would not load; superseded: removed by D-029).
 - **Consequences:** `BlackScholesProcess` is no longer an `ItoProcess`; Heston, the mixture and Bachelier are no longer a `LevyProcess`. A package that relies on
   `LevyProcess` needs this version in its compat: with an older one Heston passes for a Lévy process. The promises are tested on the paths.
+- **Status:** active
+
+## D-028 (2026-12-25, #23, #46, #130, #149) No Gaussian copulas
+
+- **Decision:** `GaussianCopulaNVariateProcess` and `GaussianCopulaNVariateLogProcess` are removed, in the breaking 0.13.
+  `MultivariateBlackScholesProcess` is the multivariate model.
+- **Why:** they gave the prices of each date a joint law and none across the dates, so every payoff that depends on the path or on an early
+  exercise was wrong, also on a single component (an Asian call of 6.39 priced 2.50, an American put of 9.88 priced 23.5). A model whose
+  paths are not paths breaks what `simulate` promises. With Black-Scholes components the law of one date is the one of the
+  correlated Black-Scholes model, which has valid paths, costs less and has every derivative.
+- **Rejected:** a check that refuses the other payoffs (a list of payoffs to keep, and the paths would still be wrong for a user's own payoff);
+  a package of their own (the same wrong paths, elsewhere).
+- **Consequences:** no multivariate model for components with jumps or stochastic volatility, until one with a joint law of the paths is
+  written (#103). Every model that the package simulates itself is isbits,
+  and every field of a model is a parameter.
+- **Status:** active
+
+## D-029 (2026-12-25, #147) The number type comes from the fields, and a type of the tree says something
+
+- **Decision:** a model and an engine have one type parameter per field, no `numtype`, and their abstract types have no parameter. One generated
+  method of `number_type` promotes the number types of the fields of a model, an engine, an underlying, a rate and a curve. `BaseProcess` is a
+  model: `SingleNameProcess` (with `LevyProcess` and its two families) or `MultivariateProcess`; the engines have their own root. The abstract types that
+  told no methods apart are gone: `ItoProcess`, `AbstractGeometricBrownianMotion`, `ParallelMode`, `AbstractCudaMode`, `AbstractMultiThreading`,
+  `AbstractMultiProcess`, the three basket families without a payoff (39 abstract types become 28).
+- **Why:** the promoted `numtype` was computed in every constructor and repeated what the parameters of the fields say; a user's model had to
+  do the same. The scalar, vectorial and N-dimensional names made three levels of one difference, one name or several.
+- **Rejected:** one parameter for all the fields (a derivative in one parameter 5-37% slower: the others become dual numbers); a plain recursion over the
+  fields, also through generated bodies that call each other (not inferred for a wrapper of a mixture: found by the `@inferred` tests of FinancialClosedForms, so the
+  generator writes the whole tree of the fields in one body); `Base.@assume_effects` on it (it runs `zero(T)` while compiling, unsafe for Reactant); a default
+  for an unknown field (it would lose the derivatives of the field without an error).
+- **Consequences:** breaking for a user's model: `<: LevyProcess{num}` becomes `<: LevyProcess`. Payoffs keep `numtype`, an array of different options needs
+  it (#146). `AbstractUnderlying`, `AbstractZeroRateCurve` and `AbstractMonteCarloConfiguration` stay with one subtype here: a user can plug in another.
+- **Status:** active
+
+## D-030 (2026-12-25, #140) One type per engine, its drift a number or a curve
+
+- **Decision:** the engines take a `Rate`, `Union{Number, AbstractCurve}`, as `Underlying` and `ZeroRate` since D-014; the three `...Vec` types are
+  removed. An engine or a model has one file, its Sobol body included.
+- **Why:** the two types of each engine had the same `simulate!`, on the union of both. What differs is the integral of the drift over a step,
+  and `step_drifts` dispatches on the drift itself.
+- **Consequences:** `SubordinatedBrownianMotion` has the names of the other engines, `σ, μ, θ, subordinator`. The drift of an engine is
+  a curve only if the model's rate or dividend is one: the methods compiled are the same as before.
+- **Status:** active
+
+## D-031 (2026-12-25, #139) `with_parameters` instead of `set_parameters!`
+
+- **Decision:** the function that returns a model with other parameters is `with_parameters`, as `with_model`, `with_market` and `with_mode`, which
+  return a changed copy too. `set_parameters!` stays for one release, deprecated.
+- **Why:** the `!` says that the model changes; a caller who does not take the returned value has a calibration loop that never moves, without an error.
+- **Consequences:** a user's method of `set_parameters!` for a model of their own is not called by `with_parameters`: it has to move to the new name.
 - **Status:** active
 
 ## Search visibility (2026-12-02)

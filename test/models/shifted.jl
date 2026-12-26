@@ -8,13 +8,13 @@ using FinancialToolbox: blsprice
 
     @testset "construction and parameters" begin
         @test FinancialMonteCarlo.get_parameters(model) === (σ = sigma, α = α)
-        # a flat merge, split back by set_parameters!; a name left out keeps its value
-        @test FinancialMonteCarlo.set_parameters!(model, (σ = 0.3, α = 0.1)) == ShiftedProcess(BlackScholesProcess(0.3), 0.1)
-        @test FinancialMonteCarlo.set_parameters!(model, (α = 0.1,)).model.σ == sigma
-        @test FinancialMonteCarlo.set_parameters!(model, (σ = 0.3,)).α == α
-        new_model = FinancialMonteCarlo.set_parameters!(model, [0.3, 0.1])
+        # a flat merge, split back by with_parameters; a name left out keeps its value
+        @test FinancialMonteCarlo.with_parameters(model, (σ = 0.3, α = 0.1)) == ShiftedProcess(BlackScholesProcess(0.3), 0.1)
+        @test FinancialMonteCarlo.with_parameters(model, (α = 0.1,)).model.σ == sigma
+        @test FinancialMonteCarlo.with_parameters(model, (σ = 0.3,)).α == α
+        new_model = FinancialMonteCarlo.with_parameters(model, [0.3, 0.1])
         @test (new_model.model.σ, new_model.α) == (0.3, 0.1)
-        @test_throws DimensionMismatch FinancialMonteCarlo.set_parameters!(model, [0.3])
+        @test_throws DimensionMismatch FinancialMonteCarlo.with_parameters(model, [0.3])
         @test_throws DomainError ShiftedProcess(BlackScholesProcess(sigma), 1.0)
         @test occursin("ShiftedProcess", capture_stdout(() -> display(model)))
     end

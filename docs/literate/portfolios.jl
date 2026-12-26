@@ -55,8 +55,7 @@ pricer(market, rfCurve, mcConfig, portfolio)
 delta(market, rfCurve, mcConfig, portfolio, "AAPL")
 
 # ## Multivariate models
-# `MultivariateBlackScholesProcess` correlates the Brownian motions of Black-Scholes models. (The Gaussian copulas
-# couple any single name models, but only for payoffs at one date, see the bestiary.)
+# `MultivariateBlackScholesProcess` correlates the Brownian motions of Black-Scholes models.
 # A multivariate model is linked to the tuple of the names of its components, and simulated from their
 # underlyings, a tuple in the same order.
 ρ = [1.0 0.5; 0.5 1.0]

@@ -5,15 +5,15 @@ using ChainRulesCore
 using Random
 using Adapt
 using Distributions: Gamma, InverseGaussian
-using FinancialMonteCarlo: @muladd, AbstractCudaMode, BinaryEuropeanOption, EuropeanOption, integral, payout_strike, values_at_maturity, AbstractMonteCarloConfiguration, AbstractSmile, AbstractZeroRateCurve, AmericanPayoff, AsianPayoff, BarrierPayoff, BermudanPayoff, CudaMode, FiniteActivityProcess, HostAdaptor, MonteCarloConfiguration, PathDependentPayoff, get_rng_type, host_rng, lnm_euler, path_order, maturity, payoff_by_rows, smile_payoffs, to_mode
+using FinancialMonteCarlo: @muladd, BinaryEuropeanOption, EuropeanOption, integral, payout_strike, values_at_maturity, AbstractMonteCarloConfiguration, AbstractSmile, AbstractZeroRateCurve, AmericanPayoff, AsianPayoff, BarrierPayoff, BermudanPayoff, CudaMode, FiniteActivityProcess, HostAdaptor, MonteCarloConfiguration, PathDependentPayoff, get_rng_type, host_rng, lnm_euler, path_order, maturity, payoff_by_rows, smile_payoffs, to_mode
 import FinancialMonteCarlo: add_jump_sizes!, lnm_step!, array_type, device_draws_and_partials!, draw_normals!, draw_subordinator!, mode_adaptor, payoff, seed_device!
 
 # Everything the GPU changes, by the mode: where the arrays live and the generator to seed.
-array_type(::AbstractCudaMode) = CuArray
+array_type(::CudaMode) = CuArray
 # CuArray and not cu, that would convert to Float32
-mode_adaptor(::AbstractCudaMode) = CuArray
+mode_adaptor(::CudaMode) = CuArray
 Adapt.adapt_storage(::HostAdaptor, x::CuArray) = Array(x)
-seed_device!(::AbstractCudaMode, seed::Integer) = CUDA.seed!(seed)
+seed_device!(::CudaMode, seed::Integer) = CUDA.seed!(seed)
 
 # And by the type of the arrays: the normals of a CuArray come from CURAND.
 draw_normals!(Z::CuArray, ::MonteCarloConfiguration) = randn!(Z)
@@ -168,7 +168,7 @@ end
 
 # European and binary payoffs: the broadcast takes the strike and the flag as arguments, not a closure over the option,
 # since Mooncake differentiates a broadcast on the device only through arrays and scalars (#68).
-function payoff(S::CuMatrix{num}, euPayoff::Union{EuropeanOption, BinaryEuropeanOption}, rfCurve::AbstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T1::num2 = maturity(euPayoff)) where {num <: Number, num2 <: Number}
+function payoff(S::CuMatrix{<:Number}, euPayoff::Union{EuropeanOption, BinaryEuropeanOption}, rfCurve::AbstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T1::Number = maturity(euPayoff))
     ST = values_at_maturity(S, euPayoff.T, T1, mcBaseData)
     discount = exp(-integral(rfCurve.r, euPayoff.T))
     K, isCall, P = euPayoff.K, euPayoff.isCall, typeof(euPayoff)
@@ -179,9 +179,9 @@ end
 # host; a new Asian payoff needs its asian_payout). The other path dependent
 # engines index the paths, and the Longstaff-Schwartz regressions need the host.
 for payoff_type in (PathDependentPayoff, Union{AmericanPayoff, BermudanPayoff})
-    @eval payoff(S::CuMatrix{num}, payoff_::$payoff_type, rfCurve::AbstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T1::num2 = maturity(payoff_)) where {num <: Number, num2 <: Number} = payoff(collect(S), payoff_, rfCurve, mcBaseData, T1)
+    @eval payoff(S::CuMatrix{<:Number}, payoff_::$payoff_type, rfCurve::AbstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T1::Number = maturity(payoff_)) = payoff(collect(S), payoff_, rfCurve, mcBaseData, T1)
 end
-payoff(S::CuMatrix{num}, payoff_::Union{BarrierPayoff, AsianPayoff}, rfCurve::AbstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T1::num2 = maturity(payoff_)) where {num <: Number, num2 <: Number} = payoff_by_rows(S, payoff_, rfCurve, mcBaseData, T1)
+payoff(S::CuMatrix{<:Number}, payoff_::Union{BarrierPayoff, AsianPayoff}, rfCurve::AbstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T1::Number = maturity(payoff_)) = payoff_by_rows(S, payoff_, rfCurve, mcBaseData, T1)
 
 # The smile moves to the device first (to_mode), so that a smile with its strikes on the host is priced on the GPU. The
 # result stays on the GPU.

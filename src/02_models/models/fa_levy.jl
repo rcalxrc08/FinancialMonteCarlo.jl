@@ -244,7 +244,7 @@ end
 # The risk neutral drift of the log price: r - d - ψ(-i)
 fa_drift(mcProcess::FiniteActivityProcess, und::AbstractUnderlying, rfCurve::AbstractZeroRateCurve) = (rfCurve.r - dividend(und)) - mcProcess.σ^2 / 2 - mcProcess.λ * compute_drift(mcProcess)
 
-function simulate!(X, mcProcess::finiteActivityProcess, und::AbstractUnderlying, rfCurve::AbstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T::numb) where {finiteActivityProcess <: FiniteActivityProcess, numb <: Number}
+function simulate!(X, mcProcess::FiniteActivityProcess, und::AbstractUnderlying, rfCurve::AbstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T::Number)
     check_maturity(T)
     simulate!(X, BrownianMotion(mcProcess.σ, fa_drift(mcProcess, und, rfCurve)), mcBaseData, T)
     add_jump_matrix!(X, mcProcess, mcBaseData, T)

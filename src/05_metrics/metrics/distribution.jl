@@ -11,7 +11,7 @@ returned by [`simulate`](@ref)).
 - `mcConfig`: the [`MonteCarloConfiguration`](@ref).
 - `T`: time, must be positive.
 """
-function distribution(mcProcess::BaseProcess, und::UnderlyingArg, rfCurve::AbstractZeroRateCurve, mcConfig::MonteCarloConfiguration, T::num_) where {num_ <: Number}
+function distribution(mcProcess::BaseProcess, und::UnderlyingArg, rfCurve::AbstractZeroRateCurve, mcConfig::MonteCarloConfiguration, T::Number)
     set_seed!(mcConfig)
     S = simulate(mcProcess, und, rfCurve, mcConfig, T)
 

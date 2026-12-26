@@ -19,7 +19,7 @@ model = BachelierProcess(20.0)
 pricer(model, Underlying(100.0, 0.01), ZeroRate(0.02), MonteCarloConfiguration(10_000, 30), EuropeanOption(1.0, 100.0))
 ```
 """
-struct BachelierProcess{num <: Number} <: ItoProcess{num}
+struct BachelierProcess{num <: Number} <: SingleNameProcess
     σ::num
     function BachelierProcess(σ::num) where {num <: Number}
         check_volatility(σ)

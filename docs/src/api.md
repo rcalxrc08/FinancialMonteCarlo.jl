@@ -95,8 +95,6 @@ NormalInverseGaussianProcess
 LogNormalMixture
 ShiftedProcess
 MultivariateBlackScholesProcess
-GaussianCopulaNVariateProcess
-GaussianCopulaNVariateLogProcess
 ```
 
 ### Families and properties
@@ -104,7 +102,9 @@ GaussianCopulaNVariateLogProcess
 What the type of a model, or a function of it, promises to a pricing method.
 
 ```@docs
+FinancialMonteCarlo.BaseProcess
 FinancialMonteCarlo.LevyProcess
+FinancialMonteCarlo.AbstractMonteCarloEngine
 FinancialMonteCarlo.scales_with_forward
 ```
 
@@ -112,11 +112,8 @@ FinancialMonteCarlo.scales_with_forward
 
 ```@docs
 BrownianMotion
-FinancialMonteCarlo.BrownianMotionVec
 GeometricBrownianMotion
-GeometricBrownianMotionVec
 SubordinatedBrownianMotion
-FinancialMonteCarlo.SubordinatedBrownianMotionVec
 ```
 
 ### Jumps from uniforms
@@ -134,7 +131,7 @@ FinancialMonteCarlo.jump_quantile
 
 ```@docs
 FinancialMonteCarlo.get_parameters
-FinancialMonteCarlo.set_parameters!
+FinancialMonteCarlo.with_parameters
 FinancialMonteCarlo.parameter_vector
 FinancialMonteCarlo.parameter_count
 FinancialMonteCarlo.price_type

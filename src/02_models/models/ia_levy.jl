@@ -1,5 +1,5 @@
 
-function simulate!(X, mcProcess::infiniteActivityProcess, und::AbstractUnderlying, rfCurve::AbstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T::numb) where {infiniteActivityProcess <: InfiniteActivityProcess, numb <: Number}
+function simulate!(X, mcProcess::InfiniteActivityProcess, und::AbstractUnderlying, rfCurve::AbstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T::Number)
     r = rfCurve.r
     d = dividend(und)
     σ = mcProcess.σ

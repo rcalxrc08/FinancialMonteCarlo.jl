@@ -12,7 +12,7 @@ exponential sizes of rate `λ₊` up and `λ₋` down). The drift is chosen to m
 - `λ₊`: rate of the exponential up jumps, must be greater than 1 (for a finite forward).
 - `λ₋`: rate of the exponential down jumps, must be positive.
 """
-struct KouProcess{num <: Number, num1 <: Number, num2 <: Number, num3 <: Number, num4 <: Number, numtype <: Number} <: FiniteActivityProcess{numtype}
+struct KouProcess{num <: Number, num1 <: Number, num2 <: Number, num3 <: Number, num4 <: Number} <: FiniteActivityProcess
     σ::num
     λ::num1
     p::num2
@@ -20,8 +20,7 @@ struct KouProcess{num <: Number, num1 <: Number, num2 <: Number, num3 <: Number,
     λ₋::num4
     function KouProcess(σ::num, λ::num1, p::num2, λ₊::num3, λ₋::num4) where {num <: Number, num1 <: Number, num2 <: Number, num3 <: Number, num4 <: Number}
         check_kou(σ, λ, p, λ₊, λ₋)
-        zero_typed = promote_type(num, num1, num2, num3, num4)
-        return new{num, num1, num2, num3, num4, zero_typed}(σ, λ, p, λ₊, λ₋)
+        return new{num, num1, num2, num3, num4}(σ, λ, p, λ₊, λ₋)
     end
 end
 

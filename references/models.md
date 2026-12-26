@@ -6,19 +6,20 @@ catalogue is `docs/src/manual/bestiary.md`.)
 ## Hierarchy (`base_models.jl`)
 
 - `AbstractMonteCarloEngine`: raw engines with no notion of rates/dividends (`BrownianMotion`,
-  `GeometricBrownianMotion`, `SubordinatedBrownianMotion`); `simulate!(X, engine, mcConfig, T)`.
-- `AbstractMonteCarloProcess`: financial models, only their parameters; `simulate!(X, process, underlying, zeroCurve, mcConfig, T)`.
-  Subtypes: `LevyProcess` (BlackScholes; `FiniteActivityProcess`: Kou, Merton; `InfiniteActivityProcess`: VarianceGamma, NIG), `ItoProcess`
-  (continuous paths, not Lévy: Bachelier, Heston, LogNormalMixture), and `VectorialMonteCarloProcess`/`NDimensionalMonteCarloProcess` (`MultivariateBlackScholesProcess`; the copulas
-  `GaussianCopulaNVariateProcess` and `GaussianCopulaNVariateLogProcess` in `nvariate*.jl`). `component_count(model)` is their
-  number of components, whether the model holds the models of its components (the copulas) or not.
+  `GeometricBrownianMotion`, `SubordinatedBrownianMotion`); `simulate!(X, engine, mcConfig, T)`. Not under `BaseProcess`: the metrics do
+  not take them. `ModelOrEngine` is the union, for the parameters.
+- `BaseProcess`: financial models, only their parameters; `simulate!(X, process, underlying, zeroCurve, mcConfig, T)`.
+  `SingleNameProcess` (Bachelier, Heston, LogNormalMixture, ShiftedProcess, MonteCarloDiffEqModel), with `LevyProcess` below it (BlackScholes;
+  `FiniteActivityProcess`: Kou, Merton; `InfiniteActivityProcess`: VarianceGamma, NIG), and `MultivariateProcess` (`MultivariateBlackScholesProcess`).
+- No abstract type has a parameter: the number type comes from the fields (`number_type`, `metrics.md`, D-029).
+- `component_count(model)` is the number of components of a multivariate model, a method per model.
 - **A family is a promise, a property is a function** (D-027, #145). `LevyProcess`: independent and stationary increments of the log price,
   so its exponent is linear in the maturity (FinancialFFT's plans rely on it). `scales_with_forward(model)`: `S_t = F_t M_t`, the law of `M` free
   of the market (FinancialChebyshev's fit for every market relies on it); `true` for a `LevyProcess`, Heston and the mixture, the wrapped model's for
   `ShiftedProcess`, `false` for Bachelier and by default. Both are checked on the paths by `test/models/families.jl`.
 - Wrappers: `BachelierProcess` is a `BrownianMotion` (zero drift) times the carry factors `carry_factors(μ, mcConfig, T)`
   (`e^{∫₀ᵗ (r - d)}` on the grid, a row on the device of the mode, `paths.jl`); `ShiftedProcess(model, α)` wraps any
-  `ScalarMonteCarloProcess`: it simulates `model` from `Underlying((1 - α) S0, d)`, built from the underlying it is
+  `SingleNameProcess`: it simulates `model` from `Underlying((1 - α) S0, d)`, built from the underlying it is
   given, then `add_shift!`. `ShiftedLogNormalMixture` was removed: it is `ShiftedProcess(LogNormalMixture(η, λ), α)`.
 - `LogNormalMixture` is the Brigo–Mercurio local volatility model (#56): its `η` and `λ` are tuples (`NTuple{N}`,
   `NTuple{N-1}`), the number of components is in the type, `lnm_local_variance` works on one path with the tuples, so the
@@ -39,10 +40,8 @@ catalogue is `docs/src/manual/bestiary.md`.)
   is one `bm_step!` per normal (`correlated_step!`), the partial sums in two buffers in turn, since a kernel must not read the
   array it writes (the adjoint of `bm_step!` resets the shadow of its destination). So the rules of `bm_step!` cover it: no
   kernel, adjoint or rule of its own. Sobol: dimension `N Nstep`, the `N` normals of a step next to each other.
-- The copulas are models of one date: marginals and copula right at each date, no law across dates (#23). Measured in the
-  bestiary card (`docs/src/manual/bestiary.md`, "Gaussian copulas"), with the prices of path-dependent payoffs on a component.
 - New multivariate models must be consistent dynamic market models (user, 2026-11-22): a joint path law under which the
-  discounted prices are martingales. No coupling of the terminal values only.
+  discounted prices are martingales. No coupling of the terminal values only: the Gaussian copulas were removed for it (D-028).
 
 ## One `simulate!` body per model (`paths.jl`)
 
@@ -67,7 +66,7 @@ of `paths.jl`; do not add a copy per variant:
 
 ## Sobol
 
-Sobol is the one separate body (`*_sobol.jl`, dispatching on `SobolConfig = MonteCarloConfiguration{<:SobolMC}`),
+Sobol is the one separate body (in the file of the model or engine, dispatching on `SobolConfig = MonteCarloConfiguration{<:SobolMC}`),
 because it draws path by path (the first `2^m - 1` points are skipped by `sobol_skip!`, which sets the state of the
 sequence in closed form: never call `Sobol.skip`, which draws every skipped point); it fills each path inside
 `on_sobol_paths`, a function barrier, because the type of a `SobolSeq` holds its dimension, known only at run time (the
@@ -91,18 +90,18 @@ reuses these helpers. Under AD the jumps are recorded first (`autodiff.md`, "Ker
 
 ## Parameters (`src/04_operations/io_utils.jl`)
 
-`get_parameters` / `set_parameters!` exist on models and payoffs and are tested, inferred included
+`get_parameters` / `with_parameters` exist on models and payoffs and are tested, inferred included
 (`test/models/parameters.jl`); keep them consistent when adding fields. `get_parameters` returns
 `NamedTuple{parameter_names(T)}(parameter_values(x))` (no allocation, isbits for a model; D-023, #117), a tuple field
-stays a tuple; `set_parameters!` takes that NamedTuple (or a subset of it: `Accessors.setproperties`, one constructor
+stays a tuple; `with_parameters` takes that NamedTuple (or a subset of it: `Accessors.setproperties`, one constructor
 call) or the flat vector of `parameter_vector(params)`, the one flattening helper (an optimizer's start). They read and rebuild the fields through
 `parameter_names`/`parameter_values`, generated so the names are constants: never loop over `fieldnames` with
 `PropertyLens{symb}` or `getproperty(x, symb)`, a runtime Symbol makes the result `Any`. A model whose parameters are
 not one field each (LogNormalMixture: two tuples, rebuilt with `ntuple(…, Val(N))` so it is inferred) needs its own
-`set_parameters!`. `parameter_count(T)` is the length of `get_parameters` from the type alone (a constant: it sizes the
-ForwardDiff chunk of FinancialCalibrator, FinancialCalibrator#36); an array parameter throws `ArgumentError`. `parameter_fields` excludes only the tuple of models of a copula (`Tuple{Vararg{BaseProcess}}`), so
-tuples of numbers are parameters (flattened by `parameter_vector`). `get_parameters(::ShiftedProcess)` has its own
-method, a flat merge (the parameters of the model, then `α`), and `set_parameters!(::ShiftedProcess, ::NamedTuple)`
+`with_parameters`. `parameter_count(T)` is the length of `get_parameters` from the type alone (a constant: it sizes the
+ForwardDiff chunk of FinancialCalibrator, FinancialCalibrator#36); an array parameter throws `ArgumentError`. Every field is a parameter,
+tuples of numbers too (flattened by `parameter_vector`). `get_parameters(::ShiftedProcess)` has its own
+method, a flat merge (the parameters of the model, then `α`), and `with_parameters(::ShiftedProcess, ::NamedTuple)`
 splits it back (`α`, the rest to the model): a shift of a shifted model would repeat the name `α`, it is not supported.
 
 ## Adding a model

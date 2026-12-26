@@ -17,7 +17,7 @@ end
 
 payout_untyped(ST::Number, euPayoff::EuropeanOption) = payout_untyped(ST, euPayoff.isCall, EuropeanOption)
 
-function payout_strike(ST::numtype_, K::Number, isCall::Bool, ::Type{<:EuropeanOption}) where {numtype_ <: Number}
+function payout_strike(ST::Number, K::Number, isCall::Bool, ::Type{<:EuropeanOption})
     result = K * payout_untyped(ST / K, isCall, EuropeanOption)
     return result
 end

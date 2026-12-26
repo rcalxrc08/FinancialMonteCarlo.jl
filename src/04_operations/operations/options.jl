@@ -45,7 +45,7 @@ payoff_type(x::AbstractPayoff) = typeof(x)
 payoff_type(::Position{P}) where {P} = P
 payoff_type(x::Pair) = typeof(x.first)
 weight_type(::AbstractPayoff) = Int
-weight_type(::Position{P, W}) where {P, W} = W
+weight_type(::Position{<:Any, W}) where {W} = W
 weight_type(x::Pair) = typeof(x.second)
 legs_of(x::AbstractPayoff) = ((x, 1),)
 legs_of(x::Position) = zip(x.payoffs, x.weights)
@@ -94,7 +94,7 @@ Base.values(position::Position) = position.weights
 Base.pairs(position::Position) = collect(position)
 leg_index(position::Position, payoff_::AbstractPayoff) = findfirst(isequal(payoff_), position.payoffs)
 Base.haskey(position::Position, payoff_::AbstractPayoff) = !isnothing(leg_index(position, payoff_))
-function Base.getindex(position::Position{P, W}, payoff_::AbstractPayoff) where {P, W}
+function Base.getindex(position::Position{<:Any, W}, payoff_::AbstractPayoff) where {W}
     i = leg_index(position, payoff_)
     return isnothing(i) ? zero(W) : position.weights[i]
 end
@@ -124,8 +124,8 @@ function payoff(S, position::Position, rfCurve::AbstractZeroRateCurve, mcConfig:
 end
 
 # The number type of the price: the payoffs and the weights, by their types when the payoffs have one number type
-number_type(position::Position{P, W}) where {P, W} = promote_number(legs_number_type(position), W)
-legs_number_type(::Position{P}) where {num, P <: AbstractPayoff{num}} = num
+number_type(position::Position{<:Any, W}) where {W} = promote_number(legs_number_type(position), W)
+legs_number_type(::Position{<:AbstractPayoff{num}}) where {num} = num
 legs_number_type(::Position{Spot}) = Int8
 legs_number_type(position::Position) = number_type(position.payoffs)
 

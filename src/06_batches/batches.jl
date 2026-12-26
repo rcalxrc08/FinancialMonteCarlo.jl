@@ -44,11 +44,11 @@ join_paths(paths::Vector{<:Vector{<:AbstractMatrix}}) = [reduce(vcat, [batch[i] 
 
 joined_on_batches(f, mcConfig::BatchedConfig) = join_paths(batch_results(f, batch_configs(mcConfig), mcConfig.mode))
 
-simulate(mcProcess::AbstractMonteCarloProcess, und::AbstractUnderlying, zeroCurve::AbstractZeroRateCurve, mcConfig::BatchedConfig, T::Number) = joined_on_batches(config -> simulate(mcProcess, und, zeroCurve, config, T), mcConfig)
-simulate(mcProcess::VectorialMonteCarloProcess, und::UnderlyingTuple, zeroCurve::AbstractZeroRateCurve, mcConfig::BatchedConfig, T::Number) = joined_on_batches(config -> simulate(mcProcess, und, zeroCurve, config, T), mcConfig)
+simulate(mcProcess::BaseProcess, und::AbstractUnderlying, zeroCurve::AbstractZeroRateCurve, mcConfig::BatchedConfig, T::Number) = joined_on_batches(config -> simulate(mcProcess, und, zeroCurve, config, T), mcConfig)
+simulate(mcProcess::MultivariateProcess, und::UnderlyingTuple, zeroCurve::AbstractZeroRateCurve, mcConfig::BatchedConfig, T::Number) = joined_on_batches(config -> simulate(mcProcess, und, zeroCurve, config, T), mcConfig)
 simulate(mcProcess::AbstractMonteCarloEngine, mcConfig::BatchedConfig, T::Number) = joined_on_batches(config -> simulate(mcProcess, config, T), mcConfig)
 
-for (model_type, und_type, payoff_type) in ((BaseProcess, UnderlyingArg, AbstractPayoff), (BaseProcess, UnderlyingArg, Position), (BaseProcess, UnderlyingArg, Array{<:AbstractPayoff}), (BaseProcess, UnderlyingArg, AbstractSmile), (VectorialMonteCarloProcess, UnderlyingTuple, Array{<:Position}))
+for (model_type, und_type, payoff_type) in ((BaseProcess, UnderlyingArg, AbstractPayoff), (BaseProcess, UnderlyingArg, Position), (BaseProcess, UnderlyingArg, Array{<:AbstractPayoff}), (BaseProcess, UnderlyingArg, AbstractSmile), (MultivariateProcess, UnderlyingTuple, Array{<:Position}))
     @eval function pricer(mcProcess::$model_type, und::$und_type, rfCurve::AbstractZeroRateCurve, mcConfig::BatchedConfig, abstractPayoff::$payoff_type)
         return average_on_batches(config -> pricer(mcProcess, und, rfCurve, config, abstractPayoff), mcConfig)
     end

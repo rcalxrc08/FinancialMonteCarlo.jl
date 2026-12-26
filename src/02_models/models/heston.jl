@@ -17,7 +17,7 @@ scheme on the log price, flooring the variance at a tiny positive value.
 - `ρ`: correlation between the Brownian motions, in ``[-1, 1]``.
 - `θ`: long term variance.
 """
-struct HestonProcess{num <: Number, num1 <: Number, num2 <: Number, num3 <: Number, num4 <: Number, num5 <: Number, numtype <: Number} <: ItoProcess{numtype}
+struct HestonProcess{num <: Number, num1 <: Number, num2 <: Number, num3 <: Number, num4 <: Number, num5 <: Number} <: SingleNameProcess
     σ::num
     σ₀::num1
     λ::num2
@@ -26,8 +26,7 @@ struct HestonProcess{num <: Number, num1 <: Number, num2 <: Number, num3 <: Numb
     θ::num5
     function HestonProcess(σ::num, σ₀::num1, λ::num2, κ::num3, ρ::num4, θ::num5) where {num <: Number, num1 <: Number, num2 <: Number, num3 <: Number, num4 <: Number, num5 <: Number}
         check_heston(σ, σ₀, λ, κ, ρ)
-        zero_typed = zero_of_types(num, num1, num2, num3, num4, num5)
-        return new{num, num1, num2, num3, num4, num5, typeof(zero_typed)}(σ, σ₀, λ, κ, ρ, θ)
+        return new{num, num1, num2, num3, num4, num5}(σ, σ₀, λ, κ, ρ, θ)
     end
 end
 
@@ -96,6 +95,33 @@ function simulate!(X, mcProcess::HestonProcess, und::AbstractUnderlying, rfCurve
         drift = drift_of_step(drifts, j)
         foreach(sides_v) do (X_, v_m, sign_)
             heston_step!(view(X_, :, j + 1), view(X_, :, j), v_m, e1, e2_rho, drift, dt, sign_ * sqrt_dt, κ_s, θ_s, σ, ρ, ρ_orthogonal, v_floor)
+        end
+    end
+    ## Conclude
+    exp_paths!(X, S0)
+    return
+end
+
+# Sobol: one point of dimension 2 Nstep per path, the normals of the price and then those of the variance
+function simulate!(X, mcProcess::HestonProcess, und::AbstractUnderlying, rfCurve::AbstractZeroRateCurve, mcBaseData::SobolConfig, T::Number)
+    S0 = und.S0
+    Nstep = mcBaseData.Nstep
+    σ = mcProcess.σ
+    ρ = mcProcess.ρ
+    κ_s, θ_s, drifts, dt, isDualZeroVol = heston_setup(mcProcess, und, rfCurve, mcBaseData, T)
+    isDualZero = isDualZeroVol * S0
+    fill!(view(X, :, 1), isDualZero)
+    v_floor = variance_floor(isDualZeroVol)
+    ρ_orthogonal = sqrt(1 - ρ * ρ)
+    sqrt_dt = sqrt(dt)
+    v_0 = mcProcess.σ₀^2
+    on_sobol_paths(2 * Nstep, mcBaseData, typeof(get_rng_type(isDualZero))) do i, normals
+        v_m = v_0
+        @inbounds for j = 1:Nstep
+            e1 = normals[j]
+            # the scalar steps of the kernel above: one formula and one rounding with it and its adjoint
+            X[i, j+1] = heston_log_step(X[i, j], v_m, e1, drift_of_step(drifts, j), dt, sqrt_dt)
+            v_m = max(heston_variance_step(v_m, e1, normals[Nstep+j], dt, sqrt_dt, κ_s, θ_s, σ, ρ, ρ_orthogonal), v_floor)
         end
     end
     ## Conclude

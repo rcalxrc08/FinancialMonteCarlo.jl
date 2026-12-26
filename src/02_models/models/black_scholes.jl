@@ -13,7 +13,7 @@ model = BlackScholesProcess(0.2)
 pricer(model, Underlying(100.0, 0.01), ZeroRate(0.02), MonteCarloConfiguration(10_000, 30), EuropeanOption(1.0, 100.0))
 ```
 """
-struct BlackScholesProcess{num <: Number} <: LevyProcess{num}
+struct BlackScholesProcess{num <: Number} <: LevyProcess
     σ::num
     function BlackScholesProcess(σ::num) where {num <: Number}
         check_volatility(σ)

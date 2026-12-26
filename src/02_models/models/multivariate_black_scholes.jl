@@ -10,8 +10,7 @@ constant correlations,
 dS^i_t = (r_t - d^i_t) S^i_t\\,dt + σ_i S^i_t\\,dW^i_t, \\qquad d⟨W^i, W^j⟩_t = ρ_{ij}\\,dt.
 ```
 The paths have the joint law of the model at all the dates of the grid, so payoffs that depend on the path or on an
-early exercise are priced correctly, on a component and on a basket. The
-Gaussian copulas ([`GaussianCopulaNVariateProcess`](@ref)) do not have this property.
+early exercise are priced correctly, on a component and on a basket.
 
 # Arguments
 - `ρ`: correlation matrix, symmetric positive definite with ones on the diagonal, one row per model; the identity when
@@ -29,17 +28,17 @@ underlyings = (Underlying(100.0, 0.01), Underlying(90.0))
 pricer(model, underlyings, ZeroRate(0.02), MonteCarloConfiguration(10_000, 30), EuropeanOptionND(1.0, 190.0))
 ```
 """
-struct MultivariateBlackScholesProcess{N, M, num <: Number, num2 <: Number, numtype <: Number} <: NDimensionalMonteCarloProcess{numtype}
+struct MultivariateBlackScholesProcess{N, M, num <: Number, num2 <: Number} <: MultivariateProcess
     σ::NTuple{N, num}
     ρ::NTuple{M, num2}
     function MultivariateBlackScholesProcess(σ::Tuple{num, Vararg{num}}, ρ::Tuple{num2, Vararg{num2}}) where {num <: Number, num2 <: Number}
         check_multivariate_black_scholes(σ, ρ)
-        return new{length(σ), length(ρ), num, num2, typeof(zero_of_types(num, num2))}(σ, ρ)
+        return new{length(σ), length(ρ), num, num2}(σ, ρ)
     end
     # one component: no correlation
     function MultivariateBlackScholesProcess(σ::Tuple{num}, ρ::Tuple{}) where {num <: Number}
         check_multivariate_black_scholes(σ, ρ)
-        return new{1, 0, num, num, num}(σ, ρ)
+        return new{1, 0, num, num}(σ, ρ)
     end
 end
 
@@ -67,6 +66,13 @@ function MultivariateBlackScholesProcess(models::Vararg{BlackScholesProcess, N})
 end
 MultivariateBlackScholesProcess(model_1::BlackScholesProcess, model_2::BlackScholesProcess, ρ::Number) = MultivariateBlackScholesProcess((model_1.σ, model_2.σ), (ρ,))
 
+# A correlation matrix given with the models of the components (#85: one @non_differentiable function, see checks.jl)
+function check_correlation(ρ, models)
+    check_dimension(size(ρ, 1) == size(ρ, 2), "The correlation matrix must be square")
+    check_dimension(length(models) == size(ρ, 1), "One model per row of the correlation matrix")
+    check_domain(isposdef(ρ), ρ, "The correlation matrix must be positive definite")
+end
+ChainRulesCore.@non_differentiable check_correlation(::Any, ::Any)
 check_unit_diagonal(ρ) = check_domain(all(i -> isone(ρ[i, i]), axes(ρ, 1)), ρ, "The diagonal of a correlation matrix must be ones")
 ChainRulesCore.@non_differentiable check_unit_diagonal(::Any)
 

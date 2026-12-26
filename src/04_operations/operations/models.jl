@@ -17,17 +17,17 @@ underlying_names(key::Tuple) = key
 
 The market of a portfolio: the underlyings by name (`name → underlying`) and the models by key (`key → model`), see
 [`→`](@ref), joined with `+`. A single name model is linked to its name, a multivariate model to the tuple of the names
-of its components, e.g. `("ENI", "AAPL") → copula`, whose underlyings are those of the names. `name → (model,
+of its components, e.g. `("ENI", "AAPL") → MultivariateBlackScholesProcess((0.2, 0.3), (0.5,))`, whose underlyings are those of the names. `name → (model,
 underlying)` links both at once. Models and underlyings are kept in the order they were added; `market[key]` is the
 model of `key`, `underlying(market, key)` its underlying (a tuple for a multivariate model).
 """
 struct MarketDataSet
     underlyings::OrderedDict{String, AbstractUnderlying}
-    models::OrderedDict{UnderlyingKey, AbstractMonteCarloProcess}
+    models::OrderedDict{UnderlyingKey, BaseProcess}
 end
 export MarketDataSet
-MarketDataSet() = MarketDataSet(OrderedDict{String, AbstractUnderlying}(), OrderedDict{UnderlyingKey, AbstractMonteCarloProcess}())
-model_set(key, model) = MarketDataSet(OrderedDict{String, AbstractUnderlying}(), OrderedDict{UnderlyingKey, AbstractMonteCarloProcess}(key => model))
+MarketDataSet() = MarketDataSet(OrderedDict{String, AbstractUnderlying}(), OrderedDict{UnderlyingKey, BaseProcess}())
+model_set(key, model) = MarketDataSet(OrderedDict{String, AbstractUnderlying}(), OrderedDict{UnderlyingKey, BaseProcess}(key => model))
 
 """
     name → underlying
@@ -40,7 +40,7 @@ Link a name to its [`Underlying`](@ref) or to a model, giving a [`MarketDataSet`
 tuple of names, one per component, for a multivariate model or a basket payoff: `("ENI", "AAPL")`. Names joined by
 `_` (`"ENI_AAPL"`) are deprecated. Type `→` as `\to<TAB>`.
 """
-function →(name, model::AbstractMonteCarloProcess)
+function →(name, model::BaseProcess)
     key = underlying_key(name)
     key isa String || throw(ArgumentError("a single name model needs a single name, not $key"))
     return model_set(key, model)
@@ -48,16 +48,16 @@ end
 function →(name, und::AbstractUnderlying)
     key = underlying_key(name)
     key isa String || throw(ArgumentError("an underlying needs a single name, not $key"))
-    return MarketDataSet(OrderedDict{String, AbstractUnderlying}(key => und), OrderedDict{UnderlyingKey, AbstractMonteCarloProcess}())
+    return MarketDataSet(OrderedDict{String, AbstractUnderlying}(key => und), OrderedDict{UnderlyingKey, BaseProcess}())
 end
 # A model and its underlying (a tuple of them, one per name, for a multivariate model) at once
-function →(name, (model, und)::Tuple{AbstractMonteCarloProcess, Union{AbstractUnderlying, UnderlyingTuple}})
+function →(name, (model, und)::Tuple{BaseProcess, Union{AbstractUnderlying, UnderlyingTuple}})
     names = underlying_names(underlying_key(name))
     unds = und isa AbstractUnderlying ? (und,) : und
     length(unds) == length(names) || throw(ArgumentError("one underlying per name: $(length(names)) names, $(length(unds)) underlyings"))
     return (name → model) + reduce(+, (n → u for (n, u) in zip(names, unds)))
 end
-function →(name, model::NDimensionalMonteCarloProcess)
+function →(name, model::MultivariateProcess)
     key = underlying_key(name)
     n = component_count(model)
     (key isa Tuple && length(key) == n) || throw(ArgumentError("a model of $n underlyings needs a tuple of $n names, not $key"))

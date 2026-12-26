@@ -3,6 +3,8 @@
 # A rate that depends on time: a Curve, or the difference of two rates (CurveDifference). Models only integrate them
 # (integral, incremental_integral, step_drifts), so the same code covers constant and time dependent rates.
 abstract type AbstractCurve end
+# What a rate, a dividend and the drift of an engine are: a field of this type holds either, a type parameter
+const Rate = Union{Number, AbstractCurve}
 
 """
     Curve(r, T)
@@ -123,7 +125,7 @@ without building a curve on the union of their times, and its length is known fr
 to it and subtracted from it; curves are not multiplied or divided by each other (the product of two piecewise linear
 curves is not piecewise linear).
 """
-struct CurveDifference{A <: Union{Number, AbstractCurve}, B <: Union{Number, AbstractCurve}} <: AbstractCurve
+struct CurveDifference{A <: Rate, B <: Rate} <: AbstractCurve
     a::A
     b::B
 end
@@ -153,7 +155,7 @@ function integral(curve::Curve, x::Number)
     @muladd return out + (r[idx_] + value_at(curve, x)) / 2 * (x - T[idx_])
 end
 integral(x::CurveDifference, t::Number) = integral(x.a, t) - integral(x.b, t)
-integral(x::num1, t::num2) where {num1 <: Number, num2 <: Number} = x * t;
+integral(x::Number, t::Number) = x * t
 
 # Reverse rule of the integral of a curve (#80): Zygote's pullback of the element by element reads above cost ~0.5 ms
 # per call (a dense one-hot array per getindex). The integral is r_1 min(x, T_1) + r_N (x - T_N)⁺ plus, for every

@@ -13,7 +13,7 @@ import FinancialMonteCarlo: simulate!
 # would hand the same one to every thread): the solver's own generator, unseeded, as before.
 ensemble_rng(mcBaseData::MonteCarloConfiguration) = pkgversion(SciMLBase) >= v"3" ? (rng = host_rng(mcBaseData),) : (;)
 
-function simulate!(X, mcProcess::MonteCarloDiffEqModel, ::AbstractUnderlying, rfCurve::ZeroRate, mcBaseData::MonteCarloConfiguration, T::numb) where {numb <: Number}
+function simulate!(X, mcProcess::MonteCarloDiffEqModel, ::AbstractUnderlying, rfCurve::ZeroRate, mcBaseData::MonteCarloConfiguration, T::Number)
     Nsim = mcBaseData.Nsim
     Nstep = mcBaseData.Nstep
     Dt = T / Nstep

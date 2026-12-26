@@ -19,7 +19,7 @@ check_maturity(T) = check_domain(T > 0, T, "Time to Maturity must be positive")
 check_volatility(σ) = check_domain(σ > 0, σ, "Volatility must be positive")
 check_spot(S0) = check_domain(S0 >= zero(S0), S0, "Underlying starting value must be positive")
 
-# A zero of the promotion of number types, the numtype of a parametric struct: the arithmetic of the inputs (zero(A) +
+# A zero of the promotion of number types, the numtype of a payoff: the arithmetic of the inputs (zero(A) +
 # zero(B)), not promote_type, so that every number type (nested duals, tracked reals) gets the type its operations give.
 zero_of_types(types::Type...) = +(map(zero, types)...)
 
