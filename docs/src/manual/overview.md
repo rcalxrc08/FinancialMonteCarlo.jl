@@ -5,10 +5,10 @@
 
 # Overview
 
-Every computation in FinancialMonteCarlo.jl combines four objects:
+Every computation in FinancialMonteCarlo.jl combines five objects:
 
 ```@raw html
-<div class="fc-meta"><span>model</span><span>curve</span><span>configuration</span><span>payoff</span></div>
+<div class="fc-meta"><span>model</span><span>underlying</span><span>curve</span><span>configuration</span><span>payoff</span></div>
 <nav class="fc-toc">
 <a href="#What-happens-inside-pricer"><b>01</b>What happens inside pricer</a>
 <a href="#Choosing-the-implementation-by-dispatch"><b>02</b>Choosing the implementation by dispatch</a>
@@ -71,6 +71,9 @@ same session:
 |:--|:--|
 | `CUDA` | GPU simulation of several models with `CudaMode` |
 | `Distributed` | `MultiProcess` parallel mode |
+| `Enzyme` | derivatives with Enzyme, see [Automatic differentiation](@ref autodiff) |
+| `Mooncake` | derivatives with Mooncake, on the GPU too with `CUDA` |
+| `Reactant` | models and smiles with traced numbers, for the closed forms that compile to XLA |
 | `StochasticDiffEq` | `MonteCarloDiffEqModel`, see [StochasticDiffEq.jl](@ref) |
 | `DualNumbers` | compatibility methods for this number type |
 | `VectorizedRNG` | fast vectorized random number generation |
