@@ -3,7 +3,7 @@
 Release notes of FinancialMonteCarlo.jl (sections: Breaking changes, New features, Performance, Bug fixes). Older
 releases: the GitHub releases page.
 
-## 0.13.0 (unreleased)
+## 0.13.0 (2026-12-26)
 
 ### Breaking changes
 

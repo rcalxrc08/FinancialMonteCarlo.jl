@@ -1,11 +1,11 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-12-25
+the index an agent reads first._ Updated: 2026-12-26
 
 ## Current focus
 
-0.13.0 (breaking, branch `v0.13-type-tree`): the copulas removed (#23, #46, #130, #149, D-028); no number type
+0.13.0 (2026-12-26, breaking, LocalRegistry; PRs #150 and #151): the copulas removed (#23, #46, #130, #149, D-028); no number type
 in the types of the models, a new type tree (#147, D-029); one type per engine (#140, D-030); the types of the
 arguments written on the arguments (`references/conventions.md`); `with_parameters`, the new name of `set_parameters!` (#139, D-031); the exports (#138, D-032), `Curve` renamed `RateCurve`. The paths of
 912 cases (models, engines, samplings, rates, number types) are those of 0.12.4 bit for bit. Suite 2428, 1 broken (known), on Julia 1.10.
