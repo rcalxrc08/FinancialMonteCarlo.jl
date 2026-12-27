@@ -1,6 +1,6 @@
 ```@raw html
 <div class="fc-page-head">
-<p class="fc-kicker"><span>Manual 03</span> Sampling, modes and seeds</p>
+<p class="fc-kicker"><span>Guide</span> Sampling, modes and seeds</p>
 ```
 
 # Monte Carlo configuration
@@ -11,12 +11,6 @@ steps `Nstep`, and, as keywords, the sampling scheme, the execution mode, the se
 number generator.
 
 ```@raw html
-<div class="fc-meta"><span>antithetic</span><span>Sobol</span><span>threads</span><span>CUDA</span></div>
-<nav class="fc-toc">
-<a href="#Sampling"><b>01</b>Sampling</a>
-<a href="#Execution-modes"><b>02</b>Execution modes</a>
-<a href="#Seeds-and-reproducibility"><b>03</b>Seeds and reproducibility</a>
-</nav>
 </div>
 ```
 
@@ -33,6 +27,8 @@ variates with an odd `Nsim`, Sobol sequences in batches or on the GPU, `MultiPro
 `reseed = false`, `CudaMode` without CUDA.jl) fails there and not when pricing.
 
 ## Sampling
+
+What each sampling does to the variance is proved in [The Monte Carlo estimator](@ref).
 
 | Sampling | Description |
 |:--|:--|

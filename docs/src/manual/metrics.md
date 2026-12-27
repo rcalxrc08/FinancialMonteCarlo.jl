@@ -1,6 +1,6 @@
 ```@raw html
 <div class="fc-page-head">
-<p class="fc-kicker"><span>Manual 08</span> Price, variance, confidence, Greeks</p>
+<p class="fc-kicker"><span>Guide</span> Price, variance, confidence, Greeks</p>
 ```
 
 # Metrics
@@ -36,7 +36,9 @@ The bump and reprice greeks use the same seed for the base and the bumped prices
 Carlo noise largely cancels. Without a bump they take `1e-7`; where the prices are not `Float64` but of another float type `T`,
 `S0 * sqrt(eps(T))` for the spot and `sqrt(eps(T))` for the rate. Both prices are computed in the same type, so
 `Float32` inputs give `Float32` greeks. For exact pathwise derivatives, use dual numbers instead, see
-[Automatic differentiation](@ref autodiff).
+[Automatic differentiation](@ref autodiff). For a binary or a barrier option pass a bump of about 1% of the input: with the
+default one no path crosses the strike or the barrier, and the result misses that part of the sensitivity
+([Bump and reprice](../theory/estimator.md#Bump-and-reprice)).
 
 For a market data set and a portfolio, [`delta`](@ref) takes the name of the underlying to bump:
 

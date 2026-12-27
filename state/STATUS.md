@@ -1,9 +1,13 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-12-26
+the index an agent reads first._ Updated: 2026-12-28
 
 ## Current focus
+
+Documentation design (2026-12-28, branch `docs-design`, not merged before the author's review): the structure is Tutorials, Guides, Theory, Reference
+(`references/docs_design.md`); four theory pages with proofs; the bestiaries merged into Models and Payoffs, the overview and the portfolios manual into their
+tutorials. `delta` with its default bump is biased on discontinuous payoffs, as the pathwise derivatives (#74): the docs say to pass a wider one.
 
 0.13.0 (2026-12-26, breaking, LocalRegistry; PRs #150 and #151): the copulas removed (#23, #46, #130, #149, D-028); no number type
 in the types of the models, a new type tree (#147, D-029); one type per engine (#140, D-030); the types of the

@@ -1,6 +1,6 @@
 ```@raw html
 <div class="fc-page-head">
-<p class="fc-kicker"><span>Manual 10</span> Sensitivities through the simulation</p>
+<p class="fc-kicker"><span>Guide</span> Sensitivities through the simulation</p>
 ```
 
 # [Automatic differentiation](@id autodiff)
@@ -11,14 +11,6 @@ usual arithmetic can therefore be used for any parameter, and its derivative inf
 propagates through the simulation and the payoff.
 
 ```@raw html
-<div class="fc-meta"><span>ForwardDiff</span><span>ReverseDiff</span><span>Mooncake</span><span>Enzyme</span></div>
-<nav class="fc-toc">
-<a href="#Dual-numbers"><b>01</b>Dual numbers</a>
-<a href="#ForwardDiff.jl-and-ReverseDiff.jl"><b>02</b>ForwardDiff.jl and ReverseDiff.jl</a>
-<a href="#Mooncake.jl"><b>03</b>Mooncake.jl</a>
-<a href="#enzyme"><b>04</b>Enzyme.jl</a>
-<a href="#Choosing-a-backend"><b>05</b>Choosing a backend</a>
-</nav>
 </div>
 ```
 
@@ -27,8 +19,9 @@ propagates through the simulation and the payoff.
 ```julia
 using FinancialMonteCarlo, DualNumbers
 
-model = BlackScholesProcess(0.2)
-price = pricer(model, Underlying(dual(100.0, 1.0), 0.01), ZeroRate(0.02), MonteCarloConfiguration(10_000, 30), EuropeanOption(1.0, 100.0))
+model, underlying = BlackScholesProcess(0.2), Underlying(dual(100.0, 1.0), 0.01)
+mcConfig = MonteCarloConfiguration(10_000, 30)
+price = pricer(model, underlying, ZeroRate(0.02), mcConfig, EuropeanOption(1.0, 100.0))
 realpart(price)   # price
 price.epsilon     # delta
 ```
@@ -43,8 +36,8 @@ Write the price as a function of a vector of parameters and take its gradient:
 
 ```julia
 using ForwardDiff
-mcConfig = MonteCarloConfiguration(10_000, 30)
-f(x) = pricer(BlackScholesProcess(x[1]), Underlying(x[2], 0.01), ZeroRate(x[3]), mcConfig, EuropeanOption(1.0, 100.0))
+call = EuropeanOption(1.0, 100.0)
+f(x) = pricer(BlackScholesProcess(x[1]), Underlying(x[2], 0.01), ZeroRate(x[3]), mcConfig, call)
 ForwardDiff.gradient(f, [0.2, 100.0, 0.02])   # vega, delta, rho
 ```
 
@@ -64,7 +57,10 @@ using FinancialMonteCarlo, Mooncake
 mcConfig = MonteCarloConfiguration(10_000, 30)
 
 # x = [S0, σ, λ, p, λ₊, λ₋, r, d, T]
-f(x) = pricer(KouProcess(x[2], x[3], x[4], x[5], x[6]), Underlying(x[1], x[8]), ZeroRate(x[7]), mcConfig, EuropeanOption(x[9], 100.0))
+function f(x)
+    model = KouProcess(x[2], x[3], x[4], x[5], x[6])
+    return pricer(model, Underlying(x[1], x[8]), ZeroRate(x[7]), mcConfig, EuropeanOption(x[9], 100.0))
+end
 x0 = [100.0, 0.2, 5.0, 0.3, 30.0, 20.0, 0.02, 0.01, 1.0]
 
 cache = Mooncake.prepare_gradient_cache(f, x0)   # builds the rule, slow the first time
@@ -149,7 +145,8 @@ DualNumbers, HyperDualNumbers, TaylorSeries) are supported.
 
 !!! warning
     The derivative of the Monte Carlo estimator is the estimator of the derivative only for
-    payoffs that are (almost everywhere) differentiable along the paths. Automatic differentiation
+    payoffs that are (almost everywhere) differentiable along the paths
+    ([Pathwise estimator](https://rcalxrc08.github.io/VibratoMonteCarlo.jl/lrm/#Pathwise-Method)). Automatic differentiation
     runs for every payoff, but for discontinuous ones (binary, barrier) the result is not the greek.
     Second order derivatives run as well, but are seldom meaningful.
 

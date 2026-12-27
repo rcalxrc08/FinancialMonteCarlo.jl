@@ -1,7 +1,7 @@
 # # Getting started
 #
-# This tutorial prices a European call under Black-Scholes and shows the handful of objects every
-# computation in FinancialMonteCarlo.jl is made of.
+# A first tour of the package: a European call under Black-Scholes, its error, other models, and the handful of objects every
+# computation is made of.
 #
 # ## Installation
 # The package is registered, so from the Julia REPL:
@@ -12,8 +12,15 @@
 using FinancialMonteCarlo
 
 # ## The five ingredients
-# Every metric takes the same five arguments: a **model**, an **underlying**, a **zero rate curve**, a
-# **Monte Carlo configuration** and a **payoff** (or a collection of them).
+# Every metric takes the same five arguments:
+#
+# | Object | Role | Examples |
+# |:--|:--|:--|
+# | model | how the underlying evolves | [`BlackScholesProcess`](@ref), [`HestonProcess`](@ref), [`MultivariateBlackScholesProcess`](@ref) |
+# | underlying | spot price and dividends | [`Underlying`](@ref) |
+# | zero rate curve | discounting and risk neutral drift | [`ZeroRate`](@ref) of a number or of a curve |
+# | Monte Carlo configuration | number of paths and steps, sampling, generator, parallelism | [`MonteCarloConfiguration`](@ref) |
+# | payoff | the contract, or a collection of them | [`EuropeanOption`](@ref), [`BarrierOptionDownOut`](@ref), positions and portfolios |
 #
 # The market data: spot price and continuous dividend yield of the underlying, and the risk free rate.
 S0 = 100.0
@@ -37,8 +44,15 @@ euOption = EuropeanOption(T, K)
 # ## Pricing
 pricer(model, underlying, rfCurve, mcConfig, euOption)
 
-# Prices are reproducible: the configuration carries a seed, and every metric resets the random
-# number generator before simulating.
+# This is what happens inside:
+#
+# 1. the random number generator of the configuration goes back to its seed, so results are reproducible;
+# 2. [`simulate`](@ref) generates an `Nsim × (Nstep + 1)` matrix of paths of the underlying, from time zero up to the maturity of
+#    the payoff (or the largest maturity, when pricing several payoffs);
+# 3. [`payoff`](@ref) maps each path to its discounted payout;
+# 4. the average over the paths is the price.
+#
+# The other metrics ([`variance`](@ref), [`confinter`](@ref), [`delta`](@ref), [`rho`](@ref)) reuse the same steps.
 pricer(model, underlying, rfCurve, mcConfig, euOption) == pricer(model, underlying, rfCurve, mcConfig, euOption)
 
 # Several payoffs can be priced on the same simulated paths by passing a vector:
@@ -47,7 +61,7 @@ pricer(model, underlying, rfCurve, mcConfig, payoffs)
 
 # ## Accuracy of the estimate
 # `variance` and `confinter` return the variance of the discounted payoff and a confidence interval
-# for the price.
+# for the price ([The Monte Carlo estimator](@ref)).
 variance(model, underlying, rfCurve, mcConfig, euOption)
 #-
 confinter(model, underlying, rfCurve, mcConfig, euOption, 0.99)
@@ -113,3 +127,23 @@ size(S)
 times = range(0, T, length = size(S, 2))
 plot(times, S[1:30, :]'; color = "#2a78d6", alpha = 0.35, linewidth = 1, label = ["paths" fill("", 1, 29)], legend = :topleft, xlabel = "time (years)", ylabel = "underlying", title = "30 simulated Black-Scholes paths")
 hline!([K]; color = :gray40, linestyle = :dash, label = "strike")
+
+# ## Choosing by dispatch
+# There is no switch statement anywhere: the right simulation is selected by multiple dispatch on the types of the arguments. The
+# same call on a [`BlackScholesProcess`](@ref) runs plain Monte Carlo, antithetic variates or a Sobol sequence according to the `sampling`
+# of the configuration, a kernel on the GPU when its mode is a `CudaMode`, and accounts for time dependent rates when the zero
+# rate is a curve. The structs are parametric in the type of each number they hold, so a dual number anywhere (volatility, spot, rate,
+# maturity, strike) goes through the whole computation: see [Automatic differentiation](@ref autodiff).
+#
+# Some features are package extensions, loaded with the package they need:
+#
+# | Package | Enables |
+# |:--|:--|
+# | `CUDA` | simulation on the GPU with `CudaMode` |
+# | `Distributed` | the `MultiProcess` mode |
+# | `Enzyme` | derivatives with Enzyme, see [Automatic differentiation](@ref autodiff) |
+# | `Mooncake` | derivatives with Mooncake, on the GPU too with `CUDA` |
+# | `Reactant` | models and smiles with traced numbers, for the closed forms that compile to XLA |
+# | `StochasticDiffEq` | `MonteCarloDiffEqModel`, see [StochasticDiffEq.jl](@ref) |
+# | `DualNumbers` | compatibility methods for this number type |
+# | `VectorizedRNG` | fast vectorized random number generation |

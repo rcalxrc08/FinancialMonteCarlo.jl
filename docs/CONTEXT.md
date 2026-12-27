@@ -7,17 +7,18 @@ in `stable/`).
 
 | Load | Why |
 |:--|:--|
-| `make.jl` | pages in order (tutorials, manual `Manual NN`, extending, API), Literate rendering, no `deploydocs` |
+| `make.jl` | pages in order (Tutorials, Guides, Theory, Reference), the addresses of the pages that are gone, Literate rendering, no `deploydocs` |
 | `figures.jl` | figures simulated at build time (light and dark SVG), `hero_figure` |
 | `literate/getting_started.jl`, `literate/exotics_and_greeks.jl`, `literate/portfolios.jl` | the tutorials |
-| `references/docs_design.md` | the shared design, the manual structure, the bestiaries |
+| `src/theory/` | the mathematics, as theorems with proofs that fold |
+| `references/docs_design.md` | the shared design, the structure of the pages |
 | `references/workflows.md` | the deployment of master and `stable/` |
 | `references/public_api.md` | what `api.md` lists |
 
 ## Process
 
 - Keep the manual, `api.md`, `extending.md`, the tutorials and the docstrings in step with the code in the same commit.
-- A new model gets a card in `src/manual/bestiary.md`; a new payoff a row in `src/manual/payoff_bestiary.md`.
+- A new model gets a card and a row in `src/manual/models.md`, and its exponent or its scheme in `src/theory/`; a new payoff a row in `src/manual/payoffs.md`.
 - Measured numbers say on which machine they were taken.
 - `make.jl` sets `canonical = "https://rcalxrc08.github.io/FinancialMonteCarlo.jl/stable/"` in `Documenter.HTML`, so search engines index one copy of each page; change it with the deployment.
 - GR excludes 0.73.28 and 0.73.29 in `Project.toml` (`"0.73 - 0.73.27, 0.73.30"`): once a process has drawn a few

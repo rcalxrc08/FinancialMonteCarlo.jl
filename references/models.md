@@ -1,7 +1,7 @@
 # Stage 02: models and simulation
 
 _The model hierarchy, the shared `simulate!` body, Sobol, the device draws._ (Layer 3 reference; the per-model
-catalogue is `docs/src/manual/bestiary.md`.)
+catalogue is `docs/src/manual/models.md`.)
 
 ## Hierarchy (`base_models.jl`)
 
@@ -108,4 +108,4 @@ splits it back (`α`, the rest to the model): a shift of a shifted model would r
 
 A struct subtyping the appropriate abstract type (engine or process; `LevyProcess` only if its increments are independent and stationary), holding
 its parameters, and a `simulate!` method (copy the signature from an existing model); `scales_with_forward` if it is `true` and the model is not a `LevyProcess`; its step as a kernel with an
-adjoint and two rules (`autodiff.md`); a card in `docs/src/manual/bestiary.md`; models easy to add are tracked in #103 (continues #62).
+adjoint and two rules (`autodiff.md`); a card in `docs/src/manual/models.md`; models easy to add are tracked in #103 (continues #62).

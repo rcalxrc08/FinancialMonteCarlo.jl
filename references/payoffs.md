@@ -1,7 +1,7 @@
 # Stage 03: payoffs and smiles
 
 _The payoff hierarchy, the engines, Longstaff–Schwartz, smiles._ (Layer 3 reference; the catalogue is
-`docs/src/manual/payoff_bestiary.md`.)
+`docs/src/manual/payoffs.md`.)
 
 ## Hierarchy (`payoff_base.jl`)
 
@@ -65,4 +65,4 @@ and the elimination use `muladd`, the continuation value `evalpoly`.
 
 A struct subtyping the right payoff family with its parameters (`T`, `K`, barriers…) and a `payoff`/`payout` method;
 all metrics then work automatically. A payoff holding arrays needs `Adapt.adapt_structure`. A row in
-`docs/src/manual/payoff_bestiary.md` with its Black–Scholes closed form (from FinancialToolbox).
+`docs/src/manual/payoffs.md` with its Black–Scholes closed form (from FinancialToolbox).

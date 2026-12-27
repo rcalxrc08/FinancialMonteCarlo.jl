@@ -1,6 +1,6 @@
 ```@raw html
 <div class="fc-page-head">
-<p class="fc-kicker"><span>Manual 13</span> Your own models and payoffs</p>
+<p class="fc-kicker"><span>Guide</span> Your own models and payoffs</p>
 ```
 
 # Extending the package
@@ -9,12 +9,6 @@ Models, payoffs and pricing methods are open for extension: implement a struct a
 simulation methods, positions and portfolios work with it.
 
 ```@raw html
-<nav class="fc-toc">
-<a href="#A-new-model"><b>01</b>A new model</a>
-<a href="#A-new-payoff"><b>02</b>A new payoff</a>
-<a href="#A-new-pricing-method"><b>03</b>A new pricing method</a>
-<a href="#Automatic-differentiation-friendliness"><b>04</b>Automatic differentiation friendliness</a>
-</nav>
 </div>
 ```
 

@@ -13,8 +13,17 @@ mcConfig = MonteCarloConfiguration(10_000, 50)
 
 # ## Path dependent payoffs
 # Barrier, Asian, American and Bermudan options are priced exactly like European ones.
-# American and Bermudan options use the Longstaff-Schwartz regression.
-exotics = [BarrierOptionDownOut(T, K, 90.0), BarrierOptionUpIn(T, K, 120.0), DoubleBarrierOption(T, K, 80.0, 130.0), AsianFixedStrikeOption(T, K), AsianFloatingStrikeOption(T), AmericanOption(T, K, false), BermudanOption(collect(0.25:0.25:T), K, false), BinaryEuropeanOption(T, K)]
+# American and Bermudan options use the Longstaff-Schwartz regression ([Early exercise by regression](@ref)).
+exotics = [
+    BarrierOptionDownOut(T, K, 90.0),
+    BarrierOptionUpIn(T, K, 120.0),
+    DoubleBarrierOption(T, K, 80.0, 130.0),
+    AsianFixedStrikeOption(T, K),
+    AsianFloatingStrikeOption(T),
+    AmericanOption(T, K, false),
+    BermudanOption(collect(0.25:0.25:T), K, false),
+    BinaryEuropeanOption(T, K),
+]
 pricer(model, und, rfCurve, mcConfig, exotics)
 
 # ## Smiles
@@ -59,18 +68,26 @@ delta(model, und, rfCurve, mcConfig, euOption)
 #-
 rho(model, und, rfCurve, mcConfig, euOption)
 
-# The delta of a barrier option can behave very differently from the one of a vanilla option. An up-and-out call
-# gains from a rise of the spot only while the barrier is far: closer to it, a rise makes the knock out more
-# likely, and the delta falls towards zero while the one of the vanilla call keeps growing. (The barrier is
-# checked only at the 50 simulation dates, which softens the fall: with continuous monitoring the delta would
-# turn negative next to the barrier.)
-barrier_option = BarrierOptionUpOut(T, K, 130.0)
-spots = collect(70.0:1.0:129.0)
-delta_vanilla = [delta(model, Underlying(S, d), rfCurve, mcConfig, euOption) for S in spots]
-delta_barrier = [delta(model, Underlying(S, d), rfCurve, mcConfig, barrier_option) for S in spots]
-plot(spots, delta_vanilla; color = "#2a78d6", label = "European call", legend = :topleft, xlabel = "spot", ylabel = "delta", title = "Delta by spot: European call and up-and-out call (barrier 130)")
-plot!(spots, delta_barrier; color = "#eb6834", label = "up-and-out call")
-vline!([130.0]; color = :gray40, linestyle = :dash, linewidth = 1, label = "barrier")
+# The bump is ``10^{-7}`` by default: the result is the derivative along the paths. For a payoff that jumps this is not the delta. An
+# up-and-out call loses its value on the paths that a rise of the spot brings over the barrier, and with so small a bump there is no such
+# path. A bump of about 1% of the spot sees them ([Bump and reprice](../theory/estimator.md#Bump-and-reprice)). The dashed line is the
+# closed form, with the barrier moved by the correction for the 50 dates on which the simulation looks at it
+# ([What a payoff sees of the path](../theory/schemes.md#What-a-payoff-sees-of-the-path)):
+using FinancialToolbox: blsupout
+
+barrier = 130.0
+barrier_option = BarrierOptionUpOut(T, K, barrier)
+mcDelta = MonteCarloConfiguration(50_000, 50; sampling = AntitheticMC())
+spots = collect(70.0:2.0:128.0)
+delta_default = [delta(model, Underlying(S, d), rfCurve, mcDelta, barrier_option) for S in spots]
+delta_wide = [delta(model, Underlying(S - 0.5, d), rfCurve, mcDelta, barrier_option, 1.0) for S in spots]
+closed_form(S) = blsupout(S, K, r, T, 0.2, d, barrier * exp(0.5826 * 0.2 * sqrt(T / 50)))
+delta_exact = [closed_form(dual(S, 1.0)).epsilon for S in spots]
+plot(spots, delta_default; color = "#2a78d6", label = "default bump: biased", legend = :topleft, xlabel = "spot", ylabel = "delta", title = "Delta of an up-and-out call by spot (strike 100, barrier 130)")
+plot!(spots, delta_wide; color = "#eb6834", label = "bump of 1")
+plot!(spots, delta_exact; color = :gray50, linestyle = :dash, linewidth = 1, label = "closed form")
+
+# The delta is negative over most of the range where the option has a value: a rise of the spot makes the knock-out more likely.
 
 # ## Automatic differentiation
 # Any parameter can be a dual number: the derivative propagates through simulation and payoff.

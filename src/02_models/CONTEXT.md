@@ -31,7 +31,7 @@ Engines and financial models, the shared simulation hooks, Sobol bodies, jumps, 
 - One `simulate!` body per model (antithetic, curves, CPU, GPU) on the hooks; Sobol the only separate body, through the
   `on_sobol_paths` function barrier; never `Sobol.skip`; Sobol normals through `normal_quantiles!`, not `norminvcdf`.
 - A new model: its family (`LevyProcess` is a promise, D-027) and `scales_with_forward`, a line in `test/models/families.jl`; kernel, adjoint in `models/adjoints.jl`, `rrule!!`/`frule!!` (Mooncake) and
-  `augmented_primal`/`reverse` (EnzymeCore), AD tests against ForwardDiff to 1e-10, a bestiary card, `get_parameters`
+  `augmented_primal`/`reverse` (EnzymeCore), AD tests against ForwardDiff to 1e-10, a card in `docs/src/manual/models.md`, `get_parameters`
   consistency.
 - Scalar draws through `draw_uniform`/`draw_exponential`/`draw_normal`; `foreach` over `path_sides`.
 
