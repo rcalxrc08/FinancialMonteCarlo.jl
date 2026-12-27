@@ -3,26 +3,21 @@ module FinancialMonteCarloMooncakeExt
 using FinancialMonteCarlo, Mooncake
 using Mooncake: @zero_derivative, @is_primitive, MinimalCtx, CoDual, Dual, NoRData, primal, tangent, arrayify, zero_fcodual, zero_dual
 using FinancialMonteCarlo: bm_step!, exp_paths!, affine_carry!, add_carry!, heston_step!, heston_log_step, heston_variance_step, lnm_step!, lnm_euler, path_range
-using FinancialMonteCarlo: SobolSeq, next_sobol_point!, sobol_skip!
-using FinancialMonteCarlo: add_jump_sizes!, add_jump_sizes_adjoint!, record_jumps, bm_step_adjoint!, exp_paths_adjoint!, affine_carry_adjoint!, add_carry_adjoint!, heston_step_adjoint!, lnm_step_adjoint!, lnm_variance_and_partials
+using FinancialMonteCarlo: SobolSeq, next_sobol_point!
+using FinancialMonteCarlo: add_jump_sizes!, add_jump_sizes_adjoint!, bm_step_adjoint!, exp_paths_adjoint!, affine_carry_adjoint!, add_carry_adjoint!, heston_step_adjoint!, lnm_step_adjoint!, lnm_variance_and_partials
 using MuladdMacro: @muladd
 
-# Reseeding the rng ends in a foreigncall for the MersenneTwister (the default rng), and the seed carries no derivative.
-@zero_derivative MinimalCtx Tuple{typeof(FinancialMonteCarlo.set_seed!), Any}
-# The minimum and maximum of every path reach the barrier payoffs only through comparisons
+# The constants for differentiation of the package: Mooncake runs them on the values, for any number and type of arguments,
+# instead of tracing them. The list, and what is left out of it here, is in src/01_utils/utils/constants.jl (#155). Some of
+# them it cannot trace: reseeding the MersenneTwister (the default rng) ends in a foreigncall.
+for f in setdiff(FinancialMonteCarlo.CONSTANTS, FinancialMonteCarlo.NOT_MOONCAKE)
+    @eval @zero_derivative MinimalCtx Tuple{$(typeof(f)), Vararg}
+end
+# The minimum and maximum of every path, which the barrier payoffs only compare. Not in the list: they do have a derivative,
+# which is not used.
 @zero_derivative MinimalCtx Tuple{typeof(path_range), Any}
-# The jumps as random numbers and grid points: their sizes are computed after, from the parameters
-@zero_derivative MinimalCtx Tuple{typeof(record_jumps), Any, Any, Any}
-# The state of a Sobol sequence after n points: integers only
-@zero_derivative MinimalCtx Tuple{typeof(sobol_skip!), Any, Any}
-
-# The structure of a plan is a constant (#94): no tangent, whatever the method keeps in it (a dictionary, a lock, an FFT
-# plan). Choosing or widening it runs on the values.
+# The structure of a plan has no tangent (#94), whatever the method keeps in it (a dictionary, a lock, an FFT plan)
 Mooncake.tangent_type(::Type{<:FinancialMonteCarlo.AbstractPlanStructure}) = Mooncake.NoTangent
-@zero_derivative MinimalCtx Tuple{typeof(FinancialMonteCarlo.plan_structure), Any, Any, Any, Any}
-@zero_derivative MinimalCtx Tuple{typeof(FinancialMonteCarlo.kept_structure), Any}
-@zero_derivative MinimalCtx Tuple{typeof(FinancialMonteCarlo.widen!), Any, Any}
-@zero_derivative MinimalCtx Tuple{typeof(FinancialMonteCarlo.widen!), Any, Any, Any, Any, Any, Any}
 
 # Rules for the kernels of the paths, on arrays of floats (paths.jl, heston.jl, log_normal_mixture.jl, fa_levy.jl).
 # Without them Mooncake differentiates their broadcasts element by element, pushing the data of every element on its

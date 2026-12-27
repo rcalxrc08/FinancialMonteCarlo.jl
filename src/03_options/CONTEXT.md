@@ -10,7 +10,7 @@ The payoff hierarchy, the generic engines per family, the concrete payoffs and t
 | `options/payoff_base.jl` | the hierarchy, `@option_type`, `vanilla_payout`, `call_put_sign`, `maturity`, `ControlVariates`, sampling checks for payoffs |
 | `options/engines.jl` | includes the engines |
 | `options/engines/general_european_engine.jl` | `payoff` of European payoffs, `values_at_maturity` |
-| `options/engines/general_american_engine.jl` | Longstaff–Schwartz: `exercise_columns`, `lsm_regressor`, `lsm_coefficients`, `solve_3x3` |
+| `options/engines/general_american_engine.jl` | Longstaff–Schwartz: `exercise_times` (a constant for differentiation, D-033), `values_at_steps`, `exercise_columns`, `lsm_regressor`, `lsm_coefficients`, `solve_3x3` |
 | `options/engines/general_path_dependent_engine.jl` | `payoff_by_rows`, `path_range`, `row_means` (barriers, Asians) |
 | `options/payoffs.jl` | includes the concrete payoffs |
 | `options/payoffs/spot.jl`, `options/payoffs/forward.jl`, `options/payoffs/european_option.jl`, `options/payoffs/binary_european_option.jl` | `Spot`, `Forward`, `EuropeanOption`, `BinaryEuropeanOption` |
@@ -19,7 +19,7 @@ The payoff hierarchy, the generic engines per family, the concrete payoffs and t
 | `options/payoffs/asian_fixed_strike_option.jl`, `options/payoffs/asian_floating_strike_option.jl` | Asians: `asian_payout` |
 | `options/payoffs/basket/n_european_option.jl` | `EuropeanOptionND` |
 | `options/smiles_base.jl` | `OptionSmile`, `smile_payoffs`, `smile_to_options`, `validate_abstract_smile` |
-| `options/surfaces.jl` | `OptionSurface`, `AbstractSurface`, `validate_abstract_surface`, `smile`, `smiles`, `maturities`, `adapt_structure` (#83) |
+| `options/surfaces.jl` | `OptionSurface`, `AbstractSurface`, `validate_abstract_surface`, `maturity_indices`, `smile`, `smiles`, `maturities`, `adapt_structure` (#83) |
 | `options/smiles.jl` | `EuropeanOptionSmile`, `BinaryEuropeanOptionSmile`, `EuropeanOptionSurface`, `BinaryEuropeanOptionSurface`, `payout_strike`, `adapt_structure` |
 | `references/payoffs.md` | the hierarchy, engines, Longstaff–Schwartz, smiles, adding a payoff |
 | `references/autodiff.md` | `path_range` inactive, no LAPACK, positions under Enzyme |

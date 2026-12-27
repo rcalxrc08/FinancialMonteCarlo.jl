@@ -82,16 +82,13 @@ end
 exercise_columns(::AmericanPayoff, Nstep::Integer, ::Number) = Nstep:-1:2
 exercise_columns(bmPayoff::BermudanPayoff, Nstep::Integer, dt::Number) = reverse(filter(j -> j <= Nstep, round.(Int, bmPayoff.T_ex ./ dt) .+ 1))
 
-function payoff(S1::AbstractMatrix{<:Number}, exPayoff::Union{AmericanPayoff, BermudanPayoff}, rfCurve::AbstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T1::Number = maturity(exPayoff))
-    T = maturity(exPayoff)
-    index1 = maturity_index(T, T1, mcBaseData)
-    S = view(S1, :, 1:index1)
-    Nstep = index1 - 1
-    r = rfCurve.r
-    dt = T / Nstep
+# The step at which every path is exercised, by the backward procedure on the paths S up to the maturity: integers. The
+# paths, the rates and the regressions reach them only through comparisons, so this is a constant for differentiation (#155):
+# the derivative of the price is that of the payout at fixed exercise times, and no back-end goes through the regressions.
+function exercise_times(S::AbstractMatrix, exPayoff, discounts::AbstractVector, dt::Number)
+    Nstep = size(S, 2) - 1
     # initialize vectors
-    exerciseTimes = fill(Nstep, mcBaseData.Nsim)
-    df_exerciseTimes = [exp(-integral(r, dt * j_)) for j_ = 0:Nstep]
+    exerciseTimes = fill(Nstep, size(S, 1))
     #define payout
     phi(Sti::Number) = payout(Sti, exPayoff)
     #compute payout
@@ -100,10 +97,32 @@ function payoff(S1::AbstractMatrix{<:Number}, exPayoff::Union{AmericanPayoff, Be
     # Backward Procedure
     for j in exercise_columns(exPayoff, Nstep, dt)
         # discount from the time of column j, (j - 1) * dt, to the exercise time
-        alpha = lsm_coefficients(S, V, phi, i -> df_exerciseTimes[exerciseTimes[i]-j+2], j, scale)
+        alpha = lsm_coefficients(S, V, phi, i -> discounts[exerciseTimes[i]-j+2], j, scale)
         isnothing(alpha) || lsm_exercise!(V, exerciseTimes, S, phi, alpha, j, scale)
     end
-    Out = @. V * df_exerciseTimes[exerciseTimes+1]
+    return exerciseTimes
+end
 
-    return Out
+# The price of every path at its exercise step (the column of the step k is k + 1)
+function values_at_steps(S::AbstractMatrix, steps::AbstractVector{<:Integer})
+    values_ = Vector{eltype(S)}(undef, length(steps))
+    @inbounds for i in eachindex(values_, steps)
+        values_[i] = S[i, steps[i]+1]
+    end
+    return values_
+end
+
+function payoff(S1::AbstractMatrix{<:Number}, exPayoff::Union{AmericanPayoff, BermudanPayoff}, rfCurve::AbstractZeroRateCurve, mcBaseData::AbstractMonteCarloConfiguration, T1::Number = maturity(exPayoff))
+    T = maturity(exPayoff)
+    index1 = maturity_index(T, T1, mcBaseData)
+    S = view(S1, :, 1:index1)
+    Nstep = index1 - 1
+    r = rfCurve.r
+    dt = T / Nstep
+    df_exerciseTimes = [exp(-integral(r, dt * j_)) for j_ = 0:Nstep]
+    exerciseTimes = exercise_times(S, exPayoff, df_exerciseTimes, dt)
+    phi(Sti::Number) = payout(Sti, exPayoff)
+    S_exercise = values_at_steps(S, exerciseTimes)
+
+    return @. phi(S_exercise) * df_exerciseTimes[exerciseTimes+1]
 end

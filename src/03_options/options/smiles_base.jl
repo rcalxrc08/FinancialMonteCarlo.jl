@@ -3,6 +3,7 @@ function validate_abstract_smile(T, K::AbstractVector, isCall::AbstractVector{Bo
     check_domain(minimum(K) > 0, K, "Strikes must be positive")
     check_domain(T > 0, T, "Maturity must be positive")
 end
+ChainRulesCore.@non_differentiable validate_abstract_smile(::Any, ::Any, ::Any)
 
 struct OptionSmile{Option, T1, T2, T3 <: AbstractVector{T2}, T4 <: AbstractVector{Bool}} <: AbstractSmile{Option}
     T::T1
