@@ -68,6 +68,51 @@ Q(u) = \begin{cases} \frac{1}{λ_-} \log \frac{u}{1 - p} & u < 1 - p \\[4pt] -\f
 For Kou one could draw the sign first, up with probability ``p``, and then the size. The law is the same, but the path would jump when ``p`` moves. ``Q`` is continuous in ``p``, even at ``u = 1 - p`` where both branches are zero, so the derivative of the simulated
 price with respect to ``p`` is complete ([Automatic differentiation](@ref autodiff)).
 
+## Derivatives through a random increment
+
+The increment ``G`` of a subordinator is a random number whose law depends on parameters of the model, ``κ`` and the time step. To differentiate a simulated price in them, ``G`` has to be a function of the parameters. The natural one keeps its probability
+fixed: ``G(p) = F^{-1}(U; p)``, with ``F`` the distribution function and ``U`` a uniform number.
+
+!!! theorem "The derivative of a draw at a fixed probability"
+    Let the law of ``G`` have distribution function ``F(x; p)``, differentiable, and density ``f(x; p) > 0``. Then
+
+    ```math
+    \frac{\partial G}{\partial p} = -\frac{\partial F / \partial p\,(G; p)}{f(G; p)} ,
+    ```
+
+    and ``\frac{\partial}{\partial p} \mathbb{E}(g(G)) = \mathbb{E}\left(g'(G)\, \frac{\partial G}{\partial p}\right)`` for a differentiable ``g`` for which the derivative and the expectation can be exchanged. The formula reads only the value of ``G``: any sampler can draw it.
+
+!!! details "Proof"
+    ``F(G(p); p) = U`` for every ``p``. The derivative of the left side is ``f(G; p)\, \frac{\partial G}{\partial p} + \frac{\partial F}{\partial p}(G; p) = 0``. For the second statement, ``\mathbb{E}(g(G)) = \int_0^1 g(F^{-1}(u; p))\, du``, whose
+    derivative goes inside the integral. The right side is an expectation over the law of ``G`` alone.
+
+**Why not differentiate the sampler.** The usual samplers make a choice with a probability that depends on ``p``. For the inverse Gaussian law, Michael, Schucany and Haas compute two roots ``x_1 < μ < x_2`` from a normal number, and take ``x_1`` with probability ``q(p) = \frac{μ}{μ + x_1}``.
+Given the normal,
+
+```math
+\frac{\partial}{\partial p} \mathbb{E}(g) = q\, g'(x_1)\, x_1' + (1 - q)\, g'(x_2)\, x_2' + q'\, \left(g(x_1) - g(x_2)\right) ,
+```
+
+and the derivative of the code, with its random numbers fixed, is the first two terms. The last one, a path that moves from a root to the other, is lost once per step, without an error. The gamma samplers lose in the same way the derivative of the probability of a rejection.
+
+**Inverse Gaussian**, mean ``μ`` and shape ``λ`` (for the model ``μ = Δt``, ``λ = Δt^2/κ``). ``F`` is a sum of two normal distribution functions, and the exponentials cancel with those of ``f``. With ``b = \sqrt{λ/x}\,(x/μ + 1)`` and the Mills ratio ``M(b) = \sqrt{π/2}\; \mathrm{erfcx}(b/\sqrt 2)``,
+
+```math
+\frac{\partial x}{\partial μ} = \frac{2λ}{μ^2} \sqrt{\frac{x^3}{λ}}\, M(b) , \qquad
+\frac{\partial x}{\partial λ} = \frac{x}{λ} - \frac{2}{μ} \sqrt{\frac{x^3}{λ}}\, M(b) .
+```
+
+They satisfy ``μ \frac{\partial x}{\partial μ} + λ \frac{\partial x}{\partial λ} = x``: multiplying ``μ`` and ``λ`` by the same number multiplies the draw by it.
+
+**Gamma**, shape ``α`` and scale ``θ`` (``α = Δt/κ``, ``θ = κ``). ``\frac{\partial G}{\partial θ} = G/θ``. For the shape, with ``z = G/θ``,
+
+```math
+\frac{\partial G}{\partial α} = θ \int_z^\infty \left(\log t - ψ(α)\right) \left(\frac{t}{z}\right)^{α - 1} e^{z - t}\, dt = -θ \int_0^z \left(\log t - ψ(α)\right) \left(\frac{t}{z}\right)^{α - 1} e^{z - t}\, dt ,
+```
+
+``ψ`` the digamma function. The first integrand is positive when ``\log z > ψ(α)``, the second negative when ``\log z < ψ(α)``, so on each side the package computes the one where nothing cancels, by quadrature or, for a small shape, by the power series. This is the implicit
+reparameterization of [Figurnov, Mohamed and Mnih (2018)](https://arxiv.org/abs/1805.08498).
+
 ## Euler schemes
 
 In Heston and in the lognormal mixture the variance depends on the path. Over a step of length ``h = T/n`` it is kept at its value ``v_k`` at the start of the step:

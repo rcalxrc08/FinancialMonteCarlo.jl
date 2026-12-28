@@ -35,3 +35,13 @@ _The harness, the shared data, reference values, durations._ (Layer 3 reference.
   only for Kou and the lognormal mixture (`BROKEN_MODELS`).
 - Closed forms in tests and docs come from FinancialToolbox (`blsprice`, `blsbin`, `blsimpv`), never written by hand; it
   is a dependency of `docs/` and `test/`. The Bachelier closed form waits for rcalxrc08/FinancialToolbox.jl#84.
+- `test/ad/subordinators.jl` compares the derivatives of Variance Gamma and Normal Inverse Gaussian with exact ones (#159). FinancialFFT depends on this package, and is only in LocalRegistry, so the numbers are constants,
+  computed in an environment with both:
+
+  ```julia
+  using FinancialMonteCarlo, FinancialFFT, ForwardDiff
+  price(Model, x) = pricer(Model(x[1], x[2], x[3]), Underlying(x[5], 0.01), ZeroRate(x[6]), CosMethod(1e-8), EuropeanOption(x[4], 100.0))
+  for Model in (NormalInverseGaussianProcess, VarianceGammaProcess), κ in (0.2, 2.0)
+      println(Model, " ", κ, " ", ForwardDiff.gradient(x -> price(Model, x), [0.2, -0.1, κ, 1.0, 100.0, 0.02])) # σ, θ, κ, T, S0, r
+  end
+  ```

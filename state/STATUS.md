@@ -5,9 +5,12 @@ the index an agent reads first._ Updated: 2026-12-28
 
 ## Current focus
 
-Documentation design (2026-12-28, branch `docs-design`, not merged before the author's review): the structure is Tutorials, Guides, Theory, Reference
+Documentation design (2026-12-28, merged after the author's review): the structure is Tutorials, Guides, Theory, Reference
 (`references/docs_design.md`); four theory pages with proofs; the bestiaries merged into Models and Payoffs, the overview and the portfolios manual into their
 tutorials. `delta` with its default bump is biased on discontinuous payoffs, as the pathwise derivatives (#74): the docs say to pass a wider one.
+
+#159 and #99 (2026-12-28, D-034, branch `claude/issue-159-subordinator-derivatives`, draft PR): the derivatives of Variance Gamma and Normal Inverse Gaussian in κ and in the maturity, from a draw at a fixed
+probability, not from the sampler; the prices are the same bit for bit. The kernels of the CUDA extension follow, and were not run: `test/cuda/test_ad_cuda.jl` before the merge.
 
 #161 (2026-12-28, D-035, branch `implied-curve`): `ImpliedCurve` with a constant rate between its quotes, a type of its own. It changes the prices of payoffs on the path on such a curve.
 
@@ -122,7 +125,6 @@ StochasticDiffEq), #85 (`@non_differentiable` validations, D-013), `parameter_co
 | Issue | Symptom | Workaround |
 |:--|:--|:--|
 | #100, #101 (#68 closed 2026-12-08) | AD in `CudaMode`: ForwardDiff for every model; Mooncake reverse for all but Kou and the lognormal mixture (#100); Enzyme blocked upstream (#101) | `@test_broken` in `test/cuda/test_ad_cuda.jl` |
-| #99 | ForwardDiff in κ of `VarianceGammaProcess` fails (`quantile` of the gamma law for the increment type) | differentiate σ, θ only; Mooncake on the GPU works |
 | #82 | arrays of payoffs/positions price an off-grid maturity at the nearest node (5-7%) | `Nstep` with the maturity on the grid |
 | #74 | pathwise Greeks of barrier options biased | `@test_broken` |
 | #55 | Heston biased ~10% when Feller is badly violated | — |

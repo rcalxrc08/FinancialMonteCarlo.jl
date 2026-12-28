@@ -1,10 +1,11 @@
 module FinancialMonteCarloEnzymeCoreExt
 
 using FinancialMonteCarlo
-using EnzymeCore: EnzymeRules, Annotation, Const, Active, Duplicated
-using EnzymeCore.EnzymeRules: RevConfigWidth, AugmentedReturn, overwritten
+using EnzymeCore: EnzymeRules, Annotation, Const, Active, Duplicated, BatchDuplicated
+using EnzymeCore.EnzymeRules: FwdConfig, RevConfigWidth, AugmentedReturn, overwritten, needs_primal, needs_shadow, width
 using FinancialMonteCarlo: bm_step!, exp_paths!, affine_carry!, add_carry!, heston_step!, lnm_step!
 using FinancialMonteCarlo: add_jump_sizes!, add_jump_sizes_adjoint!, bm_step_adjoint!, exp_paths_adjoint!, affine_carry_adjoint!, add_carry_adjoint!, heston_step_adjoint!, lnm_step_adjoint!
+using FinancialMonteCarlo: Distribution, LawWithPartials, UNKNOWN_DERIVATIVE, check_argument, unknown_derivative, MonteCarloConfiguration, draw_adjoint, draw_partials, draw_subordinator, draw_subordinator!, draw_subordinator_adjoint!, law_at, @muladd
 
 # The constants for differentiation of the package: they run in the forward pass, and their results have no shadow. The list,
 # and what is left out of it here, is in src/01_utils/utils/constants.jl (#155). Some of them Enzyme cannot analyse:
@@ -138,6 +139,79 @@ function EnzymeRules.reverse(config::RevConfigWidth{1}, ::Const{typeof(add_jump_
     (X isa Const || sizes isa Const) && return (nothing, nothing, nothing, nothing)
     add_jump_sizes_adjoint!(sizes.dval, X.dval, tape...)
     return (nothing, nothing, nothing, nothing)
+end
+
+# draw_subordinator! and draw_subordinator: the increments of the gamma and inverse Gaussian subordinators, with the derivative of a
+# draw at a fixed probability in the two parameters of the law (#159). Here forward mode has a rule too: differentiating the sampler
+# loses the derivative of its choices, and Enzyme does not analyse the scalar exponentials of the gamma sampler. The generator is
+# constant. Tape: the draws, which the adjoint reads. The adjoint of a law is a law with the adjoints of its parameters.
+const LawArg{L} = Union{Const{L}, Active{L}}
+# the shadows of a forward argument, one per direction
+shadows(x::Duplicated) = (x.dval,)
+shadows(x::BatchDuplicated) = x.dval
+function forward_result(config, primal, tangents)
+    needs_shadow(config) || return needs_primal(config) ? primal : nothing
+    needs_primal(config) || return width(config) == 1 ? tangents[1] : tangents
+    return width(config) == 1 ? Duplicated(primal, tangents[1]) : BatchDuplicated(primal, tangents)
+end
+@muladd function EnzymeRules.forward(config::FwdConfig, ::Const{typeof(draw_subordinator!)}, ::Type{<:Annotation}, X::Annotation{Vector{P}}, law::Annotation{<:LawWithPartials{Q}}, mcBaseData::Annotation{<:MonteCarloConfiguration}) where {P <: IEEEFloat, Q <: IEEEFloat}
+    x, l = X.val, law.val
+    draw_subordinator!(x, l, mcBaseData.val)
+    X isa Const && return forward_result(config, x, ntuple(_ -> x, Val(width(config))))
+    dxs = shadows(X)
+    if law isa Const
+        foreach(dx -> fill!(dx, zero(P)), dxs)
+    else
+        dps = map(FinancialMonteCarlo.params, shadows(law))
+        @inbounds for i in eachindex(x)
+            d1, d2 = draw_partials(l, x[i])
+            foreach((dx, dp) -> (dx[i] = d1 * dp[1] + d2 * dp[2]; nothing), dxs, dps)
+        end
+    end
+    return forward_result(config, x, dxs)
+end
+@muladd function EnzymeRules.forward(config::FwdConfig, ::Const{typeof(draw_subordinator)}, ::Type{<:Annotation}, law::Annotation{<:LawWithPartials{Q}}, mcBaseData::Annotation{<:MonteCarloConfiguration}) where {Q <: IEEEFloat}
+    x = draw_subordinator(law.val, mcBaseData.val)
+    law isa Const && return forward_result(config, x, ntuple(_ -> zero(x), Val(width(config))))
+    d1, d2 = draw_partials(law.val, x)
+    return forward_result(config, x, map(dp -> oftype(x, d1 * dp[1] + d2 * dp[2]), map(FinancialMonteCarlo.params, shadows(law))))
+end
+function EnzymeRules.augmented_primal(config::RevConfigWidth{1}, ::Const{typeof(draw_subordinator!)}, ::Type{<:Annotation}, X::ArrayArg{Vector{P}}, law::LawArg{L}, mcBaseData::Annotation{<:MonteCarloConfiguration}) where {P <: IEEEFloat, Q <: IEEEFloat, L <: LawWithPartials{Q}}
+    x = X.val
+    draw_subordinator!(x, law.val, mcBaseData.val)
+    tape = law isa Active && X isa Duplicated ? saved(config, 2, x) : nothing
+    return AugmentedReturn(needs_primal(config) ? x : nothing, needs_shadow(config) ? shadow(X) : nothing, tape)
+end
+function EnzymeRules.reverse(config::RevConfigWidth{1}, ::Const{typeof(draw_subordinator!)}, ::Type{<:Annotation}, x, X::ArrayArg{Vector{P}}, law::LawArg{L}, mcBaseData::Annotation{<:MonteCarloConfiguration}) where {P <: IEEEFloat, Q <: IEEEFloat, L <: LawWithPartials{Q}}
+    law isa Active || return (X isa Const || fill!(X.dval, zero(P)); (nothing, nothing, nothing))
+    adjoints = X isa Const ? (zero(P), zero(P)) : draw_subordinator_adjoint!(X.dval, x, law.val)
+    return (nothing, law_at(law.val, Q.(adjoints)...), nothing)
+end
+function EnzymeRules.augmented_primal(config::RevConfigWidth{1}, ::Const{typeof(draw_subordinator)}, ::Type{<:Annotation}, law::LawArg{L}, mcBaseData::Annotation{<:MonteCarloConfiguration}) where {Q <: IEEEFloat, L <: LawWithPartials{Q}}
+    x = draw_subordinator(law.val, mcBaseData.val)
+    return AugmentedReturn(needs_primal(config) ? x : nothing, nothing, x)
+end
+function EnzymeRules.reverse(config::RevConfigWidth{1}, ::Const{typeof(draw_subordinator)}, dret, x, law::LawArg{L}, mcBaseData::Annotation{<:MonteCarloConfiguration}) where {Q <: IEEEFloat, L <: LawWithPartials{Q}}
+    law isa Active || return (nothing, nothing)
+    x̄ = dret isa Active ? dret.val : zero(x)
+    return (law_at(law.val, Q.(draw_adjoint(x̄, x, law.val))...), nothing)
+end
+
+# The laws whose derivative is not known: an error in forward mode, NaN in reverse mode, not the derivative of the sampler.
+# These are the laws that hold only numbers: the others (a mixture, on vectors) are left to Enzyme.
+numbers(law::L) where {L} = (P = FinancialMonteCarlo.partype(law); reinterpret(NTuple{sizeof(L) ÷ sizeof(P), P}, law))
+function EnzymeRules.forward(config::FwdConfig, ::Const{typeof(unknown_derivative)}, ::Type{<:Annotation}, law::Annotation{<:Distribution})
+    l = law.val
+    law isa Const && return forward_result(config, l, ntuple(_ -> l, Val(width(config))))
+    foreach(dlaw -> check_argument(!isbits(dlaw) || all(iszero, numbers(dlaw)), UNKNOWN_DERIVATIVE), shadows(law))
+    return forward_result(config, l, shadows(law))
+end
+function EnzymeRules.augmented_primal(config::RevConfigWidth{1}, ::Const{typeof(unknown_derivative)}, ::Type{<:Annotation}, law::LawArg{L}) where {L <: Distribution}
+    return AugmentedReturn(needs_primal(config) ? law.val : nothing, nothing, nothing)
+end
+function EnzymeRules.reverse(::RevConfigWidth{1}, ::Const{typeof(unknown_derivative)}, dret, tape, law::LawArg{L}) where {L <: Distribution}
+    law isa Active || return (nothing,)
+    return (reinterpret(L, map(x -> oftype(x, NaN), numbers(law.val))),)
 end
 
 end

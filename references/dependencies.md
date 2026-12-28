@@ -9,6 +9,8 @@ _Why each dependency exists, hard or weak, and its compat floor._ (Layer 3 refer
 | `ChainRulesCore` | hard | `@non_differentiable` validations (#85), the rrules of `integral`, `with_parameters` (#80), `to_mode` (#108) and `static_nodes` (#109) | 1 |
 | `CommonSolve` | hard | the verbs of the plans, `init` and `solve`, shared with SciML so that both can be exported (#94, D-025); its only dependency is PrecompileTools | 0.2 |
 | `Distributions`, `StatsFuns` | hard | subordinator laws, quantiles | 0.25; 1, 2 |
+| `FinancialToolbox` | hard | `innermost_value`, the value of any type of dual number, in the subordinator draws (#159); also the closed forms of `docs/` and `test/`. Its own deps are ChainRulesCore, Dates, IrrationalConstants, MuladdMacro, SpecialFunctions | 0.8.9 |
+| `SpecialFunctions` | hard | `digamma`, `trigamma`, `erfcx` in the derivatives of the subordinator draws (#159); a dependency of StatsFuns already | 2 |
 | `MuladdMacro` | hard | `@muladd` in kernels | 0.2.7 |
 | `OrderedCollections` | hard | `MarketDataSet`, `Portfolio` in insertion order | 1.6, 2 |
 | `Sobol` | hard | `SobolMC` (`sobol_skip!` sets the state in closed form) | 1.0.2 |

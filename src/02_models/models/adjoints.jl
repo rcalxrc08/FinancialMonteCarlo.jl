@@ -206,3 +206,24 @@ function add_jump_sizes_adjoint!(dsizes, dX, path, step)
     end
     return nothing
 end
+
+# draw_subordinator!: the increments x_i of the subordinator, drawn from a law with two parameters p. The draws have their derivatives
+# at a fixed probability (subordinator_partials.jl), ∂x_i/∂p = draw_partials(law, x_i). Hence
+#   p̄ = Σ_i x̄_i ∂x_i/∂p.
+# A draw equal to zero has ∂x_i/∂p = 0, and an infinite x̄_i from the sqrt of the step: it adds nothing.
+# The draws overwrote values that were never read, so their adjoint is reset to zero.
+function draw_adjoint(x̄, x, law::LawWithPartials)
+    (iszero(x̄) || iszero(x)) && return zero(x), zero(x)  # the partials cost more than the draw
+    d1, d2 = draw_partials(law, x)
+    return x̄ * d1, x̄ * d2
+end
+function draw_subordinator_adjoint!(dx, x, law::LawWithPartials)
+    a1, a2 = zero(eltype(dx)), zero(eltype(dx))
+    @inbounds for i in eachindex(dx, x)
+        x̄1, x̄2 = draw_adjoint(dx[i], x[i], law)
+        a1 += x̄1
+        a2 += x̄2
+        dx[i] = zero(eltype(dx))
+    end
+    return a1, a2
+end

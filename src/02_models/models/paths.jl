@@ -66,8 +66,12 @@ draw_uniform(mcBaseData::AbstractMonteCarloConfiguration) = rand(host_rng(mcBase
 draw_exponential(mcBaseData::AbstractMonteCarloConfiguration) = randexp(host_rng(mcBaseData))
 draw_normal(mcBaseData::AbstractMonteCarloConfiguration) = randn(host_rng(mcBaseData))
 # The subordinator increments of one step, from the laws of Distributions on the host. The CUDA extension draws the
-# gamma and inverse Gaussian laws on the device, and any other law on the host and copies it.
-draw_subordinator!(dt_s, subordinator_, mcBaseData::MonteCarloConfiguration) = rand!(host_rng(mcBaseData), subordinator_, dt_s)
+# gamma and inverse Gaussian laws on the device, and any other law on the host and copies it. The derivatives in the parameters
+# of the law are those of a draw at a fixed probability, not those of the sampler (#159, subordinator_partials.jl): for dual
+# numbers here, for Mooncake and Enzyme in their rules of the two functions below.
+draw_subordinator!(dt_s, subordinator_, mcBaseData::MonteCarloConfiguration) = draw!(host_rng(mcBaseData), dt_s, differentiable_law(subordinator_))
+# One increment, for the Sobol paths, from what differentiable_law returns: it is called once, out of the loops
+@inline draw_subordinator(subordinator_, mcBaseData::MonteCarloConfiguration) = draw(host_rng(mcBaseData), subordinator_)
 # The same device draws with their partial derivatives in the two parameters of the law (CUDA extension), for the
 # Mooncake rules of the GPU draws (#68).
 function device_draws_and_partials! end

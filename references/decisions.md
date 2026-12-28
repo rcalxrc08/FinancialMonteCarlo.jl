@@ -392,6 +392,21 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
 - **Alternatives:** the list filled by the macro `@option_type`: hidden, and the test finds a missing name anyway. A rule for scalar indices (`maturity_index`): no measurable gain.
 - **Status:** active; completes D-013
 
+## D-034 (2026-12-28, #159, #99) A draw of a subordinator is differentiated at a fixed probability, not through its sampler
+
+- **Decision:** `dG/dp = -(∂F/∂p) / f` for the gamma and inverse Gaussian increments, in one pair of scalar functions (`draw_partials`, `draw_second_partials`, `src/02_models/models/subordinator_partials.jl`) shared by the dual numbers, the
+  Mooncake and Enzyme rules and the CUDA kernels. The samplers are unchanged, and the prices too, bit by bit.
+- **Why:** the sampler accepts or picks a root with a probability that depends on κ and on the time step. The derivative of that choice is lost once per step, without an error: -0.82 for -0.36 in κ with 5 steps. Mooncake took the
+  draws as constants: -0.18. The tests compared the back-ends with each other.
+- **The gamma shape** has no closed form and no package: the power series for z under exp(ψ(α + 1)) and α < 8, else a Gauss-Legendre sum of 32 nodes on the side where the integrand has one sign. Rejected: the continued fraction of AS 187
+  (about sqrt(α) terms, and a cancellation next to the peak), the fits of PyTorch (error of about 1e-3).
+- **Float64 formulas for Float32 inputs,** as D-017: `log(z) - ψ(α)` and `x/λ - …` cancel in Float32.
+- **Second derivatives are right, the third order throws:** the second partials in plain numbers, multiplied by the products of the infinitesimal parts, so no type of dual number needs a `digamma` or an `erfcx` of its own. A first-order formula alone would drop a term in silence.
+- **Other laws:** with dual numbers the sampler is differentiated for a list of laws where it is smooth in the parameters (`smooth_sampler`, a trait to which a user can add a law); for the rest an `ArgumentError` with dual numbers and in forward mode, `NaN` in reverse mode.
+  An error in reverse mode would also stop a law of constants, which is right.
+- **New dependencies:** FinancialToolbox (`innermost_value`) and SpecialFunctions, already there through StatsFuns.
+- **Alternatives:** the law of a random time change with κ in a weight (VibratoMonteCarlo's `VibratoSaltando`): another estimator, not a derivative of the price that every back-end takes.
+
 ## D-035 (2026-12-28, #161) `ImpliedCurve` has a constant rate between its quotes, and is a type of its own
 
 - **Decision:** the integral of an `ImpliedCurve` is linear between the points `(T_i, z_i T_i)`: constant forward rates, log-linear discount factors. It holds the quotes; after the last one the

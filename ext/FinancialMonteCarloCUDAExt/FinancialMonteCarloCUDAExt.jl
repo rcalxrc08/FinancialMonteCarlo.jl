@@ -5,7 +5,7 @@ using ChainRulesCore
 using Random
 using Adapt
 using Distributions: Gamma, InverseGaussian
-using FinancialMonteCarlo: @muladd, BinaryEuropeanOption, EuropeanOption, integral, payout_strike, values_at_maturity, AbstractMonteCarloConfiguration, AbstractSmile, AbstractZeroRateCurve, AmericanPayoff, AsianPayoff, BarrierPayoff, BermudanPayoff, CudaMode, FiniteActivityProcess, HostAdaptor, MonteCarloConfiguration, PathDependentPayoff, get_rng_type, host_rng, lnm_euler, path_order, maturity, payoff_by_rows, smile_payoffs, to_mode
+using FinancialMonteCarlo: @muladd, BinaryEuropeanOption, EuropeanOption, integral, payout_strike, values_at_maturity, AbstractMonteCarloConfiguration, AbstractSmile, AbstractZeroRateCurve, AmericanPayoff, AsianPayoff, BarrierPayoff, BermudanPayoff, CudaMode, DifferentiatedLaw, FiniteActivityProcess, HostAdaptor, MonteCarloConfiguration, PathDependentPayoff, differentiable_law, differentiated_draw, draw_partials, get_rng_type, host_rng, lnm_euler, path_order, maturity, payoff_by_rows, smile_payoffs, to_mode
 import FinancialMonteCarlo: add_jump_sizes!, lnm_step!, array_type, device_draws_and_partials!, draw_normals!, draw_subordinator!, mode_adaptor, payoff, seed_device!
 
 # Everything the GPU changes, by the mode: where the arrays live and the generator to seed.
@@ -30,12 +30,14 @@ function device_sampler_kernel!(x, law, seed::UInt32, ::Type{U}) where {U}
     return
 end
 # The same draws (same seed, same variates) with their partial derivatives in the two parameters of the law, in d1 and
-# d2: the pathwise derivative of the reverse rule of the Mooncake extension (#68), the one ForwardDiff gets from duals.
+# d2: those of a draw at a fixed probability, as on the host (#159), for the rules of the Mooncake extension (#68).
 function device_partials_kernel!(x, d1, d2, law, seed::UInt32, ::Type{U}) where {U}
     Random.seed!(Random.default_rng(), seed)
     i = (blockIdx().x - 1) * blockDim().x + threadIdx().x
     if i <= length(x)
-        @inbounds x[i], d1[i], d2[i] = device_draw_and_partials(law, U)
+        draw = device_draw(law, U)
+        @inbounds x[i] = draw
+        @inbounds d1[i], d2[i] = draw_partials(law, draw)
     end
     return
 end
@@ -74,52 +76,25 @@ end
     w = 1 + c * x
     return d * (w * w * w) * b^(1 / law.α) * law.θ
 end
-# With the variates fixed: d g / d a = w^3 - 3/2 c x w^2 (dc/dd = -c / 2d), and the boost adds -g log(b) / α^2.
-@muladd function device_draw_and_partials(law::Gamma, ::Type{U}) where {U}
-    α, θ = law.α, law.θ
-    x, d, c, b = gamma_variates(α, U)
-    w = 1 + c * x
-    w2 = w * w
-    v = w2 * w
-    boost = b^(1 / α)
-    g = d * v * boost
-    dg = (v - 3 * c * x * w2 / 2) * boost - g * log(b) / (α * α)
-    return g * θ, dg * θ, g
-end
 # Michael, Schucany and Haas (1976): an inverse Gaussian variate from one normal and one uniform.
 @muladd function inverse_gaussian_root(μ, λ, y)
     s = sqrt(4 * μ * λ * y + μ * μ * y * y)
-    return μ + μ * μ * y / (2 * λ) - μ / (2 * λ) * s, s
+    return μ + μ * μ * y / (2 * λ) - μ / (2 * λ) * s
 end
 @muladd function device_draw(law::InverseGaussian, ::Type{U}) where {U}
     μ, λ = law.μ, law.λ
     ν = randn(U)
-    x, _ = inverse_gaussian_root(μ, λ, ν * ν)
+    x = inverse_gaussian_root(μ, λ, ν * ν)
     return rand(U) <= μ / (μ + x) ? x : μ * μ / x
 end
-# The partials of the smaller root x in μ and λ; the other branch is μ^2 / x. At y = 0 (s = 0) the root is μ.
-@muladd function device_draw_and_partials(law::InverseGaussian, ::Type{U}) where {U}
-    μ, λ = law.μ, law.λ
-    ν = randn(U)
-    y = ν * ν
-    x, s = inverse_gaussian_root(μ, λ, y)
-    dx_dμ, dx_dλ = if s > 0
-        ds_dμ = (2 * λ * y + μ * y * y) / s
-        ds_dλ = 2 * μ * y / s
-        1 + μ * y / λ - s / (2 * λ) - μ / (2 * λ) * ds_dμ, (μ * s - μ * μ * y) / (2 * λ * λ) - μ / (2 * λ) * ds_dλ
-    else
-        one(x), zero(x)
-    end
-    rand(U) <= μ / (μ + x) && return x, dx_dμ, dx_dλ
-    z = μ * μ / x
-    return z, 2 * μ / x - z / x * dx_dμ, -z / x * dx_dλ
-end
+# A law of dual numbers: a draw from its values, then the derivative, as on the host. The samplers are never differentiated (#159).
+device_draw(law::DifferentiatedLaw, ::Type{U}) where {U} = differentiated_draw(law, device_draw(law.values, U))
 
 # The subordinators of variance gamma and normal inverse Gaussian are drawn on the device; any other law on the host,
 # with Distributions, and copied.
 const DeviceLaw = Union{Gamma, InverseGaussian}
-draw_subordinator!(dt_s::CuArray, law, mcBaseData::MonteCarloConfiguration) = copyto!(dt_s, rand(host_rng(mcBaseData), law, length(dt_s)))
-draw_subordinator!(dt_s::CuArray, law::DeviceLaw, mcBaseData::MonteCarloConfiguration) = device_draws!(dt_s, law, mcBaseData)
+draw_subordinator!(dt_s::CuArray, law, mcBaseData::MonteCarloConfiguration) = copyto!(dt_s, rand(host_rng(mcBaseData), differentiable_law(law), length(dt_s)))
+draw_subordinator!(dt_s::CuArray, law::DeviceLaw, mcBaseData::MonteCarloConfiguration) = device_draws!(dt_s, differentiable_law(law), mcBaseData)
 
 # The jump times and sizes are drawn on the host as a list, sorted by path, and added by one kernel with a thread per
 # element of X: it sums the jumps of its path up to its column, so that the writes are contiguous (a thread per path

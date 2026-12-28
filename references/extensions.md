@@ -11,7 +11,7 @@ _What each weak dependency adds and the rules for extensions._ (Layer 3 referenc
   unexported names of the package explicitly.
 - The CUDA extension changes behaviour only through the mode (`array_type`, `mode_adaptor`, `seed_device!`) and the array
   type (`CuArray`/`CuMatrix` methods), never through the configuration type. It holds `device_draw` (Gamma,
-  InverseGaussian) and `device_draws_and_partials!` (the same draws with their partials in the parameters of the law),
+  InverseGaussian) and `device_draws_and_partials!` (the same draws with their partials in the parameters of the law, from `draw_partials` of the host, D-034),
   the jump kernel, `draw_normals!`, the European and binary payoffs over scalars (D-018), the `Union` of Asian payoffs. CUDA is not a test dependency, so
   nothing runs that extension on CI (`test/cuda/`, locally).
 - Mooncake and EnzymeCore: the constants for differentiation, in a loop over `CONSTANTS` (D-033), and the rules of the kernels: `rrule!!`/`frule!!`,

@@ -89,8 +89,7 @@ number generator and the scalar draws (jump times and sizes) as inactive: Enzyme
 scalar draws of the `MersenneTwister`, and they carry no derivative. Both modes agree with
 ForwardDiff to machine precision for the Black-Scholes, Heston, log-normal mixture, Kou, Merton
 and normal inverse Gaussian models, with European, Asian, barrier, American and Bermudan payoffs,
-with and without antithetic variates. The variance gamma model does not work: the gamma sampler of
-Distributions.jl draws scalar exponentials, which Enzyme cannot analyse either. Positions work too,
+with and without antithetic variates, and for the variance gamma model with European ones. Positions work too,
 also when they are built inside the differentiated function (their legs are two plain vectors);
 on Julia 1.10 that case needs runtime activity, `Enzyme.set_runtime_activity(Enzyme.Reverse)`.
 Models on a dividend curve need no runtime activity: the nodes of a curve are static vectors, so the
@@ -101,6 +100,28 @@ their `integral` are differentiable with it (a calibration loss differentiates t
 of a curve and `with_parameters` have reverse rules (ChainRulesCore), which bring their Zygote gradients
 from about 0.5 ms to 4-20 μs (#80).
 The first call compiles the derivative, which takes about a minute.
+
+## [The parameters of a subordinator](@id subordinator_derivatives)
+
+In the variance gamma and normal inverse Gaussian models the time runs at the increments of a subordinator, random numbers whose law depends
+on `κ` and on the time step. The derivative in `κ` and in the maturity needs that of each draw in the parameters of its law. The package takes it at a
+fixed probability, not from the code of the sampler, whose derivative is another number ([Derivatives through a random increment](@ref)):
+
+```julia
+model(κ) = NormalInverseGaussianProcess(0.2, -0.1, κ)
+price(κ) = pricer(model(κ), Underlying(100.0, 0.01), ZeroRate(0.02), MonteCarloConfiguration(400_000, 20), call)
+ForwardDiff.derivative(price, 0.2)   # exact: -0.3600
+```
+
+- ForwardDiff, ReverseDiff, Mooncake and Enzyme have the same derivatives, on the CPU with any sampling. With `SobolMC` on the default generator, the `MersenneTwister`, Enzyme needs
+  `Enzyme.set_runtime_activity`, as for every model. In `CudaMode`, ForwardDiff and Mooncake in reverse mode.
+- It costs more than the draw, above all for the gamma law, about 0.1-0.2 μs for each draw. Mooncake in reverse mode pays it also when only the other parameters are wanted.
+- Nested dual numbers of ForwardDiff give the second derivatives too. The third order is an error.
+- DualNumbers and HyperDualNumbers work for the other parameters. In `κ` and in the maturity of these two models they are a `MethodError`: their numbers are not a `Real`, and Distributions.jl takes no
+  other parameters.
+- In a [`FinancialMonteCarlo.SubordinatedBrownianMotion`](@ref) with another law, its parameters can be differentiated with dual numbers if its sampler is smooth in them (`Exponential`, `LogNormal`, `Weibull`, …).
+  For the others the derivative is not known, and it is an `ArgumentError` with dual numbers and in forward mode, and `NaN` in reverse mode. Mooncake does the same for every other law, unless the
+  sampling is `SobolMC`. Enzyme's reverse mode is not reliable in the parameters of `LogNormal`.
 
 ## Choosing a backend
 
@@ -131,8 +152,7 @@ the paths overwrite. Dual numbers and the GPU use the generic code.
 - ForwardDiff carries all the partials through one simulation: it is the simplest choice up to a few dozen
   parameters.
 - Enzyme and Mooncake in reverse mode cost the same whatever the number of parameters, the choice for many of them
-  (the calibration of a large model). Mooncake also works with the variance gamma model, whose gamma sampler Enzyme
-  cannot analyse.
+  (the calibration of a large model).
 - Mooncake's forward mode, one direction at a time, is the cheapest single sensitivity: about the price itself.
 - ReverseDiff records one tape entry per number of every path, two orders of magnitude slower than ForwardDiff (65 ms
   for the Black-Scholes case, 12 ms with a compiled tape, Julia 1.13.3): a compiled tape

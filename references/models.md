@@ -30,7 +30,7 @@ catalogue is `docs/src/manual/models.md`.)
   quantile of the jump law used by every sampling, and `compute_drift`); `ia_levy.jl` for infinite-activity ones (VarianceGamma, NIG provide `compute_drift` and
   `compute_subordinator_law`, each in two forms: one reading the model's fields, delegating to one taking the parameters
   explicitly, e.g. `compute_drift(model, σ, θ, κ)`, `compute_subordinator_law(model, κ, dt)`, which can be called with
-  other values and numeric types, e.g. to build a subordinator without Duals).
+  other values and numeric types, e.g. to build a subordinator without Duals). The derivatives of the increments: `subordinator_partials.jl` (D-034).
 
 ## Multivariate (#86, D-024)
 

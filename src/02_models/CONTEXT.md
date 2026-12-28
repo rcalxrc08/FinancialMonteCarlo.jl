@@ -9,7 +9,7 @@ Engines and financial models, the shared simulation hooks, Sobol bodies, jumps, 
 | `models.jl` | includes `models/models.jl` |
 | `models/models.jl` | the aggregator: the order of the files below |
 | `models/base_models.jl` | the hierarchy: `BaseProcess`, `SingleNameProcess`, `LevyProcess`, `FiniteActivityProcess`, `InfiniteActivityProcess`, `MultivariateProcess`, `AbstractMonteCarloEngine`, `component_count`, the property `scales_with_forward`, `simulate` |
-| `models/paths.jl` | the hooks (`step_drifts`, `path_sides`, `draw_buffer`, `draw_normals!`, `draw_subordinator!`, the hook `device_draws_and_partials!` of the CUDA extension, scalar draws), the kernels `bm_step!`, `exp_paths!`, `affine_carry!`, `add_carry!`, `carry_factors`; the Sobol path loop (`sobol_skip!`, `next_sobol_point!`, `sobol_paths!`) and its inverse normal `normal_quantiles!` (AS241, D-017) |
+| `models/paths.jl` | the hooks (`step_drifts`, `path_sides`, `draw_buffer`, `draw_normals!`, `draw_subordinator!`, `draw_subordinator`, the hook `device_draws_and_partials!` of the CUDA extension, scalar draws), the kernels `bm_step!`, `exp_paths!`, `affine_carry!`, `add_carry!`, `carry_factors`; the Sobol path loop (`sobol_skip!`, `next_sobol_point!`, `sobol_paths!`) and its inverse normal `normal_quantiles!` (AS241, D-017) |
 | `models/brownian_motion.jl` | `BrownianMotion`, its drift a `Rate` (a number or a curve), and its Sobol body |
 | `models/geometric_brownian_motion.jl` | `GeometricBrownianMotion` |
 | `models/black_scholes.jl`, `models/bachelier.jl` | Black–Scholes; Bachelier (Brownian motion times the carry factors) |
@@ -17,6 +17,7 @@ Engines and financial models, the shared simulation hooks, Sobol bodies, jumps, 
 | `models/log_normal_mixture.jl` | `LogNormalMixture` (tuples `η`, `λ`), `lnm_local_variance`, `lnm_step!` |
 | `models/fa_levy.jl`, `models/kou.jl`, `models/merton.jl` | finite-activity Lévy: one `simulate!`, `JumpList`, `JumpUniforms`, `record_jumps`, `add_jump_sizes!`; Kou and Merton supply `jump_quantile` (the size at a uniform, every sampling) and `compute_drift` |
 | `models/subordinated_brownian_motion.jl` | `SubordinatedBrownianMotion` (fields `σ, μ, θ, subordinator`) and its Sobol body; `subordinator_type(law)`, the number type of the draws (also VibratoMonteCarlo's) |
+| `models/subordinator_partials.jl` | the derivatives of the subordinator draws in the parameters of their law, at a fixed probability (D-034): `draw_partials`, `draw_second_partials`, `standard_gamma_derivatives`, `DifferentiatedLaw` for dual numbers, `differentiable_law`, `smooth_sampler`, the host draws `draw!`/`draw` |
 | `models/ia_levy.jl`, `models/variance_gamma.jl`, `models/normal_inverse_gaussian.jl` | infinite-activity Lévy: one `simulate!`; VG and NIG supply `compute_drift`, `compute_subordinator_law` in two forms |
 | `models/diff_eq_monte_carlo.jl` | `MonteCarloDiffEqModel` (the StochasticDiffEq extension simulates it) |
 | `models/shifted_process.jl` | `ShiftedProcess(model, α)`, `add_shift!` |
@@ -33,6 +34,7 @@ Engines and financial models, the shared simulation hooks, Sobol bodies, jumps, 
 - A new model: its family (`LevyProcess` is a promise, D-027) and `scales_with_forward`, a line in `test/models/families.jl`; kernel, adjoint in `models/adjoints.jl`, `rrule!!`/`frule!!` (Mooncake) and
   `augmented_primal`/`reverse` (EnzymeCore), AD tests against ForwardDiff to 1e-10, a card in `docs/src/manual/models.md`, `get_parameters`
   consistency.
+- A draw whose sampler chooses or rejects with a probability that depends on the parameters is differentiated at a fixed probability, never through the sampler (D-034).
 - Scalar draws through `draw_uniform`/`draw_exponential`/`draw_normal`; `foreach` over `path_sides`.
 
 ## Outputs
