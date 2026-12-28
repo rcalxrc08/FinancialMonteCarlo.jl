@@ -9,6 +9,8 @@ Documentation design (2026-12-28, branch `docs-design`, not merged before the au
 (`references/docs_design.md`); four theory pages with proofs; the bestiaries merged into Models and Payoffs, the overview and the portfolios manual into their
 tutorials. `delta` with its default bump is biased on discontinuous payoffs, as the pathwise derivatives (#74): the docs say to pass a wider one.
 
+#161 (2026-12-28, D-035, branch `implied-curve`): `ImpliedCurve` with a constant rate between its quotes, a type of its own. It changes the prices of payoffs on the path on such a curve.
+
 #155 (2026-12-28, D-033, merged with #157): the constants for differentiation in one list, `src/01_utils/utils/constants.jl`, for ChainRules, Enzyme
 and Mooncake; the exercise times of Longstaff-Schwartz are one of them. GPU suite 364 of 364. ForwardDiff does not read the list: #158.
 

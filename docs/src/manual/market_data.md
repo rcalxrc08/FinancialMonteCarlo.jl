@@ -34,14 +34,30 @@ ZeroRate(ImpliedCurve([0.01, 0.015], [0.5, 1.0]))  # zero rates quoted at given 
 
 ## Curves
 
-Time dependent quantities are represented as curves of *instantaneous* rates, linearly interpolated
-between the nodes. Models never need the instantaneous value itself, only its integral between two
-times, which is what is used both for the drift of each simulation step and for discounting.
+Time dependent quantities are represented as curves. Models never need the instantaneous rate itself, only its integral
+between two times, which is what is used both for the drift of each simulation step and for discounting.
 
-- [`RateCurve`](@ref) builds the curve directly from instantaneous rates;
-- [`ImpliedCurve`](@ref) builds the instantaneous curve that reproduces given
-  *zero* rates, i.e. such that ``\int_0^{T_i} r(t)\,dt = r_i T_i``. This is what you want when you
+- [`RateCurve`](@ref) holds *instantaneous* rates, linearly interpolated between the nodes;
+- [`ImpliedCurve`](@ref) holds *zero* rates ``z_i`` quoted at maturities ``T_i``. This is what you want when you
   have market quoted zero rates or dividend yields.
+
+The quotes fix the integral at the maturities, and an [`ImpliedCurve`](@ref) takes it linear in between:
+
+```math
+\int_0^{T_i} r(s)\,ds = z_i T_i, \qquad
+r(t) = \frac{z_i T_i - z_{i-1} T_{i-1}}{T_i - T_{i-1}} \quad \text{for } T_{i-1} < t \le T_i .
+```
+
+The rate is constant between two maturities (log-linear discount factors). Equal quotes ``z_i = z`` give ``r(t) = z``, a quote moves only the two
+intervals next to it, and ``r`` is positive as long as the discount factors ``e^{-z_i T_i}`` decrease. A curve that is
+continuous and piecewise linear has none of the three: each node is twice the mean of the interval minus the node before, so an error in
+one quote comes back in every later node, with alternating sign.
+
+```@example curves
+using FinancialMonteCarlo
+curve = ImpliedCurve([0.02, 0.022, 0.018], [0.5, 1.0, 2.0])
+[FinancialMonteCarlo.value_at(curve, t) for t in (0.25, 0.75, 1.5)] # the rate in each interval
+```
 
 Both take two vectors or two tuples. The nodes are stored as static vectors (StaticArrays), so a curve,
 an underlying and a zero rate holding one are `isbits` values: Enzyme differentiates them
