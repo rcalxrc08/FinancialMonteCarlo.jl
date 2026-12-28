@@ -1,6 +1,6 @@
 ```@raw html
 <div class="fc-page-head">
-<p class="fc-kicker"><span>Manual 11</span> Any SDE as a model</p>
+<p class="fc-kicker"><span>Guide</span> Any SDE as a model</p>
 ```
 
 # StochasticDiffEq.jl
@@ -11,11 +11,6 @@ itself; DifferentialEquations 8 contains only the ODE solvers, so with it load S
 jumps) explicitly:
 
 ```@raw html
-<div class="fc-meta"><span>StochasticDiffEq.jl</span><span>JumpProcesses.jl</span></div>
-<nav class="fc-toc">
-<a href="#Black-Scholes-as-an-SDE"><b>01</b>Black-Scholes as an SDE</a>
-<a href="#A-jump-diffusion-in-log-price"><b>02</b>A jump diffusion in log price</a>
-</nav>
 </div>
 ```
 
@@ -42,7 +37,8 @@ diffusion(u, p, t) = σ * u
 problem = EnsembleProblem(SDEProblem(drift, diffusion, S0, (0.0, T)))
 model = FinancialMonteCarlo.MonteCarloDiffEqModel(problem)
 
-pricer(model, Underlying(S0, d), ZeroRate(r), MonteCarloConfiguration(10_000, 30), EuropeanOption(T, K))
+mc = MonteCarloConfiguration(10_000, 30)
+pricer(model, Underlying(S0, d), ZeroRate(r), mc, EuropeanOption(T, K))
 ```
 
 ## A jump diffusion in log price
@@ -62,8 +58,9 @@ function jump!(integrator)
     integrator.u += rand(rng) < p ? randexp(rng) / λ₊ : -randexp(rng) / λ₋
 end
 
-jump_problem = JumpProblem(SDEProblem(drift, diffusion, 0.0, (0.0, T)), Direct(), ConstantRateJump(rate, jump!))
-model = FinancialMonteCarlo.MonteCarloDiffEqModel(EnsembleProblem(jump_problem), x -> S0 * exp(x))
+sde = SDEProblem(drift, diffusion, 0.0, (0.0, T))
+ensemble = EnsembleProblem(JumpProblem(sde, Direct(), ConstantRateJump(rate, jump!)))
+model = FinancialMonteCarlo.MonteCarloDiffEqModel(ensemble, x -> S0 * exp(x))
 
 pricer(model, Underlying(S0, d), ZeroRate(r), mcConfig, EuropeanOption(T, K))
 ```

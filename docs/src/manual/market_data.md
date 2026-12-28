@@ -1,20 +1,14 @@
 ```@raw html
 <div class="fc-page-head">
-<p class="fc-kicker"><span>Manual 02</span> Underlyings and curves</p>
+<p class="fc-kicker"><span>Guide</span> Underlyings and curves</p>
 ```
 
 # Market data
 
-
 ```@raw html
-<div class="fc-meta"><span>Underlying</span><span>ZeroRate</span><span>RateCurve</span></div>
-<nav class="fc-toc">
-<a href="#Underlying"><b>01</b>Underlying</a>
-<a href="#Zero-rates"><b>02</b>Zero rates</a>
-<a href="#Curves"><b>03</b>Curves</a>
-</nav>
 </div>
 ```
+
 ## Underlying
 
 The spot price and the dividend yield of an asset are stored in an [`Underlying`](@ref), passed to the
@@ -33,9 +27,9 @@ Discounting and the risk neutral drift come from a [`ZeroRate`](@ref), of a cons
 one type, the rate a type parameter):
 
 ```julia
-ZeroRate(0.02)                                      # constant rate
-ZeroRate(RateCurve([0.00, 0.01, 0.02], 1.0))                   # instantaneous rates on a uniform grid up to 1.0
-ZeroRate(ImpliedCurve([0.01, 0.015], [0.5, 1.0]))  # from zero rates quoted at given maturities
+ZeroRate(0.02)                                     # constant rate
+ZeroRate(RateCurve([0.00, 0.01, 0.02], 1.0))       # instantaneous rates, uniform grid up to 1.0
+ZeroRate(ImpliedCurve([0.01, 0.015], [0.5, 1.0]))  # zero rates quoted at given maturities
 ```
 
 ## Curves

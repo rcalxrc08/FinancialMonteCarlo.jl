@@ -22,12 +22,28 @@ module DocumentationFigures
 include(joinpath(@__DIR__, "figures.jl"))
 end
 
+using Plots
+include(joinpath(LITERATE_DIR, "plot_style.jl"))
+
 makedocs(
     sitename = "FinancialMonteCarlo.jl",
     authors = "rcalxrc08",
     modules = [FinancialMonteCarlo],
     repo = Remotes.GitHub("rcalxrc08", "FinancialMonteCarlo.jl"),
-    format = Documenter.HTML(prettyurls = get(ENV, "CI", nothing) == "true", assets = ["assets/favicon.ico", "assets/figures.css", "assets/style.css", "assets/site.css", "assets/home.css", "assets/dark.js"], canonical = "https://rcalxrc08.github.io/FinancialMonteCarlo.jl/"),
-    pages = ["Home" => "index.md", "Tutorials" => ["Getting started" => "tutorials/getting_started.md", "Exotic options and greeks" => "tutorials/exotics_and_greeks.md", "Portfolios and multivariate models" => "tutorials/portfolios.md"], "Manual" => ["Overview" => "manual/overview.md", "Market data" => "manual/market_data.md", "Monte Carlo configuration" => "manual/configuration.md", "Models" => "manual/models.md", "Model bestiary" => "manual/bestiary.md", "Payoffs" => "manual/payoffs.md", "Payoff bestiary" => "manual/payoff_bestiary.md", "Metrics" => "manual/metrics.md", "Portfolios and multivariate" => "manual/portfolios.md", "Automatic differentiation" => "manual/autodiff.md", "StochasticDiffEq.jl" => "manual/diffeq.md", "Performance" => "manual/performance.md", "Extending the package" => "extending.md"], "Reference" => ["API" => "api.md"]],
+    format = Documenter.HTML(prettyurls = get(ENV, "CI", nothing) == "true", assets = ["assets/favicon.ico", "assets/figures.css", "assets/style.css", "assets/site.css", "assets/home.css", "assets/theme.js", "assets/page.js"], canonical = "https://rcalxrc08.github.io/FinancialMonteCarlo.jl/"),
+    pages = [
+        "Home" => "index.md",
+        "Tutorials" => ["Getting started" => "tutorials/getting_started.md", "Exotic options and greeks" => "tutorials/exotics_and_greeks.md", "Portfolios and multivariate models" => "tutorials/portfolios.md"],
+        "Guides" => ["Market data" => "manual/market_data.md", "Models" => "manual/models.md", "Payoffs" => "manual/payoffs.md", "Monte Carlo configuration" => "manual/configuration.md", "Metrics" => "manual/metrics.md", "Automatic differentiation" => "manual/autodiff.md", "StochasticDiffEq.jl" => "manual/diffeq.md", "Performance" => "manual/performance.md", "Extending the package" => "extending.md"],
+        "Theory" => ["Models and martingales" => "theory/pricing.md", "From a model to its paths" => "theory/schemes.md", "The Monte Carlo estimator" => "theory/estimator.md", "Early exercise by regression" => "theory/early_exercise.md"],
+        "Reference" => ["API" => "api.md"],
+    ],
     warnonly = [:missing_docs]
 )
+
+# The pages that are gone: their addresses lead to the page that has the subject now, at the same section. The links are relative, so
+# they work at the root (master) and in stable/.
+for (old, new) in ("manual/overview" => "tutorials/getting_started", "manual/bestiary" => "manual/models", "manual/payoff_bestiary" => "manual/payoffs", "manual/portfolios" => "tutorials/portfolios")
+    page = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>This page moved</title><meta name="robots" content="noindex"><link rel="canonical" href="https://rcalxrc08.github.io/FinancialMonteCarlo.jl/$new/"><script>location.replace("../../$new/" + location.hash)</script></head><body><p>This page moved to <a href="../../$new/">$new</a>.</p></body></html>"""
+    write(joinpath(mkpath(joinpath(@__DIR__, "build", old)), "index.html"), page)
+end

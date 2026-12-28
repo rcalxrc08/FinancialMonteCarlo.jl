@@ -63,6 +63,12 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with:
           path: docs/build
+      # The pages of a pull request, kept as an artifact and not published
+      - if: github.event_name == 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          name: docs-preview
+          path: docs/build
   # A tag: publish from master (a workflow_dispatch started with GITHUB_TOKEN does start a run, unlike the other events).
   publish-tag:
     if: github.ref_type == 'tag'

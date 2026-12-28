@@ -27,7 +27,7 @@ The payoff hierarchy, the generic engines per family, the concrete payoffs and t
 ## Process
 
 - A new payoff: struct + `payout`/`is_alive`/`asian_payout`; a payoff holding arrays needs `adapt_structure`; a new
-  Asian one a place in the `Union` of the CUDA extension; a row in the payoff bestiary.
+  Asian one a place in the `Union` of the CUDA extension; a row in `docs/src/manual/payoffs.md`.
 - A new smile family: `payout_strike` and its struct.
 - Payoffs expose `.T`.
 
