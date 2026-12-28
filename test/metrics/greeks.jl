@@ -48,6 +48,7 @@ using FinancialToolbox: blsdelta, blsrho
         @testset "parallel shift of a curve" begin
             flat_curve = ZeroRate(RateCurve([r, r, r], T))
             @test rho(model, und, flat_curve, mc, EuropeanOption(T, K), 1e-5) ≈ rho(model, und, rfCurve, mc, EuropeanOption(T, K), 1e-5) rtol = 1e-3
+            @test rho(model, und, ZeroRate(ImpliedCurve([r, r, r], T)), mc, AsianFixedStrikeOption(T, K), 1e-5) ≈ rho(model, und, rfCurve, mc, AsianFixedStrikeOption(T, K), 1e-5) rtol = 1e-6
         end
     end
 

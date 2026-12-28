@@ -77,7 +77,6 @@ end
         end
         # a type of the package, not a Dictionary with arithmetic defined on it (#42)
         @test parentmodule(RateCurve) === FinancialMonteCarlo
-        @test ImpliedCurve([0.01, 0.02], [1.0, 2.0]) isa RateCurve{3, Float64, Float64}
         # isbits (#79), and inferred from tuples
         @test isbits(BlackScholesProcess(sigma)) && isbits(ZeroRate(RateCurve([0.01, 0.02], T))) && isbits(Underlying(S0, c3))
         # one type each, the curve or the number a type parameter (#72)
@@ -88,7 +87,43 @@ end
         @test (@inferred RateCurve((0.01, 0.02), (0.5, 1.0))) == c3
         @test (@inferred ZeroRate(RateCurve((0.01, 0.02), 1.0))).r == c1
         @test FinancialMonteCarlo.integral(RateCurve((0.01,), 1.0), 2.0) ≈ 0.02
-        @test FinancialMonteCarlo.integral(ImpliedCurve([0.01, 0.02], [1.0, 2.0]), 2.0) ≈ 0.04
+    end
+
+    # zero rates quoted at maturities: the integral is r T at each of them, linear in between (#161)
+    @testset "implied curves" begin
+        quotes, maturities = [0.02, 0.022, 0.018], [0.5, 1.0, 2.0]
+        curve = ImpliedCurve(quotes, maturities)
+        @test FinancialMonteCarlo.integral.(Ref(curve), maturities) ≈ quotes .* maturities
+        @test FinancialMonteCarlo.integral(curve, 0.0) == 0
+        @test FinancialMonteCarlo.integral(curve, 0.25) ≈ 0.02 * 0.25 # before the first maturity, its quote
+        @test FinancialMonteCarlo.integral(curve, 0.75) ≈ (0.02 * 0.5 + 0.022 * 1.0) / 2
+        @test FinancialMonteCarlo.integral(curve, 3.0) ≈ 0.036 + (0.036 - 0.022) # after the last one, the rate of the last interval
+        @test_throws DomainError FinancialMonteCarlo.integral(curve, -1.0)
+        @test all(FinancialMonteCarlo.value_at.(Ref(curve), (0.0, 0.4, 0.7, 1.5, 3.0)) .≈ (0.02, 0.02, 0.024, 0.014, 0.014))
+        # equal quotes are a constant rate, along the whole path
+        flat = ImpliedCurve(fill(r, 4), [0.1, 0.4, 0.5, 2.0])
+        for payoff_ in (AsianFixedStrikeOption(T, K), BarrierOptionDownOut(T, K, D), AmericanOption(T, K))
+            @test pricer(BlackScholesProcess(sigma), Underlying(S0, flat), ZeroRate(2 * flat), mc_small, payoff_) ≈ pricer(BlackScholesProcess(sigma), Underlying(S0, r), ZeroRate(2 * r), mc_small, payoff_) rtol = 1e-10
+        end
+        # a quote moves only the two intervals next to it
+        moved = ImpliedCurve(quotes .+ [0.001, 0.0, 0.0], maturities)
+        @test FinancialMonteCarlo.value_at(moved, 0.7) < FinancialMonteCarlo.value_at(curve, 0.7) && FinancialMonteCarlo.value_at(moved, 1.5) ≈ FinancialMonteCarlo.value_at(curve, 1.5)
+        # the quotes are read, compared and shown, and combine with numbers and other curves
+        @test collect(keys(curve)) == maturities && collect(values(curve)) == quotes && length(curve) == 3 && isbits(curve)
+        @test curve == ImpliedCurve(quotes, maturities) && hash(curve) == hash(ImpliedCurve(quotes, maturities)) && curve != RateCurve(quotes, maturities) && !isequal(curve, RateCurve(quotes, maturities))
+        @test sprint(show, curve) == "ImpliedCurve(0.5 => 0.02, 1.0 => 0.022, 2.0 => 0.018)"
+        for t in (0.3, 0.8, 2.5)
+            @test FinancialMonteCarlo.integral(2 * curve + 0.01, t) ≈ 2 * FinancialMonteCarlo.integral(curve, t) + 0.01 * t
+            @test FinancialMonteCarlo.integral(-curve, t) ≈ -FinancialMonteCarlo.integral(curve, t)
+            @test FinancialMonteCarlo.integral(curve - RateCurve([0.01, 0.02], 1.0), t) ≈ FinancialMonteCarlo.integral(curve, t) - FinancialMonteCarlo.integral(RateCurve([0.01, 0.02], 1.0), t)
+        end
+        @test (@inferred ImpliedCurve((0.02, 0.022, 0.018), (0.5, 1.0, 2.0))) == curve
+        @test ImpliedCurve([0.01, 0.02], 2.0) == ImpliedCurve([0.01, 0.02], [1.0, 2.0])
+        @test ImpliedCurve(Float32[0.01, 0.02], Float32[1, 2]) isa ImpliedCurve{2, Float32, Float32} && FinancialMonteCarlo.integral(ImpliedCurve(Float32[0.01, 0.02], Float32[1, 2]), 1.5f0) isa Float32
+        @test_throws ArgumentError ImpliedCurve([0.01, 0.02], [0.0, 1.0]) # a zero rate has a maturity
+        @test_throws ArgumentError ImpliedCurve([0.01, 0.02], [2.0, 1.0])
+        @test_throws ArgumentError ImpliedCurve([0.01], [1.0, 2.0])
+        @test_throws ArgumentError ImpliedCurve(Float64[], Float64[])
     end
 
     @testset "market data and portfolios" begin
