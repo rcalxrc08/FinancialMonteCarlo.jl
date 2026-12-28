@@ -3,7 +3,7 @@
 Release notes of FinancialMonteCarlo.jl (sections: Breaking changes, New features, Performance, Bug fixes). Older
 releases: the GitHub releases page.
 
-## Unreleased
+## 0.13.1 (2026-12-28)
 
 ### Performance
 
@@ -13,12 +13,17 @@ releases: the GitHub releases page.
 ### Bug fixes
 
 - The derivatives of `NormalInverseGaussianProcess` and `VarianceGammaProcess` in `κ` and in the maturity were wrong, without an error, with every AD back-end (#159). They are now those of the subordinator increments at a fixed
-  probability, not those of their sampler. ForwardDiff in `κ` and in the maturity of `VarianceGammaProcess` works (#99), and so does Enzyme with the default generator. The prices do not change.
+  probability, not those of their sampler. ForwardDiff in `κ` and in the maturity of `VarianceGammaProcess` works (#99), and so does Enzyme with the default generator. The prices do not change. The gradients take
+  longer, because they include the term that was missing: 1.1 to 1.5 times for the normal inverse Gaussian, about twice for variance gamma.
 - Dual numbers in the law of a `FinancialMonteCarlo.SubordinatedBrownianMotion` whose derivative is not known are an `ArgumentError`, and Mooncake returns `NaN` for its parameters, not zero.
 - `ImpliedCurve` has a constant rate between the quoted maturities (#161). It was linear from zero, so it swung around the quotes: for equal quotes of 5% an Asian option was 2% off, an up and out
   option 3%. The integral up to each maturity is the same, and so are European prices at those maturities; payoffs on the path, and those that expire between two maturities, change.
   An `ImpliedCurve` is now a type of its own that holds the quotes, not a `RateCurve`.
 - Mooncake differentiates a function that builds an `EuropeanOptionSurface` or a `BinaryEuropeanOptionSurface` (#155).
+
+### Documentation
+
+- A new structure, with tutorials, guides and four pages of theory with proofs.
 
 ## 0.13.0 (2026-12-26)
 

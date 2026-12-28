@@ -36,4 +36,4 @@ Upstream workarounds (cite issue and version; recheck on every upstream release,
 | `@test_broken` Enzyme in `CudaMode` | JuliaGPU/CUDA.jl#3332, EnzymeAD/Enzyme.jl#3741, #4094 (#68, now #101) | CUDA 6.5.1, Enzyme 0.13.221 | 2026-11-19 |
 | Mooncake rules for the device draws, European payoffs over scalars on the device (D-018) | Mooncake rejects ScopedValues (CURAND), pointer bitcasts (kernel launch) and closures in device broadcasts (#68) | Mooncake 0.5.74, CUDA 6.6.0 | 2026-12-07 |
 | `test/reactant` compares the flattened parameters outside the trace | EnzymeAD/Reactant.jl#3857 (`vcat(::TracedRArray, ::TracedRNumber)`) | Reactant 0.2.309 | 2026-11-29 |
-| `promote`/`convert` instead of `oftype`; benchmarks without splats | FluxML/Zygote.jl#1751 (open); #1752, #1753, #1754 fixed in Zygote 0.7.19 | Zygote 0.7.19 | 2026-11-22 |
+| benchmarks without splats (`promote`/`convert` instead of `oftype` is needed below Zygote 0.7.20 only) | FluxML/Zygote.jl#1751 fixed in 0.7.20; #1752, #1753, #1754 in 0.7.19 | Zygote 0.7.25 | 2026-12-28 |
