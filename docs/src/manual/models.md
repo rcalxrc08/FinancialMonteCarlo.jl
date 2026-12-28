@@ -221,7 +221,8 @@ NormalInverseGaussianProcess(0.2, -0.1, 0.2)
 | `θ` | drift of the subordinated Brownian motion | ``1 - σ^2 κ - 2θκ > 0`` |
 | `κ` | variance rate of the subordinator | ``κ > 0`` |
 
-On the GPU the subordinator is drawn by a Michael-Schucany-Haas kernel.
+On the GPU the subordinator is drawn by a Michael-Schucany-Haas kernel. The derivatives in `κ` and in the maturity are in
+[The parameters of a subordinator](@ref subordinator_derivatives).
 
 ## LogNormal mixture
 

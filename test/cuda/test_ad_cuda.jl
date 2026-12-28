@@ -5,16 +5,17 @@
 # The reference is a central finite difference on the same paths (the seed is reset at every call). The rules of the
 # kernels (src/02_models/models/adjoints.jl) are for arrays on the host: on the GPU every backend differentiates the
 # generic code, except the draws, which have Mooncake rules (ext/FinancialMonteCarloCUDAMooncakeExt.jl). The
-# combinations that do not work yet are marked broken (with the error they throw printed) or skipped. Normal inverse
-# Gaussian has σ and κ in x[2]; variance gamma only σ, since ForwardDiff in κ fails on any array (#99); Mooncake in κ
-# on the GPU matches finite differences to 2e-11 (checked by hand, 2026-12-07).
+# combinations that do not work yet are marked broken (with the error they throw printed) or skipped. κ and the maturity of
+# normal inverse Gaussian and variance gamma are parameters of the law of the subordinator: their derivative is not the finite
+# difference on the same random numbers (#159), so they are compared with the exact derivatives, in the second testset.
 using Test, FinancialMonteCarlo, CUDA, ForwardDiff, Mooncake, Enzyme
+using Distributions: Gamma, InverseGaussian
 const FMC = FinancialMonteCarlo
 
 const T, K = 1.0, 100.0
 const mc = MonteCarloConfiguration(2_000, 10; mode = CudaMode(), seed = 1)
 const x0 = [100.0, 0.2, 0.02, 0.01] # S0, σ, r, d
-const models = (BlackScholes = x -> BlackScholesProcess(x[2]), Bachelier = x -> BachelierProcess(100 * x[2]), Heston = x -> HestonProcess(0.5, x[2], 0.0, 2.0, -0.7, 0.04), Kou = x -> KouProcess(x[2], 3.0, 0.3, 30.0, 20.0), LogNormalMixture = x -> LogNormalMixture((x[2], 0.3), (0.5,)), NormalInverseGaussian = x -> NormalInverseGaussianProcess(x[2], -0.1, x[2]), VarianceGamma = x -> VarianceGammaProcess(x[2], -0.1, 0.2))
+const models = (BlackScholes = x -> BlackScholesProcess(x[2]), Bachelier = x -> BachelierProcess(100 * x[2]), Heston = x -> HestonProcess(0.5, x[2], 0.0, 2.0, -0.7, 0.04), Kou = x -> KouProcess(x[2], 3.0, 0.3, 30.0, 20.0), LogNormalMixture = x -> LogNormalMixture((x[2], 0.3), (0.5,)), NormalInverseGaussian = x -> NormalInverseGaussianProcess(x[2], -0.1, 0.2), VarianceGamma = x -> VarianceGammaProcess(x[2], -0.1, 0.2))
 
 # Central differences on the same paths: the payoff is smooth in the parameters along the paths (European call)
 function finite_differences(f, x; h = 1e-5)
@@ -69,5 +70,30 @@ const SKIPPED = (:MooncakeForward,)
                 @test works
             end
         end
+    end
+end
+
+# The derivatives in the law of the subordinator on the device (#159): the partials of the kernel against those of the host for the
+# same draws, then the gradient in κ and T of a call against the exact one (that of test/ad/subordinators.jl), by ForwardDiff and Mooncake.
+@testset "the law of the subordinator in CudaMode" begin
+    @testset "partials of the draws, $law" for law in (Gamma(0.25, 0.2), Gamma(0.005, 2.0), Gamma(30.0, 0.01), InverseGaussian(0.2, 0.2), InverseGaussian(0.05, 1.0), Gamma(0.25f0, 0.2f0), InverseGaussian(0.2f0, 0.2f0))
+        P = FMC.subordinator_type(law)
+        x, d1, d2 = CuArray{P}(undef, 10_000), CuArray{P}(undef, 10_000), CuArray{P}(undef, 10_000)
+        FMC.device_draws_and_partials!(x, d1, d2, law, mc)
+        host = FMC.draw_partials.(Ref(law), Array(x))
+        @test maximum(abs, Array(d1) - first.(host)) <= 1e4 * eps(P) * maximum(abs, first.(host))
+        @test maximum(abs, Array(d2) - last.(host)) <= 1e4 * eps(P) * maximum(abs, last.(host))
+    end
+    @testset "$(nameof(Model))" for (Model, exact) in (NormalInverseGaussianProcess => [-0.359967, 4.421737], VarianceGammaProcess => [-0.381938, 4.437042])
+        price(Nsim, seed) = x -> pricer(Model(0.2, -0.1, x[1]), Underlying(100.0, 0.01), ZeroRate(0.02), MonteCarloConfiguration(Nsim, 5; sampling = AntitheticMC(), mode = CudaMode(), seed = seed), EuropeanOption(x[2], K))
+        x = [0.2, T]
+        gradients = [ForwardDiff.gradient(price(100_000, seed), x) for seed = 1:20]
+        mean_ = sum(gradients) / 20
+        errors = sqrt.(sum(g -> abs2.(g - mean_), gradients) / (20 * 19))
+        @test all(abs.(mean_ - exact) .<= 5 .* errors)
+        f = price(2_000, 1)
+        g_ref = ForwardDiff.gradient(f, x)
+        g = Mooncake.value_and_gradient!!(Mooncake.prepare_gradient_cache(f, x), f, x)[2][2]
+        @test maximum(abs, g - g_ref) <= 1e-10 * maximum(abs, g_ref)
     end
 end

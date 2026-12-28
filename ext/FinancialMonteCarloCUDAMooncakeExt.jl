@@ -34,8 +34,8 @@ function Mooncake.rrule!!(::CoDual{typeof(draw_normals!)}, Z::CoDual{<:CuArray{<
 end
 
 # Subordinator increments drawn on the device (Gamma for variance gamma, InverseGaussian for normal inverse Gaussian):
-# the pathwise derivative in the two parameters of the law, with the variates of the draw fixed, the one ForwardDiff
-# computes with duals through the same kernel.
+# the derivative in the two parameters of the law of a draw at a fixed probability, the one of the host and of the dual numbers
+# (#159, subordinator_partials.jl).
 const DeviceLaw{P} = Union{Gamma{P}, InverseGaussian{P}}
 @is_primitive MinimalCtx Tuple{typeof(draw_subordinator!), CuArray{P}, DeviceLaw{P}, MonteCarloConfiguration} where {P <: IEEEFloat}
 @muladd function Mooncake.frule!!(::Dual{typeof(draw_subordinator!)}, X::Dual{<:CuArray{P}}, law::Dual{<:DeviceLaw{P}}, mcBaseData::Dual{<:MonteCarloConfiguration}) where {P <: IEEEFloat}

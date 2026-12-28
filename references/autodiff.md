@@ -37,6 +37,15 @@ AD (ForwardDiff, ReverseDiff, Mooncake, Enzyme, DualNumbers, TaylorSeries, Hyper
 - The jumps of Kou and Merton are drawn first as uniforms (`record_jumps`, a `JumpRecord` of grid points and uniforms,
   inactive / zero derivative), their sizes computed after (`jump_quantile(model, u)`, with every sampling, D-019), and
   added by `add_jump_sizes!`: no loop of random length per path under AD.
+- The draws of a subordinator (#159, D-034): `draw_subordinator!` and `draw_subordinator` (Sobol) never differentiate the sampler. Dual numbers: the law at its values
+  (`innermost_value` of FinancialToolbox) draws, then `x + ∂₁ δ₁ + ∂₂ δ₂` with `δ = p - value(p)`, and the second order terms when the products of the `δ` are not zero; the third order
+  throws. Mooncake and Enzyme: a rule of each function, forward and reverse, with `draw_partials`. The laws whose derivative is not known (`smooth_sampler`) throw with dual numbers and in forward mode, and give
+  `NaN` in reverse mode, where a law of constants looks the same (`unknown_derivative`).
+- Accuracy of `draw_partials` against BigFloat (derivatives of the distribution function by differences with 45 digits), on 60 draws and 11 points of the tails for each shape: gamma, `∂z/∂α` within 6.2e-14 for α from 1e-4 to
+  1e3, 1.6e-13 at 1e4, 3.6e-13 at 1e5; Float32 within 5.9e-8 everywhere. Inverse Gaussian, λ/μ from 1e-4 to 1e6: `∂x/∂μ` within 9e-16; `∂x/∂λ` crosses zero near the median, where its two terms cancel, and is
+  within 7e-16 of `x/λ`, 7e-12 in relative error at worst (λ/μ = 1e6); Float32, computed in Float64, 5.7e-8.
+- No registered package has the derivative in the shape in a usable form (2026-12-28): SpecialFunctions marks it `@not_implemented` (JuliaMath/SpecialFunctions.jl#317, #531), IncGammaBeta allows only SpecialFunctions 0.8, and the
+  `gamma_inc_partials` of Mooncake's extension is internal, throws, and needs up to sqrt(α) terms.
 - A new model gets the same treatment: its step as a kernel, the adjoint in `adjoints.jl`, the two rules, and a case in
   `test/ad/mooncake.jl` and `test/ad/enzyme.jl` (reverse and forward against ForwardDiff to 1e-10).
 - Kernels use `@muladd` (MuladdMacro), and so do the Sobol loops (Heston's calls the scalar
@@ -59,7 +68,9 @@ first rule build is slow (~2 min in `test/ad/mooncake.jl`).
   the `MersenneTwister`: draw scalars through them, never `rand(host_rng(...))`.
 - Loop over `path_sides` with `foreach` (a `for` over the tuple gives an `EnzymeNoTypeError`), and keep LAPACK out of the
   differentiated code (`solve_3x3`).
-- Variance Gamma does not work (the Gamma sampler of Distributions draws scalar exponentials).
+- Variance Gamma works since #159: the rule of the draws keeps Enzyme out of the gamma sampler, whose scalar exponentials it does not analyse on the `MersenneTwister`.
+- `SobolMC` on a `MersenneTwister` needs `set_runtime_activity` for every model, Black-Scholes included (`EnzymeRuntimeActivityError`, Enzyme 0.13, 2026-12-28); on `Xoshiro` it does not.
+- Laws of a user's `SubordinatedBrownianMotion`: in the parameters of `LogNormal` the reverse mode is wrong without an error (`rand!` goes through `randn!`; seen on Enzyme 0.13, 2026-12-28; the forward mode and `SobolMC` are right).
 - On Julia 1.10 a position built inside the differentiated function needs `Enzyme.set_runtime_activity(Reverse)` (its
   constant integer weights sit next to active payoffs); Julia 1.11 and later do not (#66 drops the 1.10 workarounds).
 - Curve underlyings (#79, fixed in 0.9): with `Vector` nodes a model built from active parameters on an underlying on a curve
@@ -113,8 +124,8 @@ for every model of `test/cuda/test_ad_cuda.jl`: Black-Scholes, Bachelier, Heston
 gamma (2026-12-07, equal to ForwardDiff to 1e-13), Kou, Merton and the lognormal mixture (2026-12-09, #100, D-020). It needs
 two things on the device. First, rules for the draws (`ext/FinancialMonteCarloCUDAMooncakeExt.jl`), because Mooncake
 cannot differentiate CURAND (a ScopedValue) or a kernel launch (a pointer bitcast). The normals carry no derivative. The
-gamma and inverse Gaussian increments carry the pathwise derivative in the two parameters of the law, computed in
-closed form by `device_draws_and_partials!` from the same variates. Second, broadcasts over arrays and scalars only:
+gamma and inverse Gaussian increments carry the derivative of a draw at a fixed probability in the two parameters of the law (`draw_partials`, the function of the host, in
+`device_draws_and_partials!`, D-034). Second, broadcasts over arrays and scalars only:
 Mooncake does not thread a closure that captures a struct, so the device European payoffs pass the strike and the flag
 as arguments (D-018). Kou and Merton take their jumps as on the host (record_jumps, jump_sizes on the host, then the device
 `add_jump_sizes!` with a rule, linear in X and in the sizes), and the device step of the lognormal mixture broadcasts its

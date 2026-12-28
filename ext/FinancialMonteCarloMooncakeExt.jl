@@ -1,10 +1,11 @@
 module FinancialMonteCarloMooncakeExt
 
 using FinancialMonteCarlo, Mooncake
-using Mooncake: @zero_derivative, @is_primitive, MinimalCtx, CoDual, Dual, NoRData, primal, tangent, arrayify, zero_fcodual, zero_dual
+using Mooncake: @zero_derivative, @is_primitive, MinimalCtx, CoDual, Dual, NoRData, RData, primal, tangent, arrayify, zero_fcodual, zero_dual, zero_rdata
 using FinancialMonteCarlo: bm_step!, exp_paths!, affine_carry!, add_carry!, heston_step!, heston_log_step, heston_variance_step, lnm_step!, lnm_euler, path_range
 using FinancialMonteCarlo: SobolSeq, next_sobol_point!
 using FinancialMonteCarlo: add_jump_sizes!, add_jump_sizes_adjoint!, bm_step_adjoint!, exp_paths_adjoint!, affine_carry_adjoint!, add_carry_adjoint!, heston_step_adjoint!, lnm_step_adjoint!, lnm_variance_and_partials
+using FinancialMonteCarlo: Distribution, LawWithPartials, UNKNOWN_DERIVATIVE, check_argument, draw!, unknown_derivative, MonteCarloConfiguration, draw_adjoint, draw_partials, draw_subordinator, draw_subordinator!, draw_subordinator_adjoint!
 using MuladdMacro: @muladd
 
 # The constants for differentiation of the package: Mooncake runs them on the values, for any number and type of arguments,
@@ -294,6 +295,88 @@ function Mooncake.rrule!!(::CoDual{typeof(next_sobol_point!)}, point::CoDual{Vec
         return NoRData(), NoRData(), NoRData(), NoRData()
     end
     return zero_fcodual(nothing), next_sobol_point_pb!!
+end
+
+# draw_subordinator! and draw_subordinator: the increments of the gamma and inverse Gaussian subordinators, with the derivative of a
+# draw at a fixed probability in the two parameters of the law (#159). Tracing the sampler would lose the derivative of its choices.
+# Forward: dx = ∂x/∂p1 dp1 + ∂x/∂p2 dp2. Reverse: the adjoint reads the draws of the step, still in the buffer when the pullback runs;
+# what they overwrote is saved only to be restored.
+law_tangent(law) = Tuple(tangent(law).fields)
+law_rdata(::L, a1, a2) where {P, L <: LawWithPartials{P}} = RData(NamedTuple{fieldnames(L)}((P(a1), P(a2))))
+@is_primitive MinimalCtx Tuple{typeof(draw_subordinator!), Vector{P}, LawWithPartials{Q}, MonteCarloConfiguration} where {P <: IEEEFloat, Q <: IEEEFloat}
+@muladd function Mooncake.frule!!(::Dual{typeof(draw_subordinator!)}, X::Dual{Vector{P}}, law::Dual{<:LawWithPartials{Q}}, mcBaseData::Dual{<:MonteCarloConfiguration}) where {P <: IEEEFloat, Q <: IEEEFloat}
+    x, dx = arrayify(X)
+    l = primal(law)
+    dp1, dp2 = law_tangent(law)
+    draw_subordinator!(x, l, primal(mcBaseData))
+    # a law of constants: a gradient by directions has one direction in the law among many, and the partials cost more than the draws
+    iszero(dp1) && iszero(dp2) && return (fill!(dx, zero(P)); X)
+    @inbounds for i in eachindex(x, dx)
+        d1, d2 = draw_partials(l, x[i])
+        dx[i] = d1 * dp1 + d2 * dp2
+    end
+    return X
+end
+function Mooncake.rrule!!(::CoDual{typeof(draw_subordinator!)}, X::CoDual{Vector{P}}, law::CoDual{<:LawWithPartials{Q}}, mcBaseData::CoDual{<:MonteCarloConfiguration}) where {P <: IEEEFloat, Q <: IEEEFloat}
+    x, dx = arrayify(X)
+    l = primal(law)
+    x_old = copy(x)
+    draw_subordinator!(x, l, primal(mcBaseData))
+    function draw_subordinator_pb!!(::NoRData)
+        adjoints = draw_subordinator_adjoint!(dx, x, l)
+        copyto!(x, x_old)
+        return NoRData(), NoRData(), law_rdata(l, adjoints...), zero_rdata(primal(mcBaseData))
+    end
+    return X, draw_subordinator_pb!!
+end
+@is_primitive MinimalCtx Tuple{typeof(draw_subordinator), LawWithPartials{Q}, MonteCarloConfiguration} where {Q <: IEEEFloat}
+@muladd function Mooncake.frule!!(::Dual{typeof(draw_subordinator)}, law::Dual{<:LawWithPartials{Q}}, mcBaseData::Dual{<:MonteCarloConfiguration}) where {Q <: IEEEFloat}
+    x = draw_subordinator(primal(law), primal(mcBaseData))
+    dp1, dp2 = law_tangent(law)
+    iszero(dp1) && iszero(dp2) && return Dual(x, zero(x))
+    d1, d2 = draw_partials(primal(law), x)
+    return Dual(x, oftype(x, d1 * dp1 + d2 * dp2))
+end
+function Mooncake.rrule!!(::CoDual{typeof(draw_subordinator)}, law::CoDual{<:LawWithPartials{Q}}, mcBaseData::CoDual{<:MonteCarloConfiguration}) where {Q <: IEEEFloat}
+    l = primal(law)
+    x = draw_subordinator(l, primal(mcBaseData))
+    function draw_subordinator_pb!!(x̄)
+        return NoRData(), law_rdata(l, draw_adjoint(x̄, x, l)...), zero_rdata(primal(mcBaseData))
+    end
+    return zero_fcodual(x), draw_subordinator_pb!!
+end
+
+# The laws whose derivative is not known, and the draws of whole vectors from any other law, whose derivative in the law Mooncake takes
+# as zero (its rules of rand!, randn! and randexp!): an error in forward mode, NaN in reverse mode, not a wrong number.
+check_constant(law) = check_argument(iszero(Mooncake._dot(tangent(law), tangent(law))), UNKNOWN_DERIVATIVE)
+function nan_adjoint!(law)
+    adjoint = Mooncake._scale(NaN, Mooncake.zero_tangent(primal(law)))
+    Mooncake.increment!!(tangent(law), Mooncake.fdata(adjoint))
+    return Mooncake.rdata(adjoint)
+end
+@is_primitive MinimalCtx Tuple{typeof(unknown_derivative), Distribution}
+Mooncake.frule!!(::Dual{typeof(unknown_derivative)}, law::Dual{<:Distribution}) = (check_constant(law); law)
+function Mooncake.rrule!!(::CoDual{typeof(unknown_derivative)}, law::CoDual{<:Distribution})
+    unknown_derivative_pb!!(_) = (NoRData(), nan_adjoint!(law))
+    return law, unknown_derivative_pb!!
+end
+@is_primitive MinimalCtx Tuple{typeof(draw!), Any, Vector{P}, Distribution} where {P <: IEEEFloat}
+function Mooncake.frule!!(::Dual{typeof(draw!)}, rng::Dual, X::Dual{Vector{P}}, law::Dual{<:Distribution}) where {P <: IEEEFloat}
+    check_constant(law)
+    draw!(primal(rng), primal(X), primal(law))
+    fill!(tangent(X), zero(P))
+    return X
+end
+function Mooncake.rrule!!(::CoDual{typeof(draw!)}, rng::CoDual, X::CoDual{Vector{P}}, law::CoDual{<:Distribution}) where {P <: IEEEFloat}
+    x, dx = arrayify(X)
+    x_old = copy(x)
+    draw!(primal(rng), x, primal(law))
+    function draw_pb!!(::NoRData)
+        fill!(dx, zero(P))
+        copyto!(x, x_old)
+        return NoRData(), zero_rdata(primal(rng)), NoRData(), nan_adjoint!(law)
+    end
+    return X, draw_pb!!
 end
 
 end

@@ -12,6 +12,9 @@ releases: the GitHub releases page.
 
 ### Bug fixes
 
+- The derivatives of `NormalInverseGaussianProcess` and `VarianceGammaProcess` in `κ` and in the maturity were wrong, without an error, with every AD back-end (#159). They are now those of the subordinator increments at a fixed
+  probability, not those of their sampler. ForwardDiff in `κ` and in the maturity of `VarianceGammaProcess` works (#99), and so does Enzyme with the default generator. The prices do not change.
+- Dual numbers in the law of a `FinancialMonteCarlo.SubordinatedBrownianMotion` whose derivative is not known are an `ArgumentError`, and Mooncake returns `NaN` for its parameters, not zero.
 - Mooncake differentiates a function that builds an `EuropeanOptionSurface` or a `BinaryEuropeanOptionSurface` (#155).
 
 ## 0.13.0 (2026-12-26)

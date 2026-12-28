@@ -1,4 +1,5 @@
 using Distributions;
+using Distributions: AffineDistribution, partype
 using Statistics
 
 ### Engines and models with continuous paths
@@ -16,6 +17,7 @@ include("kou.jl")
 include("merton.jl")
 
 ### Infinite Activity Levy Processes
+include("subordinator_partials.jl")
 include("subordinated_brownian_motion.jl")
 include("ia_levy.jl")
 include("variance_gamma.jl")
