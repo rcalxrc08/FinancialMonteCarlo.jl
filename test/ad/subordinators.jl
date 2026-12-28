@@ -33,7 +33,7 @@ function mooncake_forward(f, x)
     cache = Mooncake.prepare_derivative_cache(f, x)
     return [Mooncake.value_and_derivative!!(cache, (f, Mooncake.zero_tangent(f)), (x, eltype(x).(eachindex(x) .== i)))[2] for i in eachindex(x)]
 end
-enzyme_reverse(f, x) = Enzyme.gradient(Enzyme.Reverse, Enzyme.Const(f), x)[1]
+enzyme_reverse(f, x; mode = Enzyme.Reverse) = Enzyme.gradient(mode, Enzyme.Const(f), x)[1]
 enzyme_forward(f, x) = collect(Enzyme.gradient(Enzyme.Forward, Enzyme.Const(f), x)[1])
 
 @testset "Derivatives of the subordinated models" begin
@@ -70,15 +70,17 @@ enzyme_forward(f, x) = collect(Enzyme.gradient(Enzyme.Forward, Enzyme.Const(f), 
 
     # The default generator, the MersenneTwister; ReverseDiff, with few paths; a law of constants
     @testset "the default generator, $(nameof(Model))" for Model in (NormalInverseGaussianProcess, VarianceGammaProcess)
+        # Julia 1.10 needs runtime activity for the generator in the closure (#66)
+        mode = VERSION < v"1.11" ? Enzyme.set_runtime_activity(Enzyme.Reverse) : Enzyme.Reverse
         f = call_price(Model, MonteCarloConfiguration(100, 3))
         x = point(0.2)
         reference = ForwardDiff.gradient(f, x)
         tolerance = 1e-10 * maximum(abs, reference)
         @test maximum(abs, ReverseDiff.gradient(f, x) - reference) <= tolerance
-        @test maximum(abs, enzyme_reverse(f, x) - reference) <= tolerance
+        @test maximum(abs, enzyme_reverse(f, x; mode = mode) - reference) <= tolerance
         method = MonteCarloConfiguration(100, 3)
         g(y) = pricer(Model(y[1], -0.1, 0.2), Underlying(y[2], 0.01), ZeroRate(0.02), method, EuropeanOption(1.0, 100.0))
-        @test maximum(abs, enzyme_reverse(g, x[[1, 5]]) - reference[[1, 5]]) <= tolerance
+        @test maximum(abs, enzyme_reverse(g, x[[1, 5]]; mode = mode) - reference[[1, 5]]) <= tolerance
     end
 
     # A gamma law of shape dt / κ = 0.0005: most of the draws are zero, whose derivative is zero, not NaN

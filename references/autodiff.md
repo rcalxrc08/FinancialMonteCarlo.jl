@@ -69,7 +69,8 @@ first rule build is slow (~2 min in `test/ad/mooncake.jl`).
 - Loop over `path_sides` with `foreach` (a `for` over the tuple gives an `EnzymeNoTypeError`), and keep LAPACK out of the
   differentiated code (`solve_3x3`).
 - Variance Gamma works since #159: the rule of the draws keeps Enzyme out of the gamma sampler, whose scalar exponentials it does not analyse on the `MersenneTwister`.
-- `SobolMC` on a `MersenneTwister` needs `set_runtime_activity` for every model, Black-Scholes included (`EnzymeRuntimeActivityError`, Enzyme 0.13, 2026-12-28); on `Xoshiro` it does not.
+- `SobolMC` on a `MersenneTwister` needs `set_runtime_activity` for every model, Black-Scholes included (`EnzymeRuntimeActivityError`, Enzyme 0.13, 2026-12-28); on `Xoshiro` it does not. On Julia 1.10 the models on a
+  subordinator need it with any sampling on that generator, when the configuration is captured by the function.
 - Laws of a user's `SubordinatedBrownianMotion`: in the parameters of `LogNormal` the reverse mode is wrong without an error (`rand!` goes through `randn!`; seen on Enzyme 0.13, 2026-12-28; the forward mode and `SobolMC` are right).
 - On Julia 1.10 a position built inside the differentiated function needs `Enzyme.set_runtime_activity(Reverse)` (its
   constant integer weights sit next to active payoffs); Julia 1.11 and later do not (#66 drops the 1.10 workarounds).
