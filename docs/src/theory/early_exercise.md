@@ -68,9 +68,13 @@ Without dividends an American call is never exercised early, and it is worth the
 using FinancialMonteCarlo
 model, underlying, zero_rate = BlackScholesProcess(0.2), Underlying(100.0), ZeroRate(0.05)
 mc = MonteCarloConfiguration(100_000, 50; sampling = AntitheticMC())
-prices(isCall) = pricer(model, underlying, zero_rate, mc, [EuropeanOption(1.0, 100.0, isCall), AmericanOption(1.0, 100.0, isCall)])
-(european_american_call = prices(true), european_american_put = prices(false))
+pair(is_call) = [EuropeanOption(1.0, 100.0, is_call), AmericanOption(1.0, 100.0, is_call)]
+call, put = [pricer(model, underlying, zero_rate, mc, pair(is_call)) for is_call in (true, false)]
+(european = (; call = call[1], put = put[1]), american = (; call = call[2], put = put[2]))
 ```
+
+The American call comes out about 0.4% below the European one on the same paths, although the two are worth the same: this is the lower bound at work. A parabola is not the continuation value, so the fitted strategy exercises on some paths where waiting is worth more.
+The put is above the European put by the value of the early exercise.
 
 !!! details "Why the call is not exercised"
     Let ``r \ge 0`` and no dividends. By Jensen's inequality, and since the discounted price is a martingale,

@@ -41,8 +41,11 @@ models = (
     LogNormalMixture((0.2, 0.3), (0.4,)),
 )
 exact = 100 * exp(-0.01)
-[(nameof(typeof(m)), pricer(m, underlying, zero_rate, mc, Forward(1.0)) - exact) for m in models]
+forward_error(m) = pricer(m, underlying, zero_rate, mc, Forward(1.0)) - exact
+[nameof(typeof(m)) => forward_error(m) for m in models]
 ```
+
+The differences are of a few cents at most on a forward of 99: the error of the simulation with 200 000 paths.
 
 ## The drift of a Lévy model
 
@@ -192,9 +195,11 @@ of ``S`` is ``σ (S_t - α F_t) / S_t``, which grows with the price, and with ``
 using FinancialToolbox: blsprice
 σ1, σ2, ρ, d1, d2, T = 0.2, 0.3, 0.5, 0.01, 0.02, 1.0
 model = MultivariateBlackScholesProcess(BlackScholesProcess(σ1), BlackScholesProcess(σ2), ρ)
-S1, S2 = simulate(model, (Underlying(100.0, d1), Underlying(95.0, d2)), ZeroRate(0.02), MonteCarloConfiguration(400_000, 1), T)
+underlyings = (Underlying(100.0, d1), Underlying(95.0, d2))
+S1, S2 = simulate(model, underlyings, ZeroRate(0.02), MonteCarloConfiguration(400_000, 1), T)
 simulated = exp(-0.02 * T) * sum(max.(S1[:, end] .- S2[:, end], 0)) / 400_000
-(simulated = simulated, exact = blsprice(100.0, 95.0, d2, T, sqrt(σ1^2 + σ2^2 - 2ρ * σ1 * σ2), d1))
+σ = sqrt(σ1^2 + σ2^2 - 2ρ * σ1 * σ2)
+(simulated = simulated, exact = blsprice(100.0, 95.0, d2, T, σ, d1))
 ```
 
 How each of these models is turned into paths is in [From a model to its paths](@ref).

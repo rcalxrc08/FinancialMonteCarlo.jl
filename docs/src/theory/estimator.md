@@ -69,7 +69,8 @@ model, underlying, zero_rate = BlackScholesProcess(0.2), Underlying(100.0, 0.01)
 plain = MonteCarloConfiguration(100_000, 1)
 pairs = MonteCarloConfiguration(100_000, 1; sampling = AntitheticMC())
 call, put = EuropeanOption(1.0, 100.0), EuropeanOption(1.0, 100.0, false)
-ratio(payoff) = variance(model, underlying, zero_rate, pairs, payoff) / variance(model, underlying, zero_rate, plain, payoff)
+variance_with(mc, payoff) = variance(model, underlying, zero_rate, mc, payoff)
+ratio(payoff) = variance_with(pairs, payoff) / variance_with(plain, payoff)
 (call = ratio(call), put = ratio(put), straddle = ratio(call + put))
 ```
 
@@ -108,7 +109,7 @@ the pilot in place of ``\mathbb{E}(X)`` the second term is larger than the varia
 control = ControlVariates(Forward(1.0), MonteCarloConfiguration(5_000, 1; seed = 1))
 controlled = MonteCarloConfiguration(100_000, 1; sampling = control)
 in_the_money = EuropeanOption(1.0, 80.0)
-reduction(payoff) = variance(model, underlying, zero_rate, controlled, payoff) / variance(model, underlying, zero_rate, plain, payoff)
+reduction(payoff) = variance_with(controlled, payoff) / variance_with(plain, payoff)
 (strike_100 = reduction(call), strike_80 = reduction(in_the_money))
 ```
 
@@ -149,7 +150,8 @@ using FinancialToolbox: blsbin
 using DualNumbers
 binary = BinaryEuropeanOption(1.0, 100.0)
 exact = blsbin(dual(100.0, 1.0), 100.0, 0.02, 1.0, 0.2, 0.01).epsilon
-(default = delta(model, underlying, zero_rate, pairs, binary), bump_of_1 = delta(model, underlying, zero_rate, pairs, binary, 1.0), exact = exact)
+binary_delta(bump...) = delta(model, underlying, zero_rate, pairs, binary, bump...)
+(default = binary_delta(), bump_of_1 = binary_delta(1.0), exact = exact)
 ```
 
 For these payoffs a smooth estimator does better than any bump. The conditional expectation given the last step is smooth, and it is what [VibratoMonteCarlo.jl](https://rcalxrc08.github.io/VibratoMonteCarlo.jl/) differentiates.

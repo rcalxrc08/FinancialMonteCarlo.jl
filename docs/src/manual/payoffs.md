@@ -178,7 +178,8 @@ volatilities need no transfer:
 
 ```julia
 smile = EuropeanOptionSmile(T, CuArray(K), CuArray(isCall))
-prices = pricer(model, underlying, rfCurve, MonteCarloConfiguration(Nsim, Nstep; mode = CudaMode()), smile)
+mcConfig = MonteCarloConfiguration(Nsim, Nstep; mode = CudaMode())
+prices = pricer(model, underlying, rfCurve, mcConfig, smile)
 volatilities = blsimpv.(S0, smile.K, r, T, prices, d, smile.isCall) # FinancialToolbox
 ```
 
@@ -187,7 +188,9 @@ The smiles of several maturities make a surface, [`EuropeanOptionSurface`](@ref)
 smiles. The metrics return one value per quote in one vector, maturity by maturity:
 
 ```julia
-surface = EuropeanOptionSurface([0.5, 1.0], [[95.0, 105.0], [90.0, 100.0, 110.0]], [[false, true], [false, true, true]])
+strikes = [[95.0, 105.0], [90.0, 100.0, 110.0]]
+flags = [[false, true], [false, true, true]]
+surface = EuropeanOptionSurface([0.5, 1.0], strikes, flags)
 pricer(model, underlying, rfCurve, mcConfig, surface)   # 5 prices
 ```
 

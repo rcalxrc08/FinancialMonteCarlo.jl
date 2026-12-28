@@ -22,6 +22,9 @@ module DocumentationFigures
 include(joinpath(@__DIR__, "figures.jl"))
 end
 
+using Plots
+include(joinpath(LITERATE_DIR, "plot_style.jl"))
+
 makedocs(
     sitename = "FinancialMonteCarlo.jl",
     authors = "rcalxrc08",

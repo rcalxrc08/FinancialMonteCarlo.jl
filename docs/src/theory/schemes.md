@@ -106,13 +106,16 @@ The remedy in both is more steps. The price of a call against the closed form of
 using FinancialMonteCarlo
 using FinancialToolbox: blsprice
 mixture = LogNormalMixture((0.15, 0.3), (0.4,))
-exact = 0.4 * blsprice(100.0, 110.0, 0.02, 1.0, 0.15, 0.01) + 0.6 * blsprice(100.0, 110.0, 0.02, 1.0, 0.3, 0.01)
+component(σ) = blsprice(100.0, 110.0, 0.02, 1.0, σ, 0.01)
+exact = 0.4 * component(0.15) + 0.6 * component(0.3)
 call = EuropeanOption(1.0, 110.0)
 errors = map((5, 20, 80)) do n
     mc = MonteCarloConfiguration(200_000, n; sampling = AntitheticMC())
     n => pricer(mixture, Underlying(100.0, 0.01), ZeroRate(0.02), mc, call) - exact
 end
 ```
+
+Four times as many steps divide the error by about 2.4, and not by 4 as an error proportional to ``h`` would: the volatilities of this mixture are 15% and 30%, the second case above. The error of the simulation, about 0.02 here, is of the size of the last value.
 
 ## What a payoff sees of the path
 
@@ -137,9 +140,11 @@ The proof is in [A continuity correction for discrete barrier options](https://d
 using FinancialToolbox: blsdownout
 S0, K, H, r, T, σ, d, n = 100.0, 100.0, 90.0, 0.02, 1.0, 0.2, 0.01, 50
 mc = MonteCarloConfiguration(200_000, n; sampling = AntitheticMC())
-simulated = pricer(BlackScholesProcess(σ), Underlying(S0, d), ZeroRate(r), mc, BarrierOptionDownOut(T, K, H))
-shift = exp(-0.5826 * σ * sqrt(T / n))
-(simulated = simulated, continuous = blsdownout(S0, K, r, T, σ, d, H), corrected = blsdownout(S0, K, r, T, σ, d, H * shift))
+option = BarrierOptionDownOut(T, K, H)
+simulated = pricer(BlackScholesProcess(σ), Underlying(S0, d), ZeroRate(r), mc, option)
+continuous = blsdownout(S0, K, r, T, σ, d, H)
+corrected = blsdownout(S0, K, r, T, σ, d, H * exp(-0.5826 * σ * sqrt(T / n)))
+(; simulated, continuous, corrected)
 ```
 
 **Averages.** ``A_T = \frac{1}{n+1} \sum_k S_{t_k}`` is the contract itself when the fixings are on the grid, and an approximation of ``\frac1T \int_0^T S_t\,dt`` otherwise.

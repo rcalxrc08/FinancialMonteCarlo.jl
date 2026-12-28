@@ -15,11 +15,12 @@ number generator.
 ```
 
 ```julia
-MonteCarloConfiguration(Nsim, Nstep)                                                 # standard MC, serial, seed 0
-MonteCarloConfiguration(Nsim, Nstep; seed = 42)                                      # seed 42
+MonteCarloConfiguration(Nsim, Nstep)                             # standard, serial, seed 0
+MonteCarloConfiguration(Nsim, Nstep; seed = 42)
 MonteCarloConfiguration(Nsim, Nstep; sampling = AntitheticMC())  # antithetic variates
 MonteCarloConfiguration(Nsim, Nstep; mode = MultiThreading())    # on all the threads
-MonteCarloConfiguration(Nsim, Nstep; rng = Xoshiro(), reseed = false)                # your generator, its stream continues
+# your generator, whose stream continues from one call to the next
+MonteCarloConfiguration(Nsim, Nstep; rng = Xoshiro(), reseed = false)
 ```
 
 Every combination is checked when the configuration is built, so an unsupported one (antithetic

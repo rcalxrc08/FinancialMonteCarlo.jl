@@ -10,6 +10,7 @@ in `stable/`).
 | `make.jl` | pages in order (Tutorials, Guides, Theory, Reference), the addresses of the pages that are gone, Literate rendering, no `deploydocs` |
 | `figures.jl` | figures simulated at build time (light and dark SVG), `hero_figure` |
 | `literate/getting_started.jl`, `literate/exotics_and_greeks.jl`, `literate/portfolios.jl` | the tutorials |
+| `literate/plot_style.jl` | the style of their plots (transparent, for the dark and the light theme), set by `make.jl` |
 | `src/theory/` | the mathematics, as theorems with proofs that fold |
 | `references/docs_design.md` | the shared design, the structure of the pages |
 | `references/workflows.md` | the deployment of master and `stable/` |

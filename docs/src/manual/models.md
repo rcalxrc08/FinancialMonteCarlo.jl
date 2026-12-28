@@ -388,8 +388,9 @@ hooks of the package (antithetic sides, draws on the device of the mode), see [E
 [`simulate`](@ref) returns the simulated paths, one per row:
 
 ```julia
-S = simulate(model, underlying, rfCurve, mcConfig, T)   # processes: Nsim × (Nstep + 1) matrix
-X = simulate(FinancialMonteCarlo.BrownianMotion(0.2, 0.0), mcConfig, T)  # engines need no zero rate curve
+S = simulate(model, underlying, rfCurve, mcConfig, T)   # Nsim × (Nstep + 1) matrix
+# an engine needs no underlying and no zero rate
+X = simulate(FinancialMonteCarlo.BrownianMotion(0.2, 0.0), mcConfig, T)
 ```
 
 Multivariate processes take a tuple of underlyings, one per component, and return a vector of such matrices. How to price

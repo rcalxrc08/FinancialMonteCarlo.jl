@@ -40,14 +40,18 @@ confinter(model, und, rfCurve, mcConfig, position)
 # A position is priced like a single payoff, so its value can be drawn against the spot, here with its
 # payoff at maturity (the value it converges to as the maturity approaches):
 using Plots
-default(size = (720, 400), linewidth = 2, framestyle = :axes, grid = :y, gridalpha = 0.25, titlefontsize = 11, guidefontsize = 10, legendfontsize = 9)
 
 spots = collect(70.0:2.0:130.0)
-value_today(position, S) = pricer(model, Underlying(S, d), rfCurve, mcConfig, position)
-plot(spots, [value_today(straddle, S) for S in spots]; color = "#2a78d6", label = "straddle, today", legend = :top, xlabel = "spot", ylabel = "value", title = "Value of two positions by spot, today and at maturity")
-plot!(spots, abs.(spots .- K); color = "#2a78d6", linestyle = :dash, linewidth = 1, label = "straddle, at maturity")
-plot!(spots, [value_today(bull_spread, S) for S in spots]; color = "#eb6834", label = "bull spread 95-105, today")
-plot!(spots, clamp.(spots .- 95.0, 0.0, 10.0); color = "#eb6834", linestyle = :dash, linewidth = 1, label = "bull spread, at maturity")
+value_today(position) =
+    [pricer(model, Underlying(S, d), rfCurve, mcConfig, position) for S in spots]
+plot(spots, value_today(straddle); color = 1, label = "straddle, today", legend = :top,
+    xlabel = "spot", ylabel = "value",
+    title = "Value of two positions by spot, today and at maturity")
+plot!(spots, value_today(bull_spread); color = 2, label = "bull spread 95-105, today")
+at_maturity = (linestyle = :dash, linewidth = 1)
+plot!(spots, abs.(spots .- K); color = 1, label = "straddle, at maturity", at_maturity...)
+plot!(spots, clamp.(spots .- 95.0, 0.0, 10.0);
+    color = 2, label = "bull spread, at maturity", at_maturity...)
 
 # ## Market data sets and portfolios
 # A `MarketDataSet` links underlying names to their underlyings and models with the `→` operator (typed
@@ -77,16 +81,20 @@ delta(market, rfCurve, mcConfig, portfolio, "AAPL")
 # A multivariate model is linked to the tuple of the names of its components, and simulated from their
 # underlyings, a tuple in the same order. Its paths have the joint law of the model at all the dates, so every payoff can be priced on them.
 ρ = [1.0 0.5; 0.5 1.0]
-basket_model = MultivariateBlackScholesProcess(ρ, BlackScholesProcess(0.2), BlackScholesProcess(0.3))
-basket_market = ("ENI", "AAPL") → (basket_model, (Underlying(S0, d), Underlying(S0, d)))
+components = BlackScholesProcess(0.2), BlackScholesProcess(0.3)
+basket_model = MultivariateBlackScholesProcess(ρ, components...)
+underlyings = (Underlying(S0, d), Underlying(S0, d))
+basket_market = ("ENI", "AAPL") → (basket_model, underlyings)
 
 # `simulate` returns one path matrix per component. The log returns at maturity of the two components are
 # correlated by `ρ`, while each keeps the distribution of its own model (the second is wider,
 # since its volatility is 30%):
-S_basket = simulate(basket_model, (Underlying(S0, d), Underlying(S0, d)), rfCurve, mcConfig, T)
+S_basket = simulate(basket_model, underlyings, rfCurve, mcConfig, T)
 returns_1 = log.(S_basket[1][:, end] ./ S0)
 returns_2 = log.(S_basket[2][:, end] ./ S0)
-scatter(returns_1[1:2_000], returns_2[1:2_000]; color = "#2a78d6", markersize = 3, markerstrokewidth = 0, alpha = 0.4, label = "", xlabel = "log return of ENI", ylabel = "log return of AAPL", title = "Log returns at maturity of correlated Black-Scholes, ρ = 0.5 (2000 paths)")
+scatter(returns_1[1:2_000], returns_2[1:2_000]; markersize = 3, alpha = 0.4, label = "",
+    xlabel = "log return of ENI", ylabel = "log return of AAPL",
+    title = "Log returns at maturity of correlated Black-Scholes, ρ = 0.5 (2000 paths)")
 
 # Basket payoffs such as [`EuropeanOptionND`](@ref) refer to the whole basket, while single name payoffs refer to one of the components and are
 # priced on its paths. The delta of a name bumps its underlying, so every model that uses it moves, alone or in a multivariate model.

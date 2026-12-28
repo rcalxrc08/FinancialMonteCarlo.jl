@@ -38,9 +38,17 @@ struct BlackScholesVarianceProcess{num <: Number} <: FinancialMonteCarlo.LevyPro
     v::num # variance
 end
 
-function FinancialMonteCarlo.simulate!(S, model::BlackScholesVarianceProcess, underlying::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, mcConfig::FinancialMonteCarlo.AbstractMonteCarloConfiguration, T::Number)
+function FinancialMonteCarlo.simulate!(
+    S,
+    model::BlackScholesVarianceProcess,
+    underlying::FinancialMonteCarlo.AbstractUnderlying,
+    rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve,
+    mcConfig::FinancialMonteCarlo.AbstractMonteCarloConfiguration,
+    T::Number,
+)
     μ = rfCurve.r - underlying.d # risk neutral drift
-    FinancialMonteCarlo.simulate!(S, FinancialMonteCarlo.GeometricBrownianMotion(sqrt(model.v), μ, underlying.S0), mcConfig, T)
+    engine = FinancialMonteCarlo.GeometricBrownianMotion(sqrt(model.v), μ, underlying.S0)
+    FinancialMonteCarlo.simulate!(S, engine, mcConfig, T)
     return nothing
 end
 
@@ -93,7 +101,8 @@ pricer(model, underlying, ZeroRate(0.02), mcConfig, capped)
 The new payoff takes part in the contract algebra like the built-in ones:
 
 ```@example extending
-pricer(model, underlying, ZeroRate(0.02), mcConfig, 2.0 * capped - EuropeanOption(1.0, 110.0))
+position = 2.0 * capped - EuropeanOption(1.0, 110.0)
+pricer(model, underlying, ZeroRate(0.02), mcConfig, position)
 ```
 
 ## A new pricing method
@@ -125,13 +134,33 @@ nodes(method::MidpointMethod) = [8 * (2 * i - 1 - method.N) / method.N for i = 1
 
 function midpoint_price(z, model, underlying, zero_rate, option)
     T = option.T
-    rT, dT = FinancialMonteCarlo.integral(zero_rate.r, T), FinancialMonteCarlo.integral(underlying.d, T)
+    rT = FinancialMonteCarlo.integral(zero_rate.r, T)
+    dT = FinancialMonteCarlo.integral(underlying.d, T)
     S = @. underlying.S0 * exp(rT - dT - model.σ^2 * T / 2 + model.σ * sqrt(T) * z)
-    return exp(-rT) * (z[2] - z[1]) / sqrt(2 * pi) * sum(@. exp(-z^2 / 2) * max(S - option.K, 0))
+    payoff = @. exp(-z^2 / 2) * max(S - option.K, 0)
+    return exp(-rT) * (z[2] - z[1]) / sqrt(2 * pi) * sum(payoff)
 end
-FinancialMonteCarlo.pricer(model::BlackScholesProcess, underlying::Underlying, zero_rate::ZeroRate, method::MidpointMethod, option::EuropeanOption) = midpoint_price(nodes(method), model, underlying, zero_rate, option)
-FinancialMonteCarlo.plan_structure(method::MidpointMethod, model, underlying, zero_rate) = MidpointNodes(nodes(method))
-FinancialMonteCarlo.plan_price(model, underlying, zero_rate, ::MidpointMethod, structure::MidpointNodes, values, option::EuropeanOption) = midpoint_price(structure.z, model, underlying, zero_rate, option)
+
+FinancialMonteCarlo.pricer(
+    model::BlackScholesProcess,
+    underlying::Underlying,
+    zero_rate::ZeroRate,
+    method::MidpointMethod,
+    option::EuropeanOption,
+) = midpoint_price(nodes(method), model, underlying, zero_rate, option)
+
+FinancialMonteCarlo.plan_structure(method::MidpointMethod, model, underlying, zero_rate) =
+    MidpointNodes(nodes(method))
+
+FinancialMonteCarlo.plan_price(
+    model,
+    underlying,
+    zero_rate,
+    ::MidpointMethod,
+    structure::MidpointNodes,
+    values,
+    option::EuropeanOption,
+) = midpoint_price(structure.z, model, underlying, zero_rate, option)
 
 plan = init(MidpointMethod(10_000), BlackScholesProcess(0.2), underlying, ZeroRate(0.02))
 solve.(plan, [EuropeanOption(T, 100.0) for T in (0.5, 1.0)])

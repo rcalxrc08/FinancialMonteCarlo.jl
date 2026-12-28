@@ -27,9 +27,9 @@ Discounting and the risk neutral drift come from a [`ZeroRate`](@ref), of a cons
 one type, the rate a type parameter):
 
 ```julia
-ZeroRate(0.02)                                      # constant rate
-ZeroRate(RateCurve([0.00, 0.01, 0.02], 1.0))                   # instantaneous rates on a uniform grid up to 1.0
-ZeroRate(ImpliedCurve([0.01, 0.015], [0.5, 1.0]))  # from zero rates quoted at given maturities
+ZeroRate(0.02)                                     # constant rate
+ZeroRate(RateCurve([0.00, 0.01, 0.02], 1.0))       # instantaneous rates, uniform grid up to 1.0
+ZeroRate(ImpliedCurve([0.01, 0.015], [0.5, 1.0]))  # zero rates quoted at given maturities
 ```
 
 ## Curves
