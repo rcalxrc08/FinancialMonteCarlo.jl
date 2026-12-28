@@ -39,17 +39,17 @@ when a metric starts, with `to_mode(x, mode)` (`Adapt.adapt(mode_adaptor(mode), 
 
 - One type per concept since 0.10 (D-014): `ZeroRate{R}(r)` and `Underlying{S, D}(S0, d)`, the rate and the dividend a
   number or an `AbstractCurve`, a type parameter; methods that differ dispatch on it (`ZeroRate{<:Number}`,
-  `ZeroRate{<:RateCurve}`, e.g. `bump_rate`). A curve is a `RateCurve{N, T1, T2}` (or an `ImpliedCurve` from quoted zero
-  rates): two sorted `SVector`s (StaticArrays, a hard dependency since 0.9), `times` and `values`, linear between the
-  nodes and flat outside (`value_at`). The nodes are static so that a curve and an underlying or rate holding one are
+  `ZeroRate{<:NodeCurve}`, e.g. `bump_rate`). A curve is a `NodeCurve{N}`: two `SVector`s (StaticArrays, a hard dependency since 0.9), the sorted
+  `times` and the `values`. `RateCurve{N, T1, T2}` holds instantaneous rates, linear between the
+  nodes and flat outside; `ImpliedCurve{N, T1, T2}` holds quoted zero rates, with a constant rate in between (#161, D-035). `value_at`, `integral` and
+  `integral_partials` have a method for each, the rest is shared. The nodes are static so that a curve and an underlying or rate holding one are
   isbits (#79): Enzyme needs no runtime activity, GPU kernels capture them.
 - The algorithms are the generic `AbstractVector` ones (`searchsortedlast`, early returns): a tuple prototype with
   branch-free loops was slower at large N and compiled for tens of seconds (measurements on #79). N is in the type:
   built from vectors (`RateCurve(r, T)`, `ImpliedCurve`) the type is known only at run time: one dispatch on `Val(N)` where
   the curve is built (`curve_from_nodes`), then the conversion `static_nodes` and the constructor are compiled for N
   (#109: 2.2 → 0.1 μs for 10 nodes); `static_nodes` has a Zygote rule (the pullback gives the tangent back as a vector,
-  36-52 → 4-8 μs). `ImpliedCurve` keeps its arithmetic on the vectors given (on `SVector`s Zygote took 160 μs). From
-  tuples the type is inferred.
+  36-52 → 4-8 μs). From tuples the type is inferred.
 - Curves combine with `+`, `-`, `*`, `/` with numbers (`map` on the values); between two curves only `+` and `-`, which
   return a lazy `CurveDifference` (`integral` is the difference of the integrals, exact; the drift `r - d` when both
   are curves), no `*` or `/` (#81). `AbstractCurve` is the supertype of both. `Rate = Union{Number, AbstractCurve}` is the type
@@ -57,7 +57,7 @@ when a metric starts, with `to_mode(x, mode)` (`Adapt.adapt(mode_adaptor(mode), 
   each, the kind of rate a type parameter (D-014, #140). No external
   dictionary type: arithmetic on one was type piracy (#42).
 - Code uses `integral(r, T)` / `incremental_integral` so the same path works for scalar and curve rates.
-  `integral(::RateCurve, ::Number)` has a ChainRules `rrule` (`integral_partials`, `autodiff.md`).
+  `integral(::NodeCurve, ::Number)` has a ChainRules `rrule` (`integral_partials`, `autodiff.md`).
 
 ## Validation (`checks.jl`)
 

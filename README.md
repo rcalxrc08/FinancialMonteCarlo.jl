@@ -85,8 +85,8 @@ pricer(market, rfCurve, mcConfig, portfolio)       # → is typed \to<TAB>
 
 ## Curves
 
-Rates and dividends can depend on time. A curve holds instantaneous rates, linear between its nodes and flat outside;
-`ImpliedCurve` builds it from zero rates quoted at given maturities. `ZeroRate` and `Underlying` take a number or a
+Rates and dividends can depend on time. A `RateCurve` holds instantaneous rates, linear between its nodes and flat outside; an
+`ImpliedCurve` holds zero rates quoted at given maturities, with a constant rate in between. `ZeroRate` and `Underlying` take a number or a
 curve:
 
 ```julia

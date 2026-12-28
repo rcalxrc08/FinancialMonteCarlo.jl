@@ -12,6 +12,9 @@ releases: the GitHub releases page.
 
 ### Bug fixes
 
+- `ImpliedCurve` has a constant rate between the quoted maturities (#161). It was linear from zero, so it swung around the quotes: for equal quotes of 5% an Asian option was 2% off, an up and out
+  option 3%. The integral up to each maturity is the same, and so are European prices at those maturities; payoffs on the path, and those that expire between two maturities, change.
+  An `ImpliedCurve` is now a type of its own that holds the quotes, not a `RateCurve`.
 - Mooncake differentiates a function that builds an `EuropeanOptionSurface` or a `BinaryEuropeanOptionSurface` (#155).
 
 ## 0.13.0 (2026-12-26)

@@ -392,6 +392,18 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
 - **Alternatives:** the list filled by the macro `@option_type`: hidden, and the test finds a missing name anyway. A rule for scalar indices (`maturity_index`): no measurable gain.
 - **Status:** active; completes D-013
 
+## D-035 (2026-12-28, #161) `ImpliedCurve` has a constant rate between its quotes, and is a type of its own
+
+- **Decision:** the integral of an `ImpliedCurve` is linear between the points `(T_i, z_i T_i)`: constant forward rates, log-linear discount factors. It holds the quotes; after the last one the
+  rate of the last interval goes on. `RateCurve` and `ImpliedCurve` share all but `value_at`, `integral` and `integral_partials` through `NodeCurve`.
+- **Why:** it was a `RateCurve` through zero at time zero whose integrals match the quotes. Each node is then twice the mean of its interval minus the node before: equal quotes gave 0, 2z, 0, 2z, and
+  the change of one quote went on to the last node with alternating sign. European prices at the maturities were right, an Asian option was off by 2% at 5% rates, an up and out option by 3%, and so
+  were the sensitivities to the quotes. FinancialCalibrator builds the dividends and the rates of a market this way.
+- **Alternatives:** the linear curve from the first quote instead of zero (right for equal quotes, the swing stays for the others); a spline or a monotone convex interpolation (smooth forwards, a
+  system to solve, and a quote moves the whole curve): a user can build a `RateCurve` with the nodes of any of them.
+- **Consequences:** the payoffs on the path, and those that expire between two maturities, change on an implied curve; nothing changes for the others. `values` of such a curve are the quotes.
+- **Status:** active
+
 ## Search visibility (2026-12-02)
 
 The docs set `canonical` to https://rcalxrc08.github.io/FinancialMonteCarlo.jl/stable/, so the versioned and unversioned copies of a page count as one for search

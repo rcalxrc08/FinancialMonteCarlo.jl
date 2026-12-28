@@ -26,7 +26,7 @@ goes to zero as the steps grow. And a payoff that looks at the whole path sees o
 !!! details "Proof"
     The increments ``L_{t_k} - L_{t_{k-1}}`` are independent and all have the law of ``L_{T/n}``, by the definition of a Lévy process. The vector ``(L_{t_1}, \dots, L_{t_n})`` is a function of them, their partial sums, and the drift is deterministic.
 
-The rates and the dividends enter through their integral over the step, which is exact for a [`RateCurve`](@ref): it is linear between its nodes. What is left is to draw ``L_{T/n}``.
+The rates and the dividends enter through their integral over the step, which is exact for a [`RateCurve`](@ref), linear between its nodes, and for an [`ImpliedCurve`](@ref), constant between them. What is left is to draw ``L_{T/n}``.
 
 - **Black-Scholes**: ``σ\sqrt{T/n}\, Z``, with ``Z`` a standard normal.
 - **Bachelier**: the price itself is ``S_{t_k} = e^{\int_0^{t_k} μ_s\,ds} (S_0 + σ W_{t_k})``, with ``W`` drawn in the same way.
