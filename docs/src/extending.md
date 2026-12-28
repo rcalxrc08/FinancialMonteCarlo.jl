@@ -152,7 +152,8 @@ To keep dual numbers working:
   number, since the others stay plain floats;
 - allocate with the number type returned by `FinancialMonteCarlo.price_type(inputs...)`, never `Float64`;
 - validate in a named function marked `ChainRulesCore.@non_differentiable` and called directly (not in a
-  `ChainRulesCore.@ignore_derivatives` block, whose closure Zygote traces at every call).
+  `ChainRulesCore.@ignore_derivatives` block, whose closure Zygote traces at every call). The mark is for Zygote only: Enzyme and Mooncake go through the function,
+  unless your package gives them a rule (`EnzymeRules.inactive`, `Mooncake.@zero_derivative`).
 
 For [Enzyme](@ref enzyme) as well:
 

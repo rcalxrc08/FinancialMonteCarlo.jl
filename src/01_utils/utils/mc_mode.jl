@@ -68,6 +68,7 @@ nbatches(mode::AbstractBatchedMode) = mode.nbatches
 function check_nbatches(nbatches::Integer)
     check_domain(nbatches > 0, nbatches, "Number of batches must be positive")
 end
+ChainRulesCore.@non_differentiable check_nbatches(::Any)
 
 # Number of batches of MultiProcess by default: the workers, in the Distributed extension.
 function default_nbatches end

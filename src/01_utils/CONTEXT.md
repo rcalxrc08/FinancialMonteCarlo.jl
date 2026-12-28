@@ -14,6 +14,7 @@ Methods, modes and samplings; the configuration and its random state; rates, cur
 | `utils/mc_mode.jl` | `AbstractMethod`, `AbstractMode`, `SerialMode`, `MultiProcess`, `CudaMode`, `AbstractBatchedMode`, the samplings (`StandardMC`, `AntitheticMC`, `SobolMC`), `execution_mode`, `with_mode`, `mode_adaptor`, `to_mode` (with its Zygote rule on the host modes, #108, and an `@opt_out` on the device modes, #114), `HostAdaptor`, `default_nbatches` |
 | `utils/mc_config.jl` | `MonteCarloConfiguration`, `check_configuration` (`check_sampling`, `check_sampling_mode`, `check_reseed`, `check_mode`), `random_state`, `SeededRNG`, `host_rng`, `with_mode`, `SobolConfig`, `BatchedConfig` |
 | `utils/underlying.jl` | `AbstractUnderlying`, `Underlying{S, D}` (the dividend a number or a curve), `dividend`, `UnderlyingTuple`, `UnderlyingArg` |
+| `utils/constants.jl` | included last by `src/FinancialMonteCarlo.jl`: `CONSTANTS`, the functions with no derivative, and the exceptions `NOT_CHAINRULES`, `NOT_ENZYME`, `NOT_MOONCAKE` with their reasons (D-033) |
 | `references/configuration.md` | methods, modes, samplings, data placement, curves |
 | `references/conventions.md` | before adding a function |
 | `references/autodiff.md` | isbits curves for Enzyme and the GPU; the Zygote rule of `integral` |
@@ -21,6 +22,8 @@ Methods, modes and samplings; the configuration and its random state; rates, cur
 ## Process
 
 - A new compatibility restriction is a dispatch method of `check_configuration`, not a check in the metrics.
+- A new function with no derivative (a check, a size, an index, a flag, a draw) is marked `@non_differentiable` and named in
+  `utils/constants.jl`; what a back-end leaves out goes in its exceptions, with the reason.
 - Curves stay isbits (`SVector` nodes); between two curves only `+` and `-`.
 - `with_mode` rebuilds `MonteCarloConfiguration`'s random state; never add a trailing `mode` argument anywhere.
 

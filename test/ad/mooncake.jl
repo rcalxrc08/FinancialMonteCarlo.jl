@@ -118,6 +118,25 @@ using Mooncake, ForwardDiff, Random
         end
     end
 
+    @testset "early exercise: the exercise times are constants (#155)" begin
+        # x = [S0, σ, r, K]: the derivative is that of the discounted payout at fixed exercise times
+        f(x) = sum(option -> pricer(BlackScholesProcess(x[2]), Underlying(x[1], d), ZeroRate(x[3]), mc_xo, option), (AmericanOption(T, x[4], false), BermudanOption([T / 2, T], x[4], false)))
+        x0 = [S0, sigma, r, 1.05 * K]
+        g_ref = ForwardDiff.gradient(f, x0)
+        cache = Mooncake.prepare_gradient_cache(f, x0)
+        @test Mooncake.value_and_gradient!!(cache, f, x0)[2][2] ≈ g_ref rtol = 1e-10
+        forward = Mooncake.prepare_derivative_cache(f, x0)
+        @test [Mooncake.value_and_derivative!!(forward, (f, Mooncake.zero_tangent(f)), (x0, Float64.(1:4 .== i)))[2] for i = 1:4] ≈ g_ref rtol = 1e-10
+    end
+
+    @testset "a surface built inside the function (#155)" begin
+        # its validation compares the offsets of the ragged arrays with a foreigncall, which Mooncake does not trace
+        f(x) = sum(EuropeanOptionSurface(x[1:2], [x[3:4], x[5:5]], [[true, false], [true]]).T) + x[3]^2
+        x0 = [0.5, 1.0, 90.0, 110.0, 100.0]
+        cache = Mooncake.prepare_gradient_cache(f, x0)
+        @test Mooncake.value_and_gradient!!(cache, f, x0)[2][2] ≈ [1, 1, 180, 0, 0]
+    end
+
     @testset "default rng: seeding has a rule, refills go through" begin
         # 2000 paths draw past the 1002 numbers cached by the MersenneTwister.
         x0 = [S0, sigma, r, d]
