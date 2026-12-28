@@ -30,7 +30,7 @@ makedocs(
     authors = "rcalxrc08",
     modules = [FinancialMonteCarlo],
     repo = Remotes.GitHub("rcalxrc08", "FinancialMonteCarlo.jl"),
-    format = Documenter.HTML(prettyurls = get(ENV, "CI", nothing) == "true", assets = ["assets/favicon.ico", "assets/figures.css", "assets/style.css", "assets/site.css", "assets/home.css", "assets/dark.js", "assets/page.js"], canonical = "https://rcalxrc08.github.io/FinancialMonteCarlo.jl/"),
+    format = Documenter.HTML(prettyurls = get(ENV, "CI", nothing) == "true", assets = ["assets/favicon.ico", "assets/figures.css", "assets/style.css", "assets/site.css", "assets/home.css", "assets/theme.js", "assets/page.js"], canonical = "https://rcalxrc08.github.io/FinancialMonteCarlo.jl/"),
     pages = [
         "Home" => "index.md",
         "Tutorials" => ["Getting started" => "tutorials/getting_started.md", "Exotic options and greeks" => "tutorials/exotics_and_greeks.md", "Portfolios and multivariate models" => "tutorials/portfolios.md"],
