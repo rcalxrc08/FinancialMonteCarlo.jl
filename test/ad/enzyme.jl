@@ -117,6 +117,16 @@ using Enzyme, ForwardDiff, Random
         @test Enzyme.gradient(Enzyme.Reverse, Enzyme.Const(f_price), x1)[1] ≈ ForwardDiff.gradient(f_price, x1) rtol = 1e-10
     end
 
+    @testset "early exercise: the exercise times are constants (#155)" begin
+        # x = [S0, σ, r, K]: the derivative is that of the discounted payout at fixed exercise times
+        mc_xo = MonteCarloConfiguration(200, Nstep_small; rng = Xoshiro())
+        f(x) = sum(option -> pricer(BlackScholesProcess(x[2]), Underlying(x[1], d), ZeroRate(x[3]), mc_xo, option), (AmericanOption(T, x[4], false), BermudanOption([T / 2, T], x[4], false)))
+        x0 = [S0, sigma, r, 1.05 * K]
+        g_ref = ForwardDiff.gradient(f, x0)
+        @test Enzyme.gradient(Enzyme.Reverse, Enzyme.Const(f), x0)[1] ≈ g_ref rtol = 1e-10
+        @test collect(Enzyme.gradient(Enzyme.Forward, Enzyme.Const(f), x0)[1]) ≈ g_ref rtol = 1e-10
+    end
+
     @testset "Black-Scholes, Xoshiro" begin
         x0 = [S0, sigma, r, d]
         mc_xo = MonteCarloConfiguration(2000, Nstep_small; rng = Xoshiro())

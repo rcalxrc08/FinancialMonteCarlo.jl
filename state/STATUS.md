@@ -1,9 +1,12 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-12-26
+the index an agent reads first._ Updated: 2026-12-27
 
 ## Current focus
+
+#155 (2026-12-27, branch `claude/constants-list`, D-033): the constants for differentiation in one list, `src/01_utils/utils/constants.jl`, for ChainRules, Enzyme
+and Mooncake; the exercise times of Longstaff-Schwartz are one of them. No GPU was available: the CUDA code is unchanged and its tests are to be run.
 
 0.13.0 (2026-12-26, breaking, LocalRegistry; PRs #150 and #151): the copulas removed (#23, #46, #130, #149, D-028); no number type
 in the types of the models, a new type tree (#147, D-029); one type per engine (#140, D-030); the types of the
