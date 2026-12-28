@@ -9,7 +9,6 @@ default(
     linewidth = 2,
     markersize = 4,
     markerstrokewidth = 0,
-    fillalpha = 0.2,
     framestyle = :axes,
     grid = :y,
     gridalpha = 0.25,

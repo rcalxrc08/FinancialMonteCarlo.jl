@@ -35,6 +35,7 @@ model = BlackScholesProcess(0.2)
 
 # The simulation settings: number of paths and number of time steps per path.
 mcConfig = MonteCarloConfiguration(10_000, 30)
+nothing #hide
 
 # The contract: a European call with maturity one year and strike 100.
 T = 1.0
@@ -85,8 +86,8 @@ interval(n) =
 lower, upper = first.(interval.(paths)), last.(interval.(paths))
 centres = (lower .+ upper) ./ 2
 thousands = ([1_000, 10_000, 100_000], ["1k", "10k", "100k"])
-plot(paths, centres; ribbon = (centres .- lower, upper .- centres), marker = :circle,
-    label = "Monte Carlo, 99% interval", xscale = :log10, xticks = thousands,
+plot(paths, centres; ribbon = (centres .- lower, upper .- centres), fillalpha = 0.2,
+    marker = :circle, label = "Monte Carlo, 99% interval", xscale = :log10, xticks = thousands,
     xlabel = "number of paths", ylabel = "price",
     title = "European call: Monte Carlo estimate against the exact price")
 hline!([exact]; linestyle = :dash, label = "exact Black-Scholes price")
