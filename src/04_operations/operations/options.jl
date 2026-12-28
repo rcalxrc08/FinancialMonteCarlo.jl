@@ -118,7 +118,7 @@ end
 function payoff(S, position::Position, rfCurve::AbstractZeroRateCurve, mcConfig::AbstractMonteCarloConfiguration, T1::Number = maturity(position))
     values_ = position.weights[1] .* payoff(S, position.payoffs[1], rfCurve, mcConfig, T1)
     for i = 2:length(position)
-        values_ = values_ .+ position.weights[i] .* payoff(S, position.payoffs[i], rfCurve, mcConfig, T1)
+        values_ = muladd.(position.weights[i], payoff(S, position.payoffs[i], rfCurve, mcConfig, T1), values_)
     end
     return values_
 end

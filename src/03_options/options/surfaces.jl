@@ -2,11 +2,13 @@
 # one flat vector each (ArraysOfArrays' VectorOfVectors: `flatview` is every quote, `K[i]` the view of maturity i), so
 # that a pricer can work on all the quotes at once; `maturity_of` gives the maturity of each quote.
 abstract type AbstractSurface{Option} end
+# The offsets of the maturities in the flat vectors, by the public function of ArraysOfArrays (1.5), not by its fields: never modified here.
+maturity_offsets(A::VectorOfVectors) = ArraysOfArrays.internal_element_ptr(A)
 
 function validate_abstract_surface(T::AbstractVector, K::VectorOfVectors, isCall::VectorOfVectors)
     check_dimension(length(T) == length(K), "T and K must have one entry per maturity")
-    check_dimension(K.elem_ptr == isCall.elem_ptr, "K and isCall must have the same lengths per maturity")
-    check_dimension(all(>(0), diff(K.elem_ptr)), "Every maturity must have at least one strike")
+    check_dimension(maturity_offsets(K) == maturity_offsets(isCall), "K and isCall must have the same lengths per maturity")
+    check_dimension(all(>(0), diff(maturity_offsets(K))), "Every maturity must have at least one strike")
     check_domain(first(T) > 0, first(T), "Maturities must be positive")
     check_domain(all(>(0), diff(T)), T, "Maturities must be strictly increasing")
     check_domain(minimum(flatview(K)) > 0, flatview(K), "Strikes must be positive")
@@ -44,6 +46,7 @@ Base.length(surface::AbstractSurface) = length(flatview(surface.K))
 # stay on the host: ArraysOfArrays' own adapt_structure moves the offsets too, and every K[i] would read them back from
 # the device.
 function Adapt.adapt_structure(to, surface::OptionSurface{Option}) where {Option}
-    move(A) = VectorOfArrays(Adapt.adapt(to, flatview(A)), A.elem_ptr, A.kernel_size, ArraysOfArrays.no_consistency_checks)
+    # the inner size that ArraysOfArrays asks for is that of the matrices, empty for vectors
+    move(A) = VectorOfArrays(Adapt.adapt(to, flatview(A)), maturity_offsets(A), fill((), length(A)), ArraysOfArrays.no_consistency_checks)
     return OptionSurface{Option}(surface.T, move(surface.K), move(surface.isCall), Adapt.adapt(to, surface.maturity_of), Val(:unchecked))
 end

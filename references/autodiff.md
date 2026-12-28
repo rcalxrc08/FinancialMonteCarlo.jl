@@ -66,6 +66,8 @@ first rule build is slow (~2 min in `test/ad/mooncake.jl`).
 - `FinancialMonteCarloEnzymeCoreExt` (weak dependency EnzymeCore, loaded by Enzyme) marks `set_seed!` and the scalar
   draws `draw_uniform`/`draw_exponential`/`draw_normal` (`paths.jl`) inactive, since Enzyme fails on the scalar draws of
   the `MersenneTwister`: draw scalars through them, never `rand(host_rng(...))`.
+- With `set_runtime_activity` an array constant only at run time comes to a rule as `Duplicated` with itself as its shadow: `shadow(config, x)` gives `nothing` for it. Until 0.13.1 the reverse rules
+  added their adjoint to it, that is to the data of the caller (2026-12-28). In `heston_step!` one output without a shadow has a zero adjoint, the other one still flows.
 - Loop over `path_sides` with `foreach` (a `for` over the tuple gives an `EnzymeNoTypeError`), and keep LAPACK out of the
   differentiated code (`solve_3x3`).
 - Variance Gamma works since #159: the rule of the draws keeps Enzyme out of the gamma sampler, whose scalar exponentials it does not analyse on the `MersenneTwister`.

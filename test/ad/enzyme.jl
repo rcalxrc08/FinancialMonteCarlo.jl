@@ -127,6 +127,40 @@ using Enzyme, ForwardDiff, Random
         @test collect(Enzyme.gradient(Enzyme.Forward, Enzyme.Const(f), x0)[1]) ≈ g_ref rtol = 1e-10
     end
 
+    @testset "the rate alone in a Heston model" begin
+        # the paths have a derivative and the variance has none
+        mc_xo = MonteCarloConfiguration(50, Nstep_small; rng = Xoshiro())
+        f(x) = pricer(HestonProcess(0.3, 0.2, 0.0, 2.0, -0.5, 0.04), Underlying(S0, d), ZeroRate(x[1]), mc_xo, EuropeanOption(T, K))
+        g_ref = ForwardDiff.gradient(f, [r])
+        @test Enzyme.gradient(Enzyme.Reverse, Enzyme.Const(f), [r])[1] ≈ g_ref rtol = 1e-10
+        @test Enzyme.gradient(Enzyme.set_runtime_activity(Enzyme.Reverse), Enzyme.Const(f), [r])[1] ≈ g_ref rtol = 1e-10
+    end
+
+    @testset "rules on an array that is constant only at run time" begin
+        # With set_runtime_activity it comes to a rule with itself as its shadow: the rule must not write there (the data of the caller), nor read
+        # an adjoint from it. p = [volatility, drift]; the array is the data x, or a buffer that depends on p.
+        pick(constant, x, buffer) = constant ? x : buffer
+        function read_by_the_step(p, x, constant)
+            path = zeros(eltype(p), length(x))
+            FinancialMonteCarlo.bm_step!(path, zero(path), p[2], p[1], pick(constant, x, fill(p[1], length(x)))::typeof(path))
+            return sum(abs2, path)
+        end
+        function written_by_the_step(p, x, constant)
+            path = zeros(eltype(p), length(x))
+            FinancialMonteCarlo.bm_step!(pick(constant, x, path)::typeof(path), zero(path), p[2], p[1], fill(p[1], length(x)))
+            return p[1] * p[2] + sum(abs2, path)
+        end
+        p, normals = [0.3, 0.1], [0.5, -1.0, 2.0]
+        reverse_mode = Enzyme.set_runtime_activity(Enzyme.Reverse)
+        @testset "$f, constant = $constant" for f in (read_by_the_step, written_by_the_step), constant in (true, false)
+            x = copy(normals)
+            g_ref = ForwardDiff.gradient(q -> f(q, x .+ zero(eltype(q)), constant), p)
+            @test Enzyme.gradient(reverse_mode, f, p, Enzyme.Const(x), Enzyme.Const(constant))[1] ≈ g_ref rtol = 1e-12
+            expected = f === written_by_the_step && constant ? fill(p[2] + p[1]^2, 3) : normals
+            @test x ≈ expected rtol = 1e-14
+        end
+    end
+
     @testset "Black-Scholes, Xoshiro" begin
         x0 = [S0, sigma, r, d]
         mc_xo = MonteCarloConfiguration(2000, Nstep_small; rng = Xoshiro())

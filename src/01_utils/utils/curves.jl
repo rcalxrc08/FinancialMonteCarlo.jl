@@ -164,8 +164,8 @@ end
 function integral(curve::RateCurve, x::Number)
     T = curve.times
     r = curve.values
-    iszero(x) && return zero(r[1] * x)
     check_domain(x >= 0, x, "The curve is integrated up to a nonnegative time")
+    # x = 0 too: r[1] x and not a zero, which has no derivative in x for the dual numbers that compare only their values
     x <= T[1] && return r[1] * x
     idx_ = searchsortedlast(T, x; lt = <=)    # the last node before x
     @muladd out = r[1] * T[1] + sum((r[i] + r[i+1]) / 2 * (T[i+1] - T[i]) for i = 1:(idx_-1); init = zero(r[1] * x))
@@ -192,7 +192,7 @@ function integral_partials(curve::RateCurve{N}, x::Number) where {N}
     FT = typeof(zero(eltype(T)) * zero(eltype(r)) * zero(x))
     dT, dr, dx = zeros(FT, N), zeros(FT, N), zero(FT)
     dr[1] = min(x, T[1])
-    x < T[1] ? (dx += r[1]) : (dT[1] += r[1])
+    x <= T[1] ? (dx += r[1]) : (dT[1] += r[1]) # as integral, at x = 0 = T[1] too
     if x > T[N]
         dr[N] += x - T[N]
         dx += r[N]
