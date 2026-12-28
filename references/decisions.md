@@ -373,6 +373,25 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
 - **Consequences:** breaking for a user of the engines (VibratoMonteCarlo). `test/context.jl` compares the API page with the exported and public names.
 - **Status:** active
 
+## D-033 (2026-12-27, #155) One list of the constants for differentiation
+
+- **Decision:** `CONSTANTS` in `src/01_utils/utils/constants.jl` (included last) names every function whose result has no derivative in any argument, for any number
+  type: the checks, the seed and the draws, number types, indices, the structure of a plan. The extensions of Enzyme and Mooncake define their rules in a loop over it. What a back-end
+  leaves out is in `NOT_CHAINRULES`, `NOT_ENZYME`, `NOT_MOONCAKE`, with the reason. The `@non_differentiable` stays next to each function (D-013), and `test/ad/constants.jl`
+  compares the list, the marks and the rules. As FinancialFFT (its D-027).
+- **Why:** ChainRules, Enzyme and Mooncake do not read each other's marks: of the functions marked for Zygote, most were differentiated by the other two, and nothing said which
+  differences were meant.
+- **Exceptions, measured:** `zero_of_types` and `call_put_sign` run on every element of a broadcast, where a rule makes a call of an inlined constant (a gradient of one step on 100 000 paths:
+  Enzyme 2.8 → 3.0 ms, Mooncake 10.8 → 12.1 ms). The checks have no rule for Enzyme: they return nothing, and the rule cost 3%. `price_type` is known when the caller is compiled.
+- **New constants:** `exercise_times`, the whole backward procedure of Longstaff–Schwartz: the regressions reach the price only through comparisons, so the derivative is that of the discounted payout
+  at fixed exercise times, and Enzyme and Mooncake no longer differentiate the regressions. Also `subordinator_type` (a quantile computed for its type), `price_type`,
+  `jump_count`, the validation of smiles and surfaces (a surface can now be built inside a function differentiated by Mooncake) and `maturity_indices`.
+- **`path_range` is not in the list:** with dual numbers its result has a derivative. The barriers only compare it, so it keeps a rule of its own in the two extensions.
+- **Consequences:** a new constant is a mark and a name in the list. For Mooncake the scalar draws are primitives now: the reverse pass does not restore the state of the
+  generator, as for `record_jumps` and Mooncake's own rules of `rand!`. The gradients do not read it, and `set_seed!` resets it.
+- **Alternatives:** the list filled by the macro `@option_type`: hidden, and the test finds a missing name anyway. A rule for scalar indices (`maturity_index`): no measurable gain.
+- **Status:** active; completes D-013
+
 ## Search visibility (2026-12-02)
 
 The docs set `canonical` to https://rcalxrc08.github.io/FinancialMonteCarlo.jl/stable/, so the versioned and unversioned copies of a page count as one for search

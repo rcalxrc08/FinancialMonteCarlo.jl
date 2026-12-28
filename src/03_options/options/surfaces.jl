@@ -11,6 +11,10 @@ function validate_abstract_surface(T::AbstractVector, K::VectorOfVectors, isCall
     check_domain(all(>(0), diff(T)), T, "Maturities must be strictly increasing")
     check_domain(minimum(flatview(K)) > 0, flatview(K), "Strikes must be positive")
 end
+ChainRulesCore.@non_differentiable validate_abstract_surface(::Any, ::Any, ::Any)
+# The index of the maturity of each quote
+maturity_indices(K::VectorOfVectors) = reduce(vcat, [fill(i, length(K[i])) for i in eachindex(K)])
+ChainRulesCore.@non_differentiable maturity_indices(::Any)
 
 struct OptionSurface{Option, TT <: AbstractVector, KV <: VectorOfVectors, CV <: VectorOfVectors, IV <: AbstractVector{<:Integer}} <: AbstractSurface{Option}
     T::TT
@@ -19,8 +23,7 @@ struct OptionSurface{Option, TT <: AbstractVector, KV <: VectorOfVectors, CV <: 
     maturity_of::IV
     function OptionSurface{Option}(T::AbstractVector, K::VectorOfVectors, isCall::VectorOfVectors) where {Option}
         validate_abstract_surface(T, K, isCall)
-        maturity_of = reduce(vcat, [fill(i, length(K[i])) for i in eachindex(T)])
-        return OptionSurface{Option}(T, K, isCall, maturity_of, Val(:unchecked))
+        return OptionSurface{Option}(T, K, isCall, maturity_indices(K), Val(:unchecked))
     end
     # Internal: no checks, for a surface already validated whose arrays only move (Adapt.adapt_structure, #73)
     OptionSurface{Option}(T::TT, K::KV, isCall::CV, maturity_of::IV, ::Val{:unchecked}) where {Option, TT, KV, CV, IV} = new{Option, TT, KV, CV, IV}(T, K, isCall, maturity_of)

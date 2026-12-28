@@ -6,25 +6,19 @@ using EnzymeCore.EnzymeRules: RevConfigWidth, AugmentedReturn, overwritten
 using FinancialMonteCarlo: bm_step!, exp_paths!, affine_carry!, add_carry!, heston_step!, lnm_step!
 using FinancialMonteCarlo: add_jump_sizes!, add_jump_sizes_adjoint!, bm_step_adjoint!, exp_paths_adjoint!, affine_carry_adjoint!, add_carry_adjoint!, heston_step_adjoint!, lnm_step_adjoint!
 
-# The seed and the random draws carry no derivative. Reseeding a generator can end in a foreigncall, and Enzyme cannot
-# analyse the scalar draws of the MersenneTwister (its state is read as floats and as integers), so they are inactive:
-# they run in the forward pass and their results are constants.
-EnzymeRules.inactive(::typeof(FinancialMonteCarlo.set_seed!), args...) = nothing
-EnzymeRules.inactive(::typeof(FinancialMonteCarlo.draw_uniform), args...) = nothing
-EnzymeRules.inactive(::typeof(FinancialMonteCarlo.draw_exponential), args...) = nothing
-EnzymeRules.inactive(::typeof(FinancialMonteCarlo.draw_normal), args...) = nothing
-# The minimum and maximum of every path reach the barrier payoffs only through comparisons
+# The constants for differentiation of the package: they run in the forward pass, and their results have no shadow. The list,
+# and what is left out of it here, is in src/01_utils/utils/constants.jl (#155). Some of them Enzyme cannot analyse:
+# reseeding a generator can end in a foreigncall, and the scalar draws of the MersenneTwister read its state as floats and as
+# integers.
+for f in setdiff(FinancialMonteCarlo.CONSTANTS, FinancialMonteCarlo.NOT_ENZYME)
+    @eval EnzymeRules.inactive(::$(typeof(f)), args...) = nothing
+end
+# The minimum and maximum of every path, which the barrier payoffs only compare. Not in the list: they do have a derivative,
+# which is not used.
 EnzymeRules.inactive(::typeof(FinancialMonteCarlo.path_range), args...) = nothing
-# The jumps as random numbers and grid points: their sizes are computed after, from the parameters
-EnzymeRules.inactive(::typeof(FinancialMonteCarlo.record_jumps), args...) = nothing
-# and the record itself never carries derivatives
+# The types that never carry derivatives: the record of the jumps and the structure of a plan (#94)
 EnzymeRules.inactive_type(::Type{<:FinancialMonteCarlo.JumpRecord}) = true
-
-# The structure of a plan is a constant (#94), chosen and widened on the values
 EnzymeRules.inactive_type(::Type{<:FinancialMonteCarlo.AbstractPlanStructure}) = true
-EnzymeRules.inactive(::typeof(FinancialMonteCarlo.plan_structure), args...) = nothing
-EnzymeRules.inactive(::typeof(FinancialMonteCarlo.kept_structure), args...) = nothing
-EnzymeRules.inactive(::typeof(FinancialMonteCarlo.widen!), args...) = nothing
 
 # Reverse rules for the kernels of the paths, on arrays of floats: the adjoints in closed form of adjoints.jl, instead of
 # Enzyme's caching of every value the broadcasts overwrite. Forward mode has no rule: Enzyme differentiates the kernels

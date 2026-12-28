@@ -14,8 +14,8 @@ _What each weak dependency adds and the rules for extensions._ (Layer 3 referenc
   InverseGaussian) and `device_draws_and_partials!` (the same draws with their partials in the parameters of the law),
   the jump kernel, `draw_normals!`, the European and binary payoffs over scalars (D-018), the `Union` of Asian payoffs. CUDA is not a test dependency, so
   nothing runs that extension on CI (`test/cuda/`, locally).
-- Mooncake: `set_seed!` zero-derivative primitive; `rrule!!`/`frule!!` of the kernels. EnzymeCore: inactive `set_seed!`
-  and scalar draws; `augmented_primal`/`reverse` of the kernels (`autodiff.md`).
+- Mooncake and EnzymeCore: the constants for differentiation, in a loop over `CONSTANTS` (D-033), and the rules of the kernels: `rrule!!`/`frule!!`,
+  `augmented_primal`/`reverse` (`autodiff.md`).
 - Distributed: `MultiProcess` batches (`run_on_batches` with `pmap`).
 - StochasticDiffEq: `MonteCarloDiffEqModel`. The trigger was DifferentialEquations until 8 (#64), which keeps only the
   ODE solvers (SciMLBase + OrdinaryDiffEq): SOSRI is in StochasticDiffEq, which DifferentialEquations 7 loads too.

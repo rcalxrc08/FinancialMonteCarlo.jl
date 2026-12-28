@@ -42,7 +42,8 @@ ForwardDiff.gradient(f, [0.2, 100.0, 0.02])   # vega, delta, rho
 ```
 
 `ReverseDiff.gradient` works the same way, but much more slowly (see below). Internally,
-validations and other non differentiable bookkeeping are functions marked `ChainRulesCore.@non_differentiable`.
+validations and other non differentiable bookkeeping are functions marked `ChainRulesCore.@non_differentiable`, and the
+extensions for Enzyme and Mooncake give rules to the same functions.
 
 ## Mooncake.jl
 

@@ -21,6 +21,7 @@ include("05_metrics/metrics.jl")
 include("05_metrics/output_type.jl")
 include("06_batches/batches.jl")
 include("06_batches/multi_threading.jl")
+include("01_utils/utils/constants.jl") # last: it names functions of every stage
 export pricer, variance, confinter, delta, simulate, payoff, →
 
 # The documented names that are not exported (#138): the defaults of a configuration, the engines, what is read or extended by a

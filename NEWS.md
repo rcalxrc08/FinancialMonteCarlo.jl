@@ -3,6 +3,17 @@
 Release notes of FinancialMonteCarlo.jl (sections: Breaking changes, New features, Performance, Bug fixes). Older
 releases: the GitHub releases page.
 
+## Unreleased
+
+### Performance
+
+- The functions with no derivative are constants for Zygote, Enzyme and Mooncake alike, from one list (#155). The reverse mode gradients of American and Bermudan options no longer go
+  through the Longstaff-Schwartz regressions. The prices and the gradients do not change.
+
+### Bug fixes
+
+- Mooncake differentiates a function that builds an `EuropeanOptionSurface` or a `BinaryEuropeanOptionSurface` (#155).
+
 ## 0.13.0 (2026-12-26)
 
 ### Breaking changes

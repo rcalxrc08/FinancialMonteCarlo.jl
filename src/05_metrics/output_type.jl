@@ -15,6 +15,7 @@ needs a method of `FinancialMonteCarlo.number_type` on its type, e.g. `Financial
 (`Int8` for a field that must not count); without it the call is a `MethodError`. A payoff carries its number type, `AbstractPayoff{T}`.
 """
 price_type(inputs...) = foldl(promote_number, map(number_type, inputs); init = Int8)
+ChainRulesCore.@non_differentiable price_type(::Any...)
 
 # Int8 is the neutral element: zero(Int8) + zero(T) is a T for every number type of interest
 promote_number(::Type{A}, ::Type{B}) where {A <: Number, B <: Number} = typeof(zero(A) + zero(B))

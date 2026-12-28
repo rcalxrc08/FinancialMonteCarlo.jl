@@ -16,6 +16,10 @@ AD (ForwardDiff, ReverseDiff, Mooncake, Enzyme, DualNumbers, TaylorSeries, Hyper
   directly with the raw inputs, one per constructor (`check_heston`, `check_curve`, the `check_<Option>` the
   `@option_type` macro generates, `zero_of_types` for the `numtype` of the payoffs, `call_put_sign`; `checks.jl`, #85): never an
   `@ignore_derivatives` block, whose closure Zygote traces (D-013).
+- The mark is for Zygote only. The same functions are in `CONSTANTS` (`src/01_utils/utils/constants.jl`, D-033), from which the Enzyme and Mooncake
+  extensions define their rules; what a back-end leaves out is in `NOT_CHAINRULES`, `NOT_ENZYME` or `NOT_MOONCAKE`, with the reason. A function belongs there only if
+  its result has no derivative in any argument for any number type. `test/ad/constants.jl` fails when a marked function is not listed.
+- Early exercise: `exercise_times` is such a constant, so the derivative is that of the discounted payout at fixed exercise times.
 
 ## Kernels with rules (the AD performance of the package)
 

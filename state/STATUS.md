@@ -9,6 +9,9 @@ Documentation design (2026-12-28, branch `docs-design`, not merged before the au
 (`references/docs_design.md`); four theory pages with proofs; the bestiaries merged into Models and Payoffs, the overview and the portfolios manual into their
 tutorials. `delta` with its default bump is biased on discontinuous payoffs, as the pathwise derivatives (#74): the docs say to pass a wider one.
 
+#155 (2026-12-28, D-033, merged with #157): the constants for differentiation in one list, `src/01_utils/utils/constants.jl`, for ChainRules, Enzyme
+and Mooncake; the exercise times of Longstaff-Schwartz are one of them. GPU suite 364 of 364. ForwardDiff does not read the list: #158.
+
 0.13.0 (2026-12-26, breaking, LocalRegistry; PRs #150 and #151): the copulas removed (#23, #46, #130, #149, D-028); no number type
 in the types of the models, a new type tree (#147, D-029); one type per engine (#140, D-030); the types of the
 arguments written on the arguments (`references/conventions.md`); `with_parameters`, the new name of `set_parameters!` (#139, D-031); the exports (#138, D-032), `Curve` renamed `RateCurve`. The paths of
