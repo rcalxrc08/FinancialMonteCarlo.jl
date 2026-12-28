@@ -130,22 +130,34 @@ enzyme_forward(f, x) = collect(Enzyme.gradient(Enzyme.Forward, Enzyme.Const(f), 
             @test_throws ArgumentError ForwardDiff.derivative(a -> second_moment(law(a), 1), 3.3)
             @test isfinite(ForwardDiff.derivative(σ -> second_moment(law(3.3), 1; σ = σ), 0.2))
         end
-        # Mooncake and Enzyme: NaN in reverse mode, an error in forward mode; the other parameters keep their derivative
-        method_ = configuration(200, 2, SobolMC(), 1)
-        paths = zeros(200, 3)
-        function f(x)
-            X = similar(paths, promote_type(eltype(x), eltype(paths)))
-            FinancialMonteCarlo.set_seed!(method_)
-            FinancialMonteCarlo.simulate!(X, SubordinatedBrownianMotion(x[2], 0.0, -0.1, InverseGamma(x[1], 2.0)), method_, 1.0)
-            return sum(abs2, X)
+        # Mooncake and Enzyme: NaN in reverse mode, an error in forward mode; the other parameters keep their derivative. With
+        # StandardMC Mooncake has a rule for the whole vector of draws, of any other law; with SobolMC the draws are one by one.
+        @testset "$(nameof(typeof(sampling)))" for sampling in (StandardMC(), SobolMC())
+            method_ = configuration(200, 2, sampling, 1)
+            paths = zeros(200, 3)
+            function f(x)
+                X = similar(paths, promote_type(eltype(x), eltype(paths)))
+                FinancialMonteCarlo.set_seed!(method_)
+                FinancialMonteCarlo.simulate!(X, SubordinatedBrownianMotion(x[2], 0.0, -0.1, InverseGamma(x[1], 2.0)), method_, 1.0)
+                return sum(abs2, X)
+            end
+            x = [3.3, 0.2]
+            reference = (f([3.3, 0.2 + 1e-6]) - f([3.3, 0.2 - 1e-6])) / 2e-6  # quadratic in σ
+            cache = Mooncake.prepare_gradient_cache(f, x)
+            for gradient in (mooncake_gradient(cache, f, x), enzyme_reverse(f, x))
+                @test isnan(gradient[1])
+                @test abs(gradient[2] - reference) <= 1e-6 * abs(reference)
+            end
+            forward = Mooncake.prepare_derivative_cache(f, x)
+            @test abs(Mooncake.value_and_derivative!!(forward, (f, Mooncake.zero_tangent(f)), (x, [0.0, 1.0]))[2] - reference) <= 1e-6 * abs(reference)
+            @test_throws ArgumentError mooncake_forward(f, x)
+            @test_throws ArgumentError enzyme_forward(f, x)
         end
-        x = [3.3, 0.2]
-        reference = (f([3.3, 0.2 + 1e-6]) - f([3.3, 0.2 - 1e-6])) / 2e-6  # quadratic in σ
-        for gradient in (mooncake_gradient(Mooncake.prepare_gradient_cache(f, x), f, x), enzyme_reverse(f, x))
-            @test isnan(gradient[1])
-            @test abs(gradient[2] - reference) <= 1e-6 * abs(reference)
-        end
-        @test_throws ArgumentError mooncake_forward(f, x)
-        @test_throws ArgumentError enzyme_forward(f, x)
+    end
+
+    @testset "a law of constants, Enzyme's forward mode" begin
+        f = σ -> pricer(NormalInverseGaussianProcess(σ, -0.1, 0.2), und, rfCurve, configuration(200, 3, StandardMC(), 1), EuropeanOption(1.0, 100.0))
+        reference = ForwardDiff.derivative(f, 0.2)
+        @test abs(Enzyme.autodiff(Enzyme.Forward, Enzyme.Const(f), Enzyme.Duplicated(0.2, 1.0))[1] - reference) <= 1e-10 * abs(reference)
     end
 end
