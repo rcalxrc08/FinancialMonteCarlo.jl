@@ -26,8 +26,8 @@ backend, Enzyme included, which has no rule for LAPACK's `getrf`. The regression
 the fitted continuation values lost two digits (#35, tested against a `BigFloat` fit in `test/engines.jl`); the sums
 and the elimination use `muladd`, the continuation value `evalpoly`.
 
-The backward procedure is `exercise_times(S, payoff, discounts, dt)`, the step at which every path is exercised: integers,
-a constant for differentiation (D-033). The discounted payout at those steps (`values_at_steps`) is what the back-ends
+The backward procedure is `exercise_times(S, payoff, discounts, dt)`, the column of the paths at which each is exercised: integers,
+a constant for differentiation (D-033). The discounted payout at those columns (`values_at_columns`) is what the back-ends
 differentiate, so none of them goes through the regressions.
 
 ## Smiles (`smiles_base.jl`, `smiles.jl`)

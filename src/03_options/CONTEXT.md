@@ -10,7 +10,7 @@ The payoff hierarchy, the generic engines per family, the concrete payoffs and t
 | `options/payoff_base.jl` | the hierarchy, `@option_type`, `vanilla_payout`, `call_put_sign`, `maturity`, `ControlVariates`, sampling checks for payoffs |
 | `options/engines.jl` | includes the engines |
 | `options/engines/general_european_engine.jl` | `payoff` of European payoffs, `values_at_maturity` |
-| `options/engines/general_american_engine.jl` | Longstaff–Schwartz: `exercise_times` (a constant for differentiation, D-033), `values_at_steps`, `exercise_columns`, `lsm_regressor`, `lsm_coefficients`, `solve_3x3` |
+| `options/engines/general_american_engine.jl` | Longstaff–Schwartz: `exercise_times` (a constant for differentiation, D-033), `values_at_columns`, `exercise_columns`, `lsm_regressor`, `lsm_coefficients`, `solve_3x3` |
 | `options/engines/general_path_dependent_engine.jl` | `payoff_by_rows`, `path_range`, `row_means` (barriers, Asians) |
 | `options/payoffs.jl` | includes the concrete payoffs |
 | `options/payoffs/spot.jl`, `options/payoffs/forward.jl`, `options/payoffs/european_option.jl`, `options/payoffs/binary_european_option.jl` | `Spot`, `Forward`, `EuropeanOption`, `BinaryEuropeanOption` |
