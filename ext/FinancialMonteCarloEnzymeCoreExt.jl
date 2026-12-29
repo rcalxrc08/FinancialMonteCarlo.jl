@@ -2,7 +2,7 @@ module FinancialMonteCarloEnzymeCoreExt
 
 using FinancialMonteCarlo
 using EnzymeCore: EnzymeRules, Annotation, Const, Active, Duplicated, BatchDuplicated
-using EnzymeCore.EnzymeRules: FwdConfig, RevConfigWidth, AugmentedReturn, overwritten, needs_primal, needs_shadow, width
+using EnzymeCore.EnzymeRules: FwdConfig, RevConfigWidth, AugmentedReturn, overwritten, needs_primal, needs_shadow, runtime_activity, width
 using FinancialMonteCarlo: bm_step!, exp_paths!, affine_carry!, add_carry!, heston_step!, lnm_step!
 using FinancialMonteCarlo: add_jump_sizes!, add_jump_sizes_adjoint!, bm_step_adjoint!, exp_paths_adjoint!, affine_carry_adjoint!, add_carry_adjoint!, heston_step_adjoint!, lnm_step_adjoint!
 using FinancialMonteCarlo: Distribution, LawWithPartials, UNKNOWN_DERIVATIVE, check_argument, unknown_derivative, MonteCarloConfiguration, draw_adjoint, draw_partials, draw_subordinator, draw_subordinator!, draw_subordinator_adjoint!, law_at, @muladd
@@ -34,12 +34,16 @@ EnzymeRules.inactive_type(::Type{<:FinancialMonteCarlo.AbstractPlanStructure}) =
 #   later by the caller (the normals, redrawn into the same buffer at the next step). The others are kept by reference.
 # - `reverse` runs in the reverse pass, with the adjoint of Y in its shadow. It calls the adjoint of adjoints.jl, which
 #   adds the adjoints of the arrays into their shadows in place, and returns one entry per argument: the adjoint of each
-#   Active scalar, `nothing` for the others. A Const output (Y) means no derivative flows: nothing to do.
+#   Active scalar, `nothing` for the others. A constant output (Y, no shadow) means no derivative flows: the adjoint of each Active
+#   scalar is zero, not `nothing`: Enzyme needs one return type, and with runtime activity the output is known only at run time.
+# - With `set_runtime_activity` an array whose activity is known only at run time comes as `Duplicated`. Where it is constant
+#   its shadow is the array itself: not an adjoint, and not to be written (that would change the values of the caller).
+#   `shadow(config, x)` is `nothing` for it, as for a `Const`.
 const IEEEFloat = Union{Float16, Float32, Float64}
 const FloatVector{P} = Union{Vector{P}, SubArray{P, 1, <:Array{P}}}
 
-shadow(x::Duplicated) = x.dval
-shadow(::Const) = nothing
+shadow(config, x::Duplicated) = runtime_activity(config) && x.dval === x.val ? nothing : x.dval
+shadow(config, ::Const) = nothing
 # the derivative with respect to an active scalar, nothing for a constant one
 scalar(::Active, v) = v
 scalar(::Const, v) = nothing
@@ -57,8 +61,9 @@ function EnzymeRules.augmented_primal(config::RevConfigWidth{1}, ::Const{typeof(
     return AugmentedReturn(nothing, nothing, tape)
 end
 function EnzymeRules.reverse(config::RevConfigWidth{1}, ::Const{typeof(bm_step!)}, ::Type{<:Const}, z, dest::ArrayArg{FloatVector{P}}, src::ArrayArg{FloatVector{P}}, drift::ScalarArg{P}, s::ScalarArg{P}, Z::ArrayArg{Vector{P}}) where {P <: IEEEFloat}
-    dest isa Const && return (nothing, nothing, nothing, nothing, nothing)
-    ddrift, ds = bm_step_adjoint!(shadow(src), shadow(Z), dest.dval, z === nothing ? Z.val : z, s.val)
+    ddest = shadow(config, dest)
+    isnothing(ddest) && return (nothing, nothing, scalar(drift, zero(P)), scalar(s, zero(P)), nothing)
+    ddrift, ds = bm_step_adjoint!(shadow(config, src), shadow(config, Z), ddest, z === nothing ? Z.val : z, s.val)
     return (nothing, nothing, scalar(drift, ddrift), scalar(s, ds), nothing)
 end
 
@@ -70,9 +75,10 @@ function EnzymeRules.augmented_primal(config::RevConfigWidth{1}, ::Const{typeof(
     return AugmentedReturn(nothing, nothing, (x_old, saved(config, 2, X.val)))
 end
 function EnzymeRules.reverse(config::RevConfigWidth{1}, ::Const{typeof(exp_paths!)}, ::Type{<:Const}, tape, X::ArrayArg{Array{P}}, S0::ScalarArg{P}) where {P <: IEEEFloat}
-    X isa Const && return (nothing, nothing)
+    dX = shadow(config, X)
+    isnothing(dX) && return (nothing, scalar(S0, zero(P)))
     x_old, x_new = tape
-    ds0 = exp_paths_adjoint!(X.dval, x_new, x_old, S0.val)
+    ds0 = exp_paths_adjoint!(dX, x_new, x_old, S0.val)
     return (nothing, scalar(S0, ds0))
 end
 
@@ -83,9 +89,10 @@ function EnzymeRules.augmented_primal(config::RevConfigWidth{1}, ::Const{typeof(
     return AugmentedReturn(nothing, nothing, tape)
 end
 function EnzymeRules.reverse(config::RevConfigWidth{1}, ::Const{typeof(affine_carry!)}, ::Type{<:Const}, tape, X::ArrayArg{Matrix{P}}, a::ScalarArg{P}, c::ArrayArg{Vector{P}}) where {P <: IEEEFloat}
-    X isa Const && return (nothing, nothing, nothing)
+    dX = shadow(config, X)
+    isnothing(dX) && return (nothing, scalar(a, zero(P)), nothing)
     x_old, cc = tape
-    da = affine_carry_adjoint!(X.dval, shadow(c), x_old, a.val, cc)
+    da = affine_carry_adjoint!(dX, shadow(config, c), x_old, a.val, cc)
     return (nothing, scalar(a, da), nothing)
 end
 
@@ -96,8 +103,9 @@ function EnzymeRules.augmented_primal(config::RevConfigWidth{1}, ::Const{typeof(
     return AugmentedReturn(nothing, nothing, tape)
 end
 function EnzymeRules.reverse(config::RevConfigWidth{1}, ::Const{typeof(add_carry!)}, ::Type{<:Const}, cc, X::ArrayArg{Matrix{P}}, b::ScalarArg{P}, c::ArrayArg{Vector{P}}) where {P <: IEEEFloat}
-    X isa Const && return (nothing, nothing, nothing)
-    db = add_carry_adjoint!(X.dval, shadow(c), b.val, cc)
+    dX = shadow(config, X)
+    isnothing(dX) && return (nothing, scalar(b, zero(P)), nothing)
+    db = add_carry_adjoint!(dX, shadow(config, c), b.val, cc)
     return (nothing, scalar(b, db), nothing)
 end
 
@@ -109,9 +117,13 @@ function EnzymeRules.augmented_primal(config::RevConfigWidth{1}, ::Const{typeof(
     return AugmentedReturn(nothing, nothing, tape)
 end
 function EnzymeRules.reverse(config::RevConfigWidth{1}, ::Const{typeof(heston_step!)}, ::Type{<:Const}, tape, X_to::ArrayArg{FloatVector{P}}, X_from::ArrayArg{FloatVector{P}}, v::ArrayArg{Vector{P}}, e1::ArrayArg{Vector{P}}, e2_rho::ArrayArg{Vector{P}}, scalars::Vararg{ScalarArg{P}, 9}) where {P <: IEEEFloat}
-    (X_to isa Const || v isa Const) && return (nothing, nothing, nothing, nothing, nothing, ntuple(_ -> nothing, Val(9))...)
+    dX_to, dv = shadow(config, X_to), shadow(config, v)
+    isnothing(dX_to) && isnothing(dv) && return (nothing, nothing, nothing, nothing, nothing, map(x -> scalar(x, zero(P)), scalars)...)
     w_old, z1, z2 = tape
-    adjoints = heston_step_adjoint!(shadow(X_from), v.dval, shadow(e1), shadow(e2_rho), X_to.dval, w_old, z1, z2, map(x -> x.val, scalars)...)
+    # one of the two outputs is constant (the variance, in the derivative with respect to the rate alone): its adjoint is zero
+    isnothing(dX_to) && (dX_to = zero(w_old))
+    isnothing(dv) && (dv = zero(w_old))
+    adjoints = heston_step_adjoint!(shadow(config, X_from), dv, shadow(config, e1), shadow(config, e2_rho), dX_to, w_old, z1, z2, map(x -> x.val, scalars)...)
     return (nothing, nothing, nothing, nothing, nothing, map(scalar, scalars, adjoints)...)
 end
 
@@ -123,9 +135,10 @@ function EnzymeRules.augmented_primal(config::RevConfigWidth{1}, ::Const{typeof(
     return AugmentedReturn(nothing, nothing, tape)
 end
 function EnzymeRules.reverse(config::RevConfigWidth{1}, ::Const{typeof(lnm_step!)}, ::Type{<:Const}, tape, dest::ArrayArg{FloatVector{P}}, src::ArrayArg{FloatVector{P}}, Z::ArrayArg{Vector{P}}, sign::Const{<:Integer}, t::ScalarArg{P}, h::ScalarArg{P}, drift::ScalarArg{P}, carry::ScalarArg{P}, σ2_0::ScalarArg{P}, η::Union{Const{NTuple{N, P}}, Active{NTuple{N, P}}}, logw::Union{Const{NTuple{N, P}}, Active{NTuple{N, P}}}) where {N, P <: IEEEFloat}
-    dest isa Const && return ntuple(_ -> nothing, Val(11))
+    ddest = shadow(config, dest)
+    isnothing(ddest) && return (nothing, nothing, nothing, nothing, map(x -> scalar(x, zero(P)), (t, h, drift, carry, σ2_0))..., map(x -> scalar(x, map(zero, x.val)), (η, logw))...)
     x, z = tape
-    dt, dh, ddrift, dcarry, dσ2_0, dη, dlogw = lnm_step_adjoint!(shadow(src), shadow(Z), dest.dval, x, z, sign.val, t.val, h.val, drift.val, carry.val, σ2_0.val, η.val, logw.val)
+    dt, dh, ddrift, dcarry, dσ2_0, dη, dlogw = lnm_step_adjoint!(shadow(config, src), shadow(config, Z), ddest, x, z, sign.val, t.val, h.val, drift.val, carry.val, σ2_0.val, η.val, logw.val)
     return (nothing, nothing, nothing, nothing, scalar(t, dt), scalar(h, dh), scalar(drift, ddrift), scalar(carry, dcarry), scalar(σ2_0, dσ2_0), scalar(η, dη), scalar(logw, dlogw))
 end
 
@@ -136,8 +149,9 @@ function EnzymeRules.augmented_primal(config::RevConfigWidth{1}, ::Const{typeof(
     return AugmentedReturn(nothing, nothing, (saved(config, 3, path.val), saved(config, 4, step.val)))
 end
 function EnzymeRules.reverse(config::RevConfigWidth{1}, ::Const{typeof(add_jump_sizes!)}, ::Type{<:Const}, tape, X::ArrayArg{Matrix{P}}, path::Const{Vector{Int32}}, step::Const{Vector{Int32}}, sizes::ArrayArg{Vector{P}}) where {P <: IEEEFloat}
-    (X isa Const || sizes isa Const) && return (nothing, nothing, nothing, nothing)
-    add_jump_sizes_adjoint!(sizes.dval, X.dval, tape...)
+    dX, dsizes = shadow(config, X), shadow(config, sizes)
+    (isnothing(dX) || isnothing(dsizes)) && return (nothing, nothing, nothing, nothing)
+    add_jump_sizes_adjoint!(dsizes, dX, tape...)
     return (nothing, nothing, nothing, nothing)
 end
 
@@ -159,7 +173,9 @@ end
     draw_subordinator!(x, l, mcBaseData.val)
     X isa Const && return forward_result(config, x, ntuple(_ -> x, Val(width(config))))
     dxs = shadows(X)
-    if law isa Const
+    # a buffer constant at run time is its own shadow: it keeps the draws
+    if any(dx -> runtime_activity(config) && dx === x, dxs)
+    elseif law isa Const
         foreach(dx -> fill!(dx, zero(P)), dxs)
     else
         dps = map(FinancialMonteCarlo.params, shadows(law))
@@ -180,11 +196,12 @@ function EnzymeRules.augmented_primal(config::RevConfigWidth{1}, ::Const{typeof(
     x = X.val
     draw_subordinator!(x, law.val, mcBaseData.val)
     tape = law isa Active && X isa Duplicated ? saved(config, 2, x) : nothing
-    return AugmentedReturn(needs_primal(config) ? x : nothing, needs_shadow(config) ? shadow(X) : nothing, tape)
+    return AugmentedReturn(needs_primal(config) ? x : nothing, needs_shadow(config) ? X.dval : nothing, tape)
 end
 function EnzymeRules.reverse(config::RevConfigWidth{1}, ::Const{typeof(draw_subordinator!)}, ::Type{<:Annotation}, x, X::ArrayArg{Vector{P}}, law::LawArg{L}, mcBaseData::Annotation{<:MonteCarloConfiguration}) where {P <: IEEEFloat, Q <: IEEEFloat, L <: LawWithPartials{Q}}
-    law isa Active || return (X isa Const || fill!(X.dval, zero(P)); (nothing, nothing, nothing))
-    adjoints = X isa Const ? (zero(P), zero(P)) : draw_subordinator_adjoint!(X.dval, x, law.val)
+    dX = shadow(config, X)
+    law isa Active || return (isnothing(dX) || fill!(dX, zero(P)); (nothing, nothing, nothing))
+    adjoints = isnothing(dX) ? (zero(P), zero(P)) : draw_subordinator_adjoint!(dX, x, law.val)
     return (nothing, law_at(law.val, Q.(adjoints)...), nothing)
 end
 function EnzymeRules.augmented_primal(config::RevConfigWidth{1}, ::Const{typeof(draw_subordinator)}, ::Type{<:Annotation}, law::LawArg{L}, mcBaseData::Annotation{<:MonteCarloConfiguration}) where {Q <: IEEEFloat, L <: LawWithPartials{Q}}

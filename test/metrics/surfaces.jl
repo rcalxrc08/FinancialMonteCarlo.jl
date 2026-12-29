@@ -61,7 +61,7 @@ Adapt.adapt_storage(::ToFloat32, x::AbstractArray{Float64}) = Float32.(x)
             moved = adapt(ToFloat32(), surface)
             @test flatview(moved.K) isa Vector{Float32}
             @test moved.maturity_of === surface.maturity_of
-            @test moved.K.elem_ptr === surface.K.elem_ptr
+            @test FinancialMonteCarlo.maturity_offsets(moved.K) === FinancialMonteCarlo.maturity_offsets(surface.K)
             @test moved.T === surface.T
         end
     end

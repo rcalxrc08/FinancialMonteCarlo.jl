@@ -52,7 +52,7 @@ differentiate, so none of them goes through the regressions.
 
 - `EuropeanOptionSurface`, `BinaryEuropeanOptionSurface`, aliases of `OptionSurface <: AbstractSurface`: the smiles of
   several maturities, the strikes and the flags each one ArraysOfArrays `VectorOfVectors` (`flatview` is every quote,
-  `K[i]` the view of maturity `i`, `elem_ptr` the offsets), `maturity_of` the maturity of each quote. Validated once at
+  `K[i]` the view of maturity `i`, `maturity_offsets(K)` the offsets), `maturity_of` the maturity of each quote. Validated once at
   construction (maturities positive and strictly increasing, no empty maturity, the same offsets for strikes and flags,
   positive strikes).
 - `smile(surface, i)` is the smile of maturity `i` on views (no validation again), `smiles(surface)` all of them,

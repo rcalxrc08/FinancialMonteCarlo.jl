@@ -11,6 +11,10 @@ using FinancialMonteCarlo.ChainRulesCore: ChainRulesCore, NoTangent
         test_rrule(FinancialMonteCarlo.integral, ImpliedCurve([0.01, 0.03, 0.02, 0.05], [0.2, 0.5, 1.0, 2.0]), x)
         test_rrule(FinancialMonteCarlo.integral, ImpliedCurve([0.02], [1.0]), x)
     end
+    # at 0, a node of the first curve: the derivative in x is the value of the curve
+    @testset "integral of a curve at 0" for curve in (RateCurve([0.02, 0.03], [0.0, 1.0]), RateCurve([0.02, 0.03], [0.5, 1.0]))
+        @test last(ChainRulesCore.rrule(FinancialMonteCarlo.integral, curve, 0.0)[2](1.0)) == 0.02
+    end
     models = (BlackScholesProcess(sigma), HestonProcess(0.3, 0.2, 0.0, 1.5, -0.5, 0.04), LogNormalMixture((0.2, 0.3), (0.6,)), ShiftedProcess(LogNormalMixture((0.2, 0.3, 0.25), (0.4, 0.3)), 0.1), ShiftedProcess(BlackScholesProcess(sigma), 0.2), MultivariateBlackScholesProcess((0.2, 0.3), (0.4,)))
     @testset "with_parameters $(nameof(typeof(model)))" for model in models
         test_rrule(with_parameters, model, FinancialMonteCarlo.parameter_vector(get_parameters(model)) .* 1.01)

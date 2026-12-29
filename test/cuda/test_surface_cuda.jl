@@ -20,7 +20,7 @@ mc_cpu = FMC.with_mode(mc, FMC.SerialMode())
         @test flatview(gpu.K) isa CuVector{Float64}
         @test flatview(gpu.isCall) isa CuVector{Bool}
         @test gpu.maturity_of isa CuVector{Int}
-        @test gpu.K.elem_ptr isa Vector{Int} # the offsets stay on the host
+        @test FMC.maturity_offsets(gpu.K) isa Vector{Int} # the offsets stay on the host
         @test FMC.to_mode(gpu, FMC.SerialMode()).K == surface.K
         @test FMC.smile(gpu, 2).K isa CuVector{Float64} # a contiguous view of a CuArray is a CuArray on the same memory
         @test pointer(FMC.smile(gpu, 2).K) == pointer(flatview(gpu.K), 3)

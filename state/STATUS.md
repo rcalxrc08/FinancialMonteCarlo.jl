@@ -5,6 +5,9 @@ the index an agent reads first._ Updated: 2026-12-28
 
 ## Current focus
 
+Check of the package against the notes on automatic differentiation (2026-12-28, not released): the Enzyme rules under `set_runtime_activity` (`references/autodiff.md`), the derivative of the integral of a curve at 0
+(lost with DualNumbers, and with Zygote on a curve that starts at 0), and the offsets of a surface from the public functions of ArraysOfArrays (`maturity_offsets`), no longer from its fields.
+
 Documentation design (2026-12-28, merged after the author's review): the structure is Tutorials, Guides, Theory, Reference
 (`references/docs_design.md`); four theory pages with proofs; the bestiaries merged into Models and Payoffs, the overview and the portfolios manual into their
 tutorials. `delta` with its default bump is biased on discontinuous payoffs, as the pathwise derivatives (#74): the docs say to pass a wider one.

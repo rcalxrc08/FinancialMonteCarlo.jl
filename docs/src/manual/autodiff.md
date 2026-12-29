@@ -68,6 +68,8 @@ cache = Mooncake.prepare_gradient_cache(f, x0)   # builds the rule, slow the fir
 price, (_, grad) = Mooncake.value_and_gradient!!(cache, f, x0)
 ```
 
+`grad` belongs to the cache: the next call with it overwrites the array, so `copy` a gradient to keep it.
+
 The gradient agrees with `ForwardDiff.gradient(f, x0)` to machine precision. Building the rule
 takes a while (about a minute and a half for the call above), after which each gradient costs a
 few times a plain pricing; reverse mode pays off when there are many parameters.

@@ -33,6 +33,11 @@ using DualNumbers
         check_prices(model, und, rfCurve, mc_anti, standard_payoffs(), vg_ref; toll = 0.8)
         @test isfinite(pricer(model, und, rfCurve, MonteCarloConfiguration(Nsim, Nstep; sampling = SobolMC()), Forward(T)))
     end
+    # The derivative of the integral of a curve is its value, at 0 too: a dual number equal to 0 has a derivative
+    @testset "integral of a curve at 0" for curve in (RateCurve([0.02, 0.03], [0.0, 1.0]), RateCurve([0.02, 0.03], [0.5, 1.0]), ImpliedCurve([0.02, 0.03], [0.5, 1.0]))
+        integral = FinancialMonteCarlo.integral(curve, dual(0.0, 1.0))
+        @test realpart(integral) == 0 && epsilon(integral) == 0.02
+    end
     # A dual number is not a Real: max(::Dual, ::Float64) misses Base's promoting method, so the basket payoff took the
     # zero of the strike and returned a vector of abstract element type (#53)
     @testset "inferred basket payoff" begin
