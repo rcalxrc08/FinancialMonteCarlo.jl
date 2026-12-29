@@ -30,7 +30,7 @@ using DualNumbers, ForwardDiff, Statistics
             @test !isempty(sprint(show, x))
         end
         @test sprint(show, eu - eu) == "0"
-        # payoff `display`/`print` overloads
+        # payoff `display`/`print` paths use `show`
         for x in (fwd, fwd_dual)
             @test occursin("Forward", capture_stdout(() -> display(x)))
             @test occursin("Forward", capture_stdout(() -> print(x)))

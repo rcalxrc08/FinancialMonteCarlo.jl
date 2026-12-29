@@ -1,24 +1,14 @@
 ############### Display Function
 
-import Base.Multimedia.display;
-import Base.Multimedia.print;
-
-function print(p::Union{BaseProcess, AbstractPayoff})
-    fldnames = collect(fieldnames(typeof(p)))
-    Base.print(typeof(p), "(")
-    if (length(fldnames) > 0)
-        Base.print(fldnames[1], "=", getfield(p, fldnames[1]))
-        popfirst!(fldnames)
-        for name in fldnames
-            Base.print(",", name, "=", getfield(p, name))
-        end
+function Base.show(io::IO, p::Union{BaseProcess, AbstractPayoff})
+    params = get_parameters(p)
+    print(io, nameof(typeof(p)), "(")
+    for (i, name) in enumerate(keys(params))
+        i > 1 && print(io, ", ")
+        print(io, name, " = ")
+        show(io, getproperty(params, name))
     end
-    print(")")
-end
-
-function display(p::Union{BaseProcess, AbstractPayoff})
-    print(p)
-    println()
+    print(io, ")")
 end
 
 # Agnostic getters and setters, useful for testing and calibration
