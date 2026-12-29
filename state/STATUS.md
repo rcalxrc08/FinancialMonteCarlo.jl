@@ -5,7 +5,7 @@ the index an agent reads first._ Updated: 2026-12-28
 
 ## Current focus
 
-Check of the package against the notes on automatic differentiation (2026-12-28, not released): the Enzyme rules under `set_runtime_activity` (`references/autodiff.md`), the derivative of the integral of a curve at 0
+Check of the package against the notes on automatic differentiation (2026-12-28, released in 0.13.2 on 2026-12-29): the Enzyme rules under `set_runtime_activity` (`references/autodiff.md`), the derivative of the integral of a curve at 0
 (lost with DualNumbers, and with Zygote on a curve that starts at 0), and the offsets of a surface from the public functions of ArraysOfArrays (`maturity_offsets`), no longer from its fields.
 
 Documentation design (2026-12-28, merged after the author's review): the structure is Tutorials, Guides, Theory, Reference

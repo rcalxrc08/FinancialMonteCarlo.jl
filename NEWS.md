@@ -3,6 +3,16 @@
 Release notes of FinancialMonteCarlo.jl (sections: Breaking changes, New features, Performance, Bug fixes). Older
 releases: the GitHub releases page.
 
+## 0.13.2 (2026-12-29)
+
+### Bug fixes
+
+- With `set_runtime_activity`, the Enzyme rules gave a wrong gradient when an array was constant only at run time: the reverse rules added their adjoint to the array itself, and in the Heston simulation a constant
+  variance stopped the derivative of the paths.
+- The derivative of the integral of a curve at 0 was lost with DualNumbers, and with Zygote on a curve that starts at 0.
+
+The prices do not change.
+
 ## 0.13.1 (2026-12-28)
 
 ### Performance
