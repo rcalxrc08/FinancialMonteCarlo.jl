@@ -16,7 +16,7 @@ using FinancialToolbox: blsprice
         @test (new_model.model.σ, new_model.α) == (0.3, 0.1)
         @test_throws DimensionMismatch with_parameters(model, [0.3])
         @test_throws DomainError ShiftedProcess(BlackScholesProcess(sigma), 1.0)
-        @test occursin("ShiftedProcess", capture_stdout(() -> display(model)))
+        @test occursin("ShiftedProcess", sprint(show, MIME"text/plain"(), model))
     end
 
     @testset "displaced Black-Scholes against the formula" begin

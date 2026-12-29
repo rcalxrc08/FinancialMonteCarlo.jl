@@ -8,7 +8,7 @@ using Statistics: cor
 
     @testset "bivariate correlated Black-Scholes" begin
         model = MultivariateBlackScholesProcess(bs(), bs(), 0.4)
-        @test occursin("MultivariateBlackScholesProcess", capture_stdout(() -> display(model)))
+        @test occursin("MultivariateBlackScholesProcess", sprint(show, MIME"text/plain"(), model))
         market = ("ENJ", "ABPL") → (model, (und, und))
         @test abs(pricer(market, rfCurve, mc_small, ("ENJ", "ABPL") → eu_nd) - pricer(model, (und, und), rfCurve, mc_small, eu_nd)) < 1e-8
         # a basket and the payoffs of its components on the same paths: a position per subset of the components

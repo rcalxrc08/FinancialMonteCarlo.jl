@@ -15,7 +15,7 @@ using FinancialToolbox: blsprice
         @test FinancialMonteCarlo.parameter_vector(get_parameters(model)) == [0.15, 0.3, 0.5]
         @test with_parameters(model, (η = (0.2, 0.25), λ = (0.3,))).λ == (0.3,)
         @test with_parameters(model, [0.2, 0.25, 0.3]).η == (0.2, 0.25)
-        @test occursin("LogNormalMixture", capture_stdout(() -> display(model)))
+        @test occursin("LogNormalMixture", sprint(show, MIME"text/plain"(), model))
         @test_throws DomainError LogNormalMixture((-0.2, 0.2, 0.2), (0.1, 0.1))
         @test_throws DomainError LogNormalMixture((0.2, 0.2, 0.2), (-0.1, 0.1))
         @test_throws DomainError LogNormalMixture((0.2, 0.2, 0.2), (1.0, 1.0))

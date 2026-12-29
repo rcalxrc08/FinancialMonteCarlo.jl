@@ -45,7 +45,7 @@ end
     @test repr(heston) == heston_text
     @test repr("text/plain", heston) == heston_text
     @test sprint(print, heston) == heston_text
-    @test capture_stdout(() -> display(heston)) == heston_text * "\n"
+    @test sprint(show, MIME"text/plain"(), heston) == heston_text
 
     eu = EuropeanOption(T, K)
     eu_text = "EuropeanOption(T = 1.0, K = 100.0, isCall = true)"

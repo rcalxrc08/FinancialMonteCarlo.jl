@@ -18,7 +18,7 @@ end
 
     @testset "parameters" begin
         @test get_parameters(model) === (σ = σ_N,)
-        @test occursin("BachelierProcess", capture_stdout(() -> display(model)))
+        @test occursin("BachelierProcess", sprint(show, MIME"text/plain"(), model))
         @test_throws DomainError BachelierProcess(-σ_N)
     end
 
