@@ -166,6 +166,12 @@ plan = init(MidpointMethod(10_000), BlackScholesProcess(0.2), underlying, ZeroRa
 solve.(plan, [EuropeanOption(T, 100.0) for T in (0.5, 1.0)])
 ```
 
+A `EuropeanOptionSurface` is priced a maturity at a time by default. A method that is faster with all the quotes in one call
+adds a `pricer(model, underlying, zero_rate, method, surface::EuropeanOptionSurface)`, and `solve(plan, surface)` calls it: FinancialClosedForms.jl does so,
+with one broadcast for the surface, one kernel on the GPU. It returns a price for each quote, in the order of `flatview(surface.K)`; `surface.maturity_of`
+is the maturity of each. It computes the rates and the dividends of the maturities from the curves at every call: kept in the plan
+structure they would be constants for the AD back-ends, and `with_market` would keep the old ones.
+
 ## Automatic differentiation friendliness
 
 To keep dual numbers working:
