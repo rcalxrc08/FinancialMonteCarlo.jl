@@ -37,6 +37,24 @@ allocations_of_get(model) = @allocated get_parameters(model)
     @test_throws DomainError with_parameters(heston, (ρ = -1.5,))
 end
 
+@testset "model and payoff show paths" begin
+    heston = HestonProcess(0.3, 0.2, 0.0, 1.5, -0.7, 0.04)
+    heston_text = "HestonProcess(σ = 0.3, σ₀ = 0.2, λ = 0.0, κ = 1.5, ρ = -0.7, θ = 0.04)"
+    @test sprint(show, heston) == heston_text
+    @test string(heston) == heston_text
+    @test repr(heston) == heston_text
+    @test repr("text/plain", heston) == heston_text
+    @test sprint(print, heston) == heston_text
+    @test sprint(show, MIME"text/plain"(), heston) == heston_text
+
+    eu = EuropeanOption(T, K)
+    eu_text = "EuropeanOption(T = 1.0, K = 100.0, isCall = true)"
+    @test sprint(show, eu) == eu_text
+    @test string(eu) == eu_text
+    @test repr(eu) == eu_text
+    @test sprint(print, eu) == eu_text
+end
+
 @testset "get_parameters of payoffs" begin
     @test (@inferred get_parameters(EuropeanOption(T, K))) === (T = T, K = K, isCall = true)
     @test (@inferred FMC.parameter_vector(get_parameters(EuropeanOption(T, K)))) == [T, K, 1.0]

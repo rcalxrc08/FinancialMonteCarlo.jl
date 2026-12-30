@@ -9,7 +9,7 @@ include("../testutils.jl")
         m = with_parameters(m, [sigma])
         @test m.σ == sigma
         @test get_parameters(Forward(T)) === (T = T,)
-        @test occursin("BlackScholesProcess", capture_stdout(() -> display(m)))
+        @test occursin("BlackScholesProcess", sprint(show, MIME"text/plain"(), m))
         @test_throws DomainError BlackScholesProcess(-sigma)
     end
 

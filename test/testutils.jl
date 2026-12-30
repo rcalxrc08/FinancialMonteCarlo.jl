@@ -59,7 +59,7 @@ function check_prices(model, und, rfCurve, mc, payoffs, refs = (;); toll = 0.0)
     end
 end
 
-"Return what `f()` writes to stdout (the package's `display`/`print` overloads write there directly)."
+"Return what `f()` writes to stdout."
 function capture_stdout(f)
     mktemp() do path, io
         redirect_stdout(f, io)
