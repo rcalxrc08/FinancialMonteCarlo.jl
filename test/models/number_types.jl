@@ -1,7 +1,9 @@
 include("../testutils.jl")
-using FinancialMonteCarlo: BrownianMotion, GeometricBrownianMotion, SubordinatedBrownianMotion
+using FinancialMonteCarlo: StandardMC, BrownianMotion, GeometricBrownianMotion, SubordinatedBrownianMotion
 using ForwardDiff, Distributions
+using Random: MersenneTwister
 using ForwardDiff: Dual
+using FinancialToolbox.PrimalValues: innermost_value
 
 # The number type of the paths and of the prices is read from the types of the fields of the inputs (#147): a dual number in
 # any field reaches it, one level of dual numbers above another too, and it is inferred.
@@ -51,6 +53,17 @@ end
     @test typeof(@inferred zero_of(ShiftedProcess(KouProcess(0.2f0, 3.0f0, 0.3f0, 9.0f0, 5.0f0), 0.1f0), Underlying(100.0f0), ZeroRate(0.02f0))) === Float32
     # the parameters of the law of the subordinator do not count
     @test typeof(@inferred zero_of(SubordinatedBrownianMotion(0.2f0, 0.01f0, -0.03f0, Gamma(1.0, 0.2)))) === Float32
+end
+
+# The normals under dual numbers have the type of the value (D-038): on Float32 nothing is promoted, and the values of the paths are those of
+# the paths without derivatives. A generator of its own for each simulation, which does not reset it.
+@testset "Dual numbers on Float32: $name" for (name, model) in pairs((BlackScholes = x -> BlackScholesProcess(0.2f0 * x), Heston = x -> HestonProcess(0.2f0 * x, 0.2f0, 0.1f0, 1.5f0, -0.5f0, 0.04f0), Kou = x -> KouProcess(0.2f0 * x, 3.0f0, 0.3f0, 9.0f0, 5.0f0)))
+    for sampling in (StandardMC(), AntitheticMC(), SobolMC()), x in (Dual{:inner}(1.0f0, 1.0f0), Dual{:outer}(Dual{:inner}(1.0f0, 1.0f0), Dual{:inner}(0.0f0, 0.0f0)))
+        paths(y) = simulate(model(y), Underlying(100.0f0, 0.01f0), ZeroRate(0.02f0), MonteCarloConfiguration(Nsim_small, Nstep_small; sampling, rng = MersenneTwister(1)), 1.0f0)
+        dual_paths = paths(x)
+        @test eltype(dual_paths) === typeof(x)
+        @test maximum(abs, innermost_value.(dual_paths) ./ paths(1.0f0) .- 1) <= 1e-5
+    end
 end
 
 # A model of a user: no parameter for the number type, fields of any of the known kinds

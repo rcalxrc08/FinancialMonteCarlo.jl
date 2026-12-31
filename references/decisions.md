@@ -419,6 +419,13 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
 - **Consequences:** the payoffs on the path, and those that expire between two maturities, change on an implied curve; nothing changes for the others. `values` of such a curve are the quotes.
 - **Status:** active
 
+## D-038 (2026-12-31, FinancialCalibrator.jl#141) The draws under dual numbers have the type of the value
+
+- **Decision:** `get_rng_type` takes the type of `innermost_value`: `Float32` for a dual number, a series or a tracked real on `Float32`. It was `Float64` for every number that is not an `AbstractFloat`.
+- **Why:** a `Float64` normal promotes the arithmetic of a dual number on `Float32`, which is then rounded back into the paths. In VibratoMonteCarlo, which reads the type of its nodes from it, the derivatives of `PureLRM` on `Float32` inputs came out in `Float64`.
+- **Consequences:** the `Float32` derivatives use the random numbers of the `Float32` price, where they were those of the `Float64` one. `Float64` does not change.
+- **Status:** active
+
 ## Search visibility (2026-12-02)
 
 The docs set `canonical` to https://rcalxrc08.github.io/FinancialMonteCarlo.jl/stable/, so the versioned and unversioned copies of a page count as one for search
