@@ -3,6 +3,13 @@
 Release notes of FinancialMonteCarlo.jl (sections: Breaking changes, New features, Performance, Bug fixes). Older
 releases: the GitHub releases page.
 
+## 0.13.4 (2026-12-31)
+
+### Performance
+
+- Zygote on an `ImpliedCurve`: the partials of its integral are static vectors, no longer four arrays for each maturity and curve, which were most of the allocations of the gradient of a calibration with closed forms
+  (rcalxrc08/FinancialClosedForms.jl#27). The values do not change.
+
 ## 0.13.3 (2026-12-31)
 
 ### Performance
