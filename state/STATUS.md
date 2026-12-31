@@ -1,21 +1,18 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-12-31
+the index an agent reads first._ Updated: 2027-01-01
 
 ## Current focus
 
-FinancialCalibrator.jl#141 (2026-12-31, D-036, branch `claude/float32-exp-paths`): the exponential of the paths vectorizes. `Float32` simulations are faster than `Float64` ones.
+FinancialCalibrator.jl#141 (2027-01-01, D-036 to D-038, pull requests #174, #175 and #176, to release as 0.13.5): `Float32` simulations are faster than `Float64` ones. The exponential of the paths vectorizes, with a forward rule of Enzyme of its own; the
+normals of a `Float32` simulation are drawn by blocks (its paths change with the same seed); dual numbers on `Float32` draw `Float32` normals. What stays slow: #177.
 
 0.13.4 (2026-12-31): the partials of the integral of an `ImpliedCurve` (`integral_partials`) are `SVector`s, for the gradients of FinancialCalibrator with Zygote (rcalxrc08/FinancialClosedForms.jl#27).
 
 Open on the derivatives of the simulations: the intensity of the jumps of Kou and Merton (#171), and Heston with the Euler scheme at calibrated parameters (#55, the wrong sign in `σ`).
 
-FinancialCalibrator.jl#141 (2026-12-31, D-038, branch `claude/float32-dual-draws`): dual numbers on `Float32` draw `Float32` normals.
-
 0.13.3 (2026-12-31), #168: a reverse rule for the surfaces on the plan of a method (`references/autodiff.md`), for the gradients of FinancialCalibrator with Zygote.
-
-FinancialCalibrator.jl#141 (2026-12-31, D-037, branch `claude/float32-normal-draws`): the normals of a `Float32` simulation cost less than those of a `Float64` one plus a rounding; `Float32` paths change with the same seed.
 
 Check of the package against the notes on automatic differentiation (2026-12-28, released in 0.13.2 on 2026-12-29): the Enzyme rules under `set_runtime_activity` (`references/autodiff.md`), the derivative of the integral of a curve at 0
 (lost with DualNumbers, and with Zygote on a curve that starts at 0), and the offsets of a surface from the public functions of ArraysOfArrays (`maturity_offsets`), no longer from its fields.

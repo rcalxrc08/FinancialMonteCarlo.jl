@@ -425,7 +425,8 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
 - **Why:** Base's `exp` has branches, so the loop computed one number at a time: 4.0 ns in `Float64` and 4.6 in `Float32`, half of a Black-Scholes simulation, and no simulation was faster in `Float32`. The branch-free one takes
   1.2 and 0.4 ns (Xeon with AVX-512, one thread). The same function serves the paths of VibratoMonteCarlo (its D-016).
 - **`ivdep`:** the loop reads and writes `X`. LLVM checks at run time that what it reads and what it writes do not overlap, finds that they do, and takes the scalar loop: without `ivdep` the new `exp` gained nothing.
-- **Consequences:** the prices move by the last digits (one ulp per price of a path). No backend differentiates the approximation: dual numbers keep Base's `exp`, and `exp_paths!` has a rule in both modes of Mooncake and of Enzyme (forward since this change; both forward rules call `exp_paths_tangents!`). The step of the lognormal mixture has exponentials of its own, not touched here.
+- **Consequences:** the prices move by the last digits (one ulp per price of a path). No backend differentiates the approximation: dual numbers keep Base's `exp`, and `exp_paths!` has a rule in both modes of Mooncake and of Enzyme (forward since this change; both forward rules call `exp_paths_tangents!`). Without the forward rule of Enzyme the new `exp` made its forward mode up to 16% slower: in the code that Enzyme compiles the
+  loop does not vectorize. With it (i7-8550U, 10 000 paths, 30 steps, Black-Scholes, against 0.13.4): one direction 7.3 to 4.3 ms in `Float64` and 6.9 to 2.8 in `Float32`, three directions 9.3 to 6.4 and 8.3 to 4.0. The step of the lognormal mixture has exponentials of its own, not touched here.
 - **Status:** active
 
 ## D-037 (2026-12-31, FinancialCalibrator.jl#141) The normals of a `Float32` simulation are drawn in `Float64`, by blocks, and rounded
