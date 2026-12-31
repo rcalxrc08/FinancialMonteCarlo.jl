@@ -80,6 +80,20 @@ using Mooncake, ForwardDiff, Random
         end
     end
 
+    @testset "Float32: the normals drawn by blocks have a rule (D-037)" begin
+        x0 = Float32[S0, sigma, r, d]
+        @testset "$(nameof(typeof(sampling)))" for sampling in (FinancialMonteCarlo.StandardMC(), AntitheticMC())
+            config = MonteCarloConfiguration(200, Nstep_small; sampling)
+            f(x) = pricer(HestonProcess(0.5f0, x[2], 0.0f0, 2.0f0, -0.7f0, 0.04f0), Underlying(x[1], x[4]), ZeroRate(x[3]), config, EuropeanOption(1.0f0, 100.0f0))
+            g_ref = ForwardDiff.gradient(f, x0)
+            _, (_, g) = Mooncake.value_and_gradient!!(Mooncake.prepare_gradient_cache(f, x0), f, x0)
+            @test g isa Vector{Float32}
+            @test g ≈ g_ref rtol = 1e-3
+            forward = Mooncake.prepare_derivative_cache(f, x0)
+            @test [Mooncake.value_and_derivative!!(forward, (f, Mooncake.zero_tangent(f)), (x0, Float32.(1:4 .== i)))[2] for i = 1:4] ≈ g_ref rtol = 1e-3
+        end
+    end
+
     @testset "correlated Black-Scholes: a basket and a payoff of a component (#86)" begin
         # x = [S_1, σ_1, σ_2, ρ, r]: the correlated steps are one bm_step! per normal, so its rule covers them
         x0 = [S0, 0.2, 0.3, 0.5, r]

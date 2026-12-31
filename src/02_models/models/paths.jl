@@ -59,7 +59,20 @@ add_shift!(X, shift, μ, mcBaseData::AbstractMonteCarloConfiguration, T::Number)
 array_type(::AbstractMode) = Array
 draw_buffer(mcBaseData::MonteCarloConfiguration, numtype, N::Integer) = array_type(mcBaseData.mode){numtype}(undef, N)
 # The CUDA extension draws the normals of a CuArray from CURAND
-draw_normals!(Z, mcBaseData::MonteCarloConfiguration) = randn!(host_rng(mcBaseData), Z)
+draw_normals!(Z, mcBaseData::MonteCarloConfiguration) = fill_normals!(host_rng(mcBaseData), Z)
+fill_normals!(rng::Random.AbstractRNG, Z) = randn!(rng, Z)
+# Julia's randn! fills an Array{Float64} from the default generators with a method of its own, which draws all the random bits first, and any
+# other array one Float64 number at a time: the normals of a Float32 simulation took 1.4 times those of a Float64 one. Here they are drawn in
+# Float64 by blocks, which stay in the cache, and rounded (D-037).
+const NORMALS_BLOCK = 2048
+function fill_normals!(rng::Union{MersenneTwister, Xoshiro}, Z::Array{Float32})
+    block = Vector{Float64}(undef, min(length(Z), NORMALS_BLOCK))
+    for first = 1:NORMALS_BLOCK:length(Z)
+        n = min(length(Z) - first + 1, NORMALS_BLOCK)
+        copyto!(Z, first, randn!(rng, n == length(block) ? block : resize!(block, n)), 1, n)
+    end
+    return Z
+end
 # Scalar draws on the host (jump times and sizes). A draw carries no derivative, the parameters it is scaled by do: the
 # Enzyme extension marks these functions inactive, since Enzyme cannot analyse the scalar draws of the MersenneTwister.
 draw_uniform(mcBaseData::AbstractMonteCarloConfiguration) = rand(host_rng(mcBaseData))

@@ -1,6 +1,7 @@
 include("../testutils.jl")
 using FinancialMonteCarlo: BrownianMotion, GeometricBrownianMotion, SubordinatedBrownianMotion
 using ForwardDiff, Distributions
+using Random: MersenneTwister, Xoshiro
 using ForwardDiff: Dual
 
 # The number type of the paths and of the prices is read from the types of the fields of the inputs (#147): a dual number in
@@ -51,6 +52,21 @@ end
     @test typeof(@inferred zero_of(ShiftedProcess(KouProcess(0.2f0, 3.0f0, 0.3f0, 9.0f0, 5.0f0), 0.1f0), Underlying(100.0f0), ZeroRate(0.02f0))) === Float32
     # the parameters of the law of the subordinator do not count
     @test typeof(@inferred zero_of(SubordinatedBrownianMotion(0.2f0, 0.01f0, -0.03f0, Gamma(1.0, 0.2)))) === Float32
+end
+
+# The normals of a Float32 simulation (D-037): more paths than a block of them and not a multiple of it, antithetic too, and the same law. The
+# Brownian motion of one step is its normals; 4.5 standard errors.
+@testset "Float32 normals, $(nameof(typeof(rng))), $Nsim_ paths" for rng in (MersenneTwister(1), Xoshiro(1)), Nsim_ in (1, 2048, 5000, 100_000)
+    normals() = simulate(BrownianMotion(1.0f0, 0.0f0), MonteCarloConfiguration(Nsim_, 1; rng = copy(rng)), 1.0f0)[:, 2]
+    z = normals()
+    @test z isa Vector{Float32}
+    @test z == normals()
+    @test allunique(z) || Nsim_ > 5000
+    if Nsim_ >= 5000
+        moments = (sum(z), sum(abs2, z), sum(x -> x^3, z), sum(x -> x^4, z)) ./ Nsim_
+        errors = sqrt.((1, 2, 15, 96) ./ Nsim_)
+        @test all(abs.(moments .- (0, 1, 0, 3)) .<= 4.5 .* errors)
+    end
 end
 
 # A model of a user: no parameter for the number type, fields of any of the known kinds
