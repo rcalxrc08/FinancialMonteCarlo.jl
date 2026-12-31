@@ -419,6 +419,15 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
 - **Consequences:** the payoffs on the path, and those that expire between two maturities, change on an implied curve; nothing changes for the others. `values` of such a curve are the quotes.
 - **Status:** active
 
+## D-036 (2026-12-31, FinancialCalibrator.jl#141) The exponential of the paths is FinancialToolbox's branch-free one
+
+- **Decision:** on `Array`s of `Float32` and `Float64`, `exp_paths!` is a loop over `BranchFreeMath.exp`, `@simd ivdep`. Any other array or number type keeps the broadcast of `exp`.
+- **Why:** Base's `exp` has branches, so the loop computed one number at a time: 4.0 ns in `Float64` and 4.6 in `Float32`, half of a Black-Scholes simulation, and no simulation was faster in `Float32`. The branch-free one takes
+  1.2 and 0.4 ns (Xeon with AVX-512, one thread). The same function serves the paths of VibratoMonteCarlo (its D-016).
+- **`ivdep`:** the loop reads and writes `X`. LLVM checks at run time that what it reads and what it writes do not overlap, finds that they do, and takes the scalar loop: without `ivdep` the new `exp` gained nothing.
+- **Consequences:** the prices move by the last digits (one ulp per price of a path). The forward rule of Mooncake calls the kernel for its value. The step of the lognormal mixture has exponentials of its own, not touched here.
+- **Status:** active
+
 ## Search visibility (2026-12-02)
 
 The docs set `canonical` to https://rcalxrc08.github.io/FinancialMonteCarlo.jl/stable/, so the versioned and unversioned copies of a page count as one for search

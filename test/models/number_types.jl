@@ -1,6 +1,7 @@
 include("../testutils.jl")
 using FinancialMonteCarlo: BrownianMotion, GeometricBrownianMotion, SubordinatedBrownianMotion
 using ForwardDiff, Distributions
+using Random: MersenneTwister
 using ForwardDiff: Dual
 
 # The number type of the paths and of the prices is read from the types of the fields of the inputs (#147): a dual number in
@@ -51,6 +52,17 @@ end
     @test typeof(@inferred zero_of(ShiftedProcess(KouProcess(0.2f0, 3.0f0, 0.3f0, 9.0f0, 5.0f0), 0.1f0), Underlying(100.0f0), ZeroRate(0.02f0))) === Float32
     # the parameters of the law of the subordinator do not count
     @test typeof(@inferred zero_of(SubordinatedBrownianMotion(0.2f0, 0.01f0, -0.03f0, Gamma(1.0, 0.2)))) === Float32
+end
+
+# The exponential of the paths on the host (D-036) against that of Base: Black-Scholes without rates is the exponential of a Brownian motion. A
+# generator of its own for each simulation, which does not reset it.
+@testset "The exponential of the paths, $F" for F in (Float32, Float64)
+    σ = F(0.2)
+    config() = MonteCarloConfiguration(Nsim_small, Nstep_small; rng = MersenneTwister(1))
+    log_paths = simulate(BrownianMotion(σ, -σ^2 / 2), config(), F(1))
+    paths = simulate(BlackScholesProcess(σ), Underlying(F(100), zero(F)), ZeroRate(zero(F)), config(), F(1))
+    @test paths isa Matrix{F}
+    @test maximum(abs, paths ./ (100 .* exp.(log_paths)) .- 1) <= 4 * eps(F)
 end
 
 # A model of a user: no parameter for the number type, fields of any of the known kinds

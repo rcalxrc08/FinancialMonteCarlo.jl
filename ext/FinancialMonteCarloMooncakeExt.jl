@@ -76,7 +76,7 @@ end
 @muladd function Mooncake.frule!!(::Dual{typeof(exp_paths!)}, X::Dual{<:Array{P}}, S0::Dual{P}) where {P <: IEEEFloat}
     x, dx = arrayify(X)
     s0, ds0 = primal(S0), tangent(S0)
-    @. x = exp(x)
+    exp_paths!(x, one(s0)) # the exp of the kernel
     @. dx = (ds0 + s0 * dx) * x
     x .*= s0
     return zero_dual(nothing)

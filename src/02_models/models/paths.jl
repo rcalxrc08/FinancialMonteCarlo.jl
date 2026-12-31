@@ -1,4 +1,5 @@
 using Sobol, StatsFuns
+using FinancialToolbox: BranchFreeMath
 
 # What the simulate! methods share, so that one body covers antithetic variates, constant and curve rates, and the
 # devices: step_drifts handles the rates, path_sides the antithetic variates, and the arrays come from the mode
@@ -33,6 +34,15 @@ end
 # The prices from the log returns, in place: X = S0 exp(X)
 function exp_paths!(X, S0)
     @. X = S0 * exp(X)
+    return nothing
+end
+# On the host: Base's exp has branches, so that the loop computed one number at a time, half of a Black-Scholes simulation, and as slow in
+# Float32 as in Float64. FinancialToolbox's exp has none (D-036). ivdep: X is read and written in place, and without it LLVM finds that the two
+# overlap and takes the scalar loop.
+function exp_paths!(X::Array{T}, S0) where {T <: Union{Float32, Float64}}
+    @inbounds @simd ivdep for i in eachindex(X)
+        X[i] = S0 * BranchFreeMath.exp(X[i])
+    end
     return nothing
 end
 

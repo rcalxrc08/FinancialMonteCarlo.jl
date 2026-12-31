@@ -5,6 +5,8 @@ the index an agent reads first._ Updated: 2026-12-31
 
 ## Current focus
 
+FinancialCalibrator.jl#141 (2026-12-31, D-036, branch `claude/float32-exp-paths`): the exponential of the paths vectorizes. `Float32` simulations are faster than `Float64` ones.
+
 0.13.3 (2026-12-31), #168: a reverse rule for the surfaces on the plan of a method (`references/autodiff.md`), for the gradients of FinancialCalibrator with Zygote.
 
 Check of the package against the notes on automatic differentiation (2026-12-28, released in 0.13.2 on 2026-12-29): the Enzyme rules under `set_runtime_activity` (`references/autodiff.md`), the derivative of the integral of a curve at 0
