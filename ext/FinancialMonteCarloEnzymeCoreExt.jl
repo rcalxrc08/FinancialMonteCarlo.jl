@@ -4,7 +4,7 @@ using FinancialMonteCarlo
 using EnzymeCore: EnzymeRules, Annotation, Const, Active, Duplicated, BatchDuplicated
 using EnzymeCore.EnzymeRules: FwdConfig, RevConfigWidth, AugmentedReturn, overwritten, needs_primal, needs_shadow, runtime_activity, width
 using FinancialMonteCarlo: bm_step!, exp_paths!, affine_carry!, add_carry!, heston_step!, lnm_step!
-using FinancialMonteCarlo: add_jump_sizes!, add_jump_sizes_adjoint!, bm_step_adjoint!, exp_paths_adjoint!, affine_carry_adjoint!, add_carry_adjoint!, heston_step_adjoint!, lnm_step_adjoint!
+using FinancialMonteCarlo: add_jump_sizes!, add_jump_sizes_adjoint!, bm_step_adjoint!, exp_paths_adjoint!, exp_paths_tangents!, affine_carry_adjoint!, add_carry_adjoint!, heston_step_adjoint!, lnm_step_adjoint!
 using FinancialMonteCarlo: Distribution, LawWithPartials, UNKNOWN_DERIVATIVE, check_argument, unknown_derivative, MonteCarloConfiguration, draw_adjoint, draw_partials, draw_subordinator, draw_subordinator!, draw_subordinator_adjoint!, law_at, @muladd
 
 # The constants for differentiation of the package: they run in the forward pass, and their results have no shadow. The list,
@@ -22,8 +22,8 @@ EnzymeRules.inactive_type(::Type{<:FinancialMonteCarlo.JumpRecord}) = true
 EnzymeRules.inactive_type(::Type{<:FinancialMonteCarlo.AbstractPlanStructure}) = true
 
 # Reverse rules for the kernels of the paths, on arrays of floats: the adjoints in closed form of adjoints.jl, instead of
-# Enzyme's caching of every value the broadcasts overwrite. Forward mode has no rule: Enzyme differentiates the kernels
-# themselves, which is already fast.
+# Enzyme's caching of every value the broadcasts overwrite. Forward mode has a rule for exp_paths! only, so that the approximation
+# of its exp is not differentiated: Enzyme differentiates the other kernels themselves, which is already fast.
 #
 # Anatomy of a rule, for a kernel f!(Y, X, p) that writes Y from the arrays X and the scalars p:
 # - The arguments come annotated: an array is `Duplicated` (its value `.val` and its shadow `.dval`, the buffer of its
@@ -53,6 +53,9 @@ scalar(::Const, v) = nothing
 saved(config, k, x) = (VERSION < v"1.11" || overwritten(config)[k]) ? copy(x) : x
 const ArrayArg{T} = Union{Const{<:T}, Duplicated{<:T}}
 const ScalarArg{P} = Union{Const{P}, Active{P}}
+# Enzyme compiles a rule, and what it calls, with its own pipeline, where the loops do not vectorize: a kernel is called through a dynamic
+# dispatch, compiled by Julia (as in FinancialToolbox's extension)
+natively!(f!::F, args::Vararg{Any, N}) where {F, N} = Base.inferencebarrier(f!)(args...)::Nothing
 
 # bm_step!: dest = src + drift + s Z. Tape: the normals (only needed for the adjoint of s), copied if redrawn later.
 function EnzymeRules.augmented_primal(config::RevConfigWidth{1}, ::Const{typeof(bm_step!)}, ::Type{<:Const}, dest::ArrayArg{FloatVector{P}}, src::ArrayArg{FloatVector{P}}, drift::ScalarArg{P}, s::ScalarArg{P}, Z::ArrayArg{Vector{P}}) where {P <: IEEEFloat}
@@ -80,6 +83,16 @@ function EnzymeRules.reverse(config::RevConfigWidth{1}, ::Const{typeof(exp_paths
     x_old, x_new = tape
     ds0 = exp_paths_adjoint!(dX, x_new, x_old, S0.val)
     return (nothing, scalar(S0, ds0))
+end
+# Forward, any number of directions.
+function EnzymeRules.forward(config::FwdConfig, ::Const{typeof(exp_paths!)}, ::Type{<:Annotation}, X::Annotation{<:Array{P}}, S0::Annotation{P}) where {P <: IEEEFloat}
+    if X isa Const
+        exp_paths!(X.val, S0.val)
+    else
+        dS0s = S0 isa Const ? ntuple(_ -> zero(P), Val(width(config))) : shadows(S0)
+        natively!(exp_paths_tangents!, X.val, S0.val, shadows(X), dS0s)
+    end
+    return nothing
 end
 
 # affine_carry!: X = (a + X) c by column (Bachelier), in place. Tape: the old X (the adjoint of c reads it) and c.

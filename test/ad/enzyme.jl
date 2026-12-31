@@ -78,6 +78,20 @@ using Enzyme, ForwardDiff, Random
         end
     end
 
+    @testset "forward mode: the rule of exp_paths!, one direction and runtime activity (D-036)" begin
+        # the spot and the volatility active in turn, the other one constant, in both types
+        @testset "$P" for (P, rtol) in ((Float64, 1e-10), (Float32, 1.0f-3))
+            config = MonteCarloConfiguration(200, Nstep_small; rng = Xoshiro())
+            f(s0, σ) = pricer(BlackScholesProcess(σ), Underlying(s0, P(d)), ZeroRate(P(r)), config, EuropeanOption(P(T), P(K)))
+            s0, σ = P(S0), P(sigma)
+            delta, vega = ForwardDiff.derivative(s -> f(s, σ), s0), ForwardDiff.derivative(v -> f(s0, v), σ)
+            for mode in (Enzyme.Forward, Enzyme.set_runtime_activity(Enzyme.Forward))
+                @test Enzyme.autodiff(mode, Enzyme.Const(f), Enzyme.Duplicated(s0, one(P)), Enzyme.Const(σ))[1] ≈ delta rtol = rtol
+                @test Enzyme.autodiff(mode, Enzyme.Const(f), Enzyme.Const(s0), Enzyme.Duplicated(σ, one(P)))[1] ≈ vega rtol = rtol
+            end
+        end
+    end
+
     @testset "Float32: the normals drawn by blocks have a rule (D-037)" begin
         x0 = Float32[S0, sigma, r, d]
         @testset "$(nameof(typeof(sampling)))" for sampling in (FinancialMonteCarlo.StandardMC(), AntitheticMC())

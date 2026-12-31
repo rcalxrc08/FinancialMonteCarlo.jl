@@ -4,7 +4,7 @@ using FinancialMonteCarlo, Mooncake
 using Mooncake: @zero_derivative, @is_primitive, MinimalCtx, CoDual, Dual, NoRData, RData, primal, tangent, arrayify, zero_fcodual, zero_dual, zero_rdata
 using FinancialMonteCarlo: bm_step!, exp_paths!, affine_carry!, add_carry!, heston_step!, heston_log_step, heston_variance_step, lnm_step!, lnm_euler, path_range
 using FinancialMonteCarlo: SobolSeq, next_sobol_point!
-using FinancialMonteCarlo: add_jump_sizes!, add_jump_sizes_adjoint!, bm_step_adjoint!, exp_paths_adjoint!, affine_carry_adjoint!, add_carry_adjoint!, heston_step_adjoint!, lnm_step_adjoint!, lnm_variance_and_partials
+using FinancialMonteCarlo: add_jump_sizes!, add_jump_sizes_adjoint!, bm_step_adjoint!, exp_paths_adjoint!, exp_paths_tangents!, affine_carry_adjoint!, add_carry_adjoint!, heston_step_adjoint!, lnm_step_adjoint!, lnm_variance_and_partials
 using FinancialMonteCarlo: Distribution, LawWithPartials, UNKNOWN_DERIVATIVE, check_argument, draw!, draw_normals!, unknown_derivative, MonteCarloConfiguration, draw_adjoint, draw_partials, draw_subordinator, draw_subordinator!, draw_subordinator_adjoint!
 using MuladdMacro: @muladd
 
@@ -73,12 +73,9 @@ end
 # exp_paths!: X = S0 exp(X), in place. Forward: dY = (dS0 + S0 dX) exp(X). Reverse: the log paths are saved; the
 # adjoint needs the new values (still in X when the pullback runs) and the old ones only if S0 = 0.
 @is_primitive MinimalCtx Tuple{typeof(exp_paths!), Array{P}, P} where {P <: IEEEFloat}
-@muladd function Mooncake.frule!!(::Dual{typeof(exp_paths!)}, X::Dual{<:Array{P}}, S0::Dual{P}) where {P <: IEEEFloat}
+function Mooncake.frule!!(::Dual{typeof(exp_paths!)}, X::Dual{<:Array{P}}, S0::Dual{P}) where {P <: IEEEFloat}
     x, dx = arrayify(X)
-    s0, ds0 = primal(S0), tangent(S0)
-    exp_paths!(x, one(s0)) # the exp of the kernel
-    @. dx = (ds0 + s0 * dx) * x
-    x .*= s0
+    exp_paths_tangents!(x, primal(S0), (dx,), (tangent(S0),))
     return zero_dual(nothing)
 end
 function Mooncake.rrule!!(::CoDual{typeof(exp_paths!)}, X::CoDual{<:Array{P}}, S0::CoDual{P}) where {P <: IEEEFloat}

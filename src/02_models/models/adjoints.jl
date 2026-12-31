@@ -48,6 +48,17 @@ function exp_paths_adjoint!(dx, x_new, x_old, s0)
     dx .*= x_new
     return ds0
 end
+# The forward mode, for the rules of both backends: ẏ = (Ṡ0 + S0 ẋ) exp(x) in every direction, each in the array of its ẋ, then
+# y = S0 exp(x). One exp per path for all the directions, that of the kernel. An array constant at run time is its own
+# tangent (Enzyme, runtime activity): it is not a tangent, and it is not written.
+@muladd function exp_paths_tangents!(X, S0, dXs, dS0s)
+    exp_paths!(X, one(S0))
+    foreach(dXs, dS0s) do dX, dS0
+        dX === X || @. dX = (dS0 + S0 * dX) * X
+    end
+    X .*= S0
+    return nothing
+end
 
 # affine_carry!: the paths of Bachelier, in place, y_ij = (a + x_ij) c_j, with x the arithmetic Brownian motion, a = S0 and
 # c_j = e^{∫₀^{t_j} (r - d)} the carry factor of the column j.
