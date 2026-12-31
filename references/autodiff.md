@@ -91,7 +91,7 @@ first rule build is slow (~2 min in `test/ad/mooncake.jl`).
   `RateCurve`/`ImpliedCurve`, `integral`, the underlyings. FinancialCalibrator differentiates its `vol_errors` through them
   with Zygote (#80, reopened).
 - Four `ChainRulesCore.rrule`s of single functions: `integral(::NodeCurve, ::Number)` (closed-form partials in
-  `integral_partials`, `curves.jl`: trapezoid weights, `value_at`, the times; 483 → 4 μs on the DAX curve) and
+  `integral_partials`, `curves.jl`: trapezoid weights, `value_at`, the times; 483 → 4 μs on the DAX curve; static vectors for an `ImpliedCurve`) and
   `with_parameters` (`io_utils.jl`: the tangent of the returned model read back in `get_parameters` order by the
   generated `parameter_tangent_values`, `LogNormalMixture` and `ShiftedProcess` methods; the rule is on the vector
   method, the one optimizers call, the `NamedTuple` method has none; the underlying's tangent passed
