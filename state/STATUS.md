@@ -5,9 +5,13 @@ the index an agent reads first._ Updated: 2026-12-31
 
 ## Current focus
 
-FinancialCalibrator.jl#141 (2026-12-31, D-037, branch `claude/float32-normal-draws`): the normals of a `Float32` simulation cost less than those of a `Float64` one plus a rounding; `Float32` paths change with the same seed.
+0.13.4 (2026-12-31): the partials of the integral of an `ImpliedCurve` (`integral_partials`) are `SVector`s, for the gradients of FinancialCalibrator with Zygote (rcalxrc08/FinancialClosedForms.jl#27).
+
+Open on the derivatives of the simulations: the intensity of the jumps of Kou and Merton (#171), and Heston with the Euler scheme at calibrated parameters (#55, the wrong sign in `σ`).
 
 0.13.3 (2026-12-31), #168: a reverse rule for the surfaces on the plan of a method (`references/autodiff.md`), for the gradients of FinancialCalibrator with Zygote.
+
+FinancialCalibrator.jl#141 (2026-12-31, D-037, branch `claude/float32-normal-draws`): the normals of a `Float32` simulation cost less than those of a `Float64` one plus a rounding; `Float32` paths change with the same seed.
 
 Check of the package against the notes on automatic differentiation (2026-12-28, released in 0.13.2 on 2026-12-29): the Enzyme rules under `set_runtime_activity` (`references/autodiff.md`), the derivative of the integral of a curve at 0
 (lost with DualNumbers, and with Zygote on a curve that starts at 0), and the offsets of a surface from the public functions of ArraysOfArrays (`maturity_offsets`), no longer from its fields.

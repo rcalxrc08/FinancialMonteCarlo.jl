@@ -219,16 +219,14 @@ end
 function integral_partials(curve::ImpliedCurve{N}, x::Number) where {N}
     T, r = curve.times, curve.values
     FT = typeof(zero(eltype(T)) * zero(eltype(r)) * zero(x))
-    dT, dr, i = zeros(FT, N), zeros(FT, N), quote_index(curve, x)
+    i = quote_index(curve, x)
     f = convert(FT, forward_rate(curve, i))
-    if i == 1
-        dr[1] = x
-    else
-        w = (x - T[i-1]) / (T[i] - T[i-1])
-        dr[i-1], dr[i] = (1 - w) * T[i-1], w * T[i]
-        dT[i-1], dT[i] = (1 - w) * (r[i-1] - f), w * (r[i] - f)
-    end
-    return dT, dr, f
+    # static, as the nodes: a gradient calls this once per maturity and curve, and four vectors each were most of its allocations
+    none = zero(SVector{N, FT})
+    i == 1 && return none, Base.setindex(none, x, 1), f
+    w = (x - T[i-1]) / (T[i] - T[i-1])
+    around(before, after) = Base.setindex(Base.setindex(none, before, i - 1), after, i)
+    return around((1 - w) * (r[i-1] - f), w * (r[i] - f)), around((1 - w) * T[i-1], w * T[i]), f
 end
 function ChainRulesCore.rrule(::typeof(integral), curve::NodeCurve{N}, x::Number) where {N}
     function integral_pullback(Δ)
