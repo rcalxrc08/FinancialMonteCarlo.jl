@@ -3,6 +3,13 @@
 Release notes of FinancialMonteCarlo.jl (sections: Breaking changes, New features, Performance, Bug fixes). Older
 releases: the GitHub releases page.
 
+## 0.13.3 (2026-12-31)
+
+### Performance
+
+- Zygote on a surface priced on the plan of a method, as those of FinancialFFT: one reverse rule for all the maturities (#168). The gradient of a surface of DAX options with FinancialFFT's COS method is 22% faster
+  (Heston, 1.07 to 0.84 ms). The prices and the other backends do not change.
+
 ## 0.13.2 (2026-12-29)
 
 ### Bug fixes
