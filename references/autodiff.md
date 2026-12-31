@@ -90,7 +90,7 @@ first rule build is slow (~2 min in `test/ad/mooncake.jl`).
 - The simulations are not meant for Zygote, but the structs are: model constructors, `with_parameters`,
   `RateCurve`/`ImpliedCurve`, `integral`, the underlyings. FinancialCalibrator differentiates its `vol_errors` through them
   with Zygote (#80, reopened).
-- Three `ChainRulesCore.rrule`s (the only ones in `src/`): `integral(::NodeCurve, ::Number)` (closed-form partials in
+- Four `ChainRulesCore.rrule`s of single functions: `integral(::NodeCurve, ::Number)` (closed-form partials in
   `integral_partials`, `curves.jl`: trapezoid weights, `value_at`, the times; 483 → 4 μs on the DAX curve) and
   `with_parameters` (`io_utils.jl`: the tangent of the returned model read back in `get_parameters` order by the
   generated `parameter_tangent_values`, `LogNormalMixture` and `ShiftedProcess` methods; the rule is on the vector
@@ -103,6 +103,9 @@ first rule build is slow (~2 min in `test/ad/mooncake.jl`).
   in `test/ad/chain_rules.jl` (the integral not on a node, where it has a kink); Mooncake and Enzyme differentiate a
   curve built from vectors inside the function to ForwardDiff to 1e-10 (`test/ad/mooncake.jl`, `test/ad/enzyme.jl`).
   #80 closed 2026-12-09: the pieces it measured are within 1-2× of ForwardDiff.
+- A fifth rule (#168, 2026-12-31), `smile_prices` in `plan.jl`: a surface on the plan of a method. Zygote traced the loop over the maturities, and each smile taken out of the surface cost a cotangent of the size of the
+  surface, added to the others, although nobody asks for the derivative in the strikes. The rule takes the pullback of each maturity from the backend (`rrule_via_ad`) and adds the cotangents once. Tested by
+  `test/ad/zygote.jl`, on the method with a plan of its own of `test/plan_method.jl`. Only for a backend that reads ChainRules with a configuration; Mooncake and Enzyme do not.
 - #85: every `@ignore_derivatives` block costs ~11 μs under Zygote 0.7.18 (its closure, Zygote#1753), ~2.5 μs under
   0.7.19, against nothing measurable for a `@non_differentiable` function. All 111 blocks replaced (2026-11-23, Zygote
   0.7.19, i7-8550U, gradient, BenchmarkTools minimum, master against the branch in interleaved processes, two rounds):

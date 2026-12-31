@@ -85,6 +85,23 @@ function smile_prices(model, und, zero_rate, method, structure, values, surface,
     return prices
 end
 smile_prices(model, und, zero_rate, method, structure, values, surface, ::AbstractArray) = reduce(vcat, [vec(plan_price(model, und, zero_rate, method, structure, values, smile(surface, i))) for i in eachindex(maturities(surface))])
+# Reverse rule for Zygote (#168): the pullback of each maturity by the backend, and their cotangents added once. In the traced loop each smile taken out of the surface costs
+# a cotangent of the size of the surface, added to those of the others, and each vcat one of all the prices so far.
+smile_prices_of(model, und, zero_rate, method, structure, values, smile_) = vec(plan_price(model, und, zero_rate, method, structure, values, smile_))
+function ChainRulesCore.rrule(config::RuleConfig{>:HasReverseMode}, ::typeof(smile_prices), model, und, zero_rate, method, structure, values, surface, ::AbstractArray)
+    parts = [ChainRulesCore.rrule_via_ad(config, smile_prices_of, model, und, zero_rate, method, structure, values, smile_) for smile_ in smiles(surface)]
+    offsets = maturity_offsets(surface.K)
+    function smile_prices_pullback(Δ)
+        dy = unthunk(Δ)
+        cotangents = [last(part)(dy[(offsets[i]-first(offsets)+1):(offsets[i+1]-first(offsets))]) for (i, part) in enumerate(parts)]
+        total(k) = sum(c -> unthunk(c[k]), cotangents)
+        # one value for each maturity, or no derivative
+        each(f) = (x = [unthunk(f(unthunk(c[8]))) for c in cotangents]; eltype(x) <: AbstractZero ? ZeroTangent() : x)
+        dsurface = Tangent{typeof(surface)}(; T = each(c -> c.T), K = each(c -> c.K))
+        return NoTangent(), total(2), total(3), total(4), total(5), total(6), total(7), dsurface, NoTangent()
+    end
+    return reduce(vcat, map(first, parts)), smile_prices_pullback
+end
 
 """
     FinancialMonteCarlo.widen!(plan, payoffs)
