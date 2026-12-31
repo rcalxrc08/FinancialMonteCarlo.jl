@@ -23,7 +23,7 @@ _The harness, the shared data, reference values, durations._ (Layer 3 reference.
   `BS_PUT_REF`: the forward, European and binary European entries are the closed forms of FinancialToolbox,
   `blsprice`/`blsbin`, the American, barrier and Asian ones hard-coded estimates), `standard_payoffs()` and
   `check_prices(model, rfCurve, mc, payoffs, refs; toll)` (one testset per payoff: compares with `refs` when present,
-  otherwise checks the price is finite). `capture_stdout` tests the package's `display`/`print` overloads.
+  otherwise checks the price is finite). `capture_stdout` tests what `print` writes to stdout.
 - `test/models/barrier_closed_form.jl` checks the four single barriers against `blsdownout`/`blsdownin`/`blsupout`/
   `blsupin` of FinancialToolbox ≥ 0.8.1 with the Broadie-Glasserman-Kou shift of the barrier for discrete monitoring,
   and records the bias of their pathwise delta as `@test_broken` (#74).

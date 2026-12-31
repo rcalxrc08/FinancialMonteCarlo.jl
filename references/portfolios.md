@@ -17,8 +17,8 @@ _`Position`, `MarketDataSet`, `Portfolio`._ (Layer 3 reference.)
   (`@set mcConfig.reseed = false`), so the underlyings are independent (#38); `positions_on` gives each multivariate
   model its positions per subset of components (`compute_indices(n)`: the nonempty subsets of `1:n` by size, then
   lexicographically).
-- Printing is `show(io, ::MIME"text/plain", ...)`, no `display` override; `capture_stdout` in the tests checks the
-  overloads that write to stdout.
+- Printing is `show(io, ::MIME"text/plain", ...)`, no `display` or `print` override (a model and a payoff: `show(io, x)` in `io_utils.jl`, #142); `capture_stdout` in
+  the tests checks what `print` writes to stdout.
 - A `Position`, a `Portfolio` or a `Vector{AbstractPayoff}` holds abstract types, so their prices are not inferred.
 - Open: #65 (Enzyme on a Position with legs of different payoff types), #82 (arrays of payoffs and positions price a
   maturity off the time grid at the nearest node).
