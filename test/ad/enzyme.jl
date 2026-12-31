@@ -79,15 +79,16 @@ using Enzyme, ForwardDiff, Random
     end
 
     @testset "forward mode: the rule of exp_paths!, one direction and runtime activity (D-036)" begin
-        # the spot and the volatility active in turn, the other one constant, in both types
+        # the spot, the volatility and the strike active in turn, the others constant, in both types: the paths have no derivative in the strike
         @testset "$P" for (P, rtol) in ((Float64, 1e-10), (Float32, 1.0f-3))
             config = MonteCarloConfiguration(200, Nstep_small; rng = Xoshiro())
-            f(s0, σ) = pricer(BlackScholesProcess(σ), Underlying(s0, P(d)), ZeroRate(P(r)), config, EuropeanOption(P(T), P(K)))
-            s0, σ = P(S0), P(sigma)
-            delta, vega = ForwardDiff.derivative(s -> f(s, σ), s0), ForwardDiff.derivative(v -> f(s0, v), σ)
+            f(s0, σ, k) = pricer(BlackScholesProcess(σ), Underlying(s0, P(d)), ZeroRate(P(r)), config, EuropeanOption(P(T), k))
+            s0, σ, k = P(S0), P(sigma), P(K)
+            delta, vega, in_strike = ForwardDiff.derivative(s -> f(s, σ, k), s0), ForwardDiff.derivative(v -> f(s0, v, k), σ), ForwardDiff.derivative(x -> f(s0, σ, x), k)
             for mode in (Enzyme.Forward, Enzyme.set_runtime_activity(Enzyme.Forward))
-                @test Enzyme.autodiff(mode, Enzyme.Const(f), Enzyme.Duplicated(s0, one(P)), Enzyme.Const(σ))[1] ≈ delta rtol = rtol
-                @test Enzyme.autodiff(mode, Enzyme.Const(f), Enzyme.Const(s0), Enzyme.Duplicated(σ, one(P)))[1] ≈ vega rtol = rtol
+                @test Enzyme.autodiff(mode, Enzyme.Const(f), Enzyme.Duplicated(s0, one(P)), Enzyme.Const(σ), Enzyme.Const(k))[1] ≈ delta rtol = rtol
+                @test Enzyme.autodiff(mode, Enzyme.Const(f), Enzyme.Const(s0), Enzyme.Duplicated(σ, one(P)), Enzyme.Const(k))[1] ≈ vega rtol = rtol
+                @test Enzyme.autodiff(mode, Enzyme.Const(f), Enzyme.Const(s0), Enzyme.Const(σ), Enzyme.Duplicated(k, one(P)))[1] ≈ in_strike rtol = rtol
             end
         end
     end

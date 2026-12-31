@@ -84,14 +84,11 @@ function EnzymeRules.reverse(config::RevConfigWidth{1}, ::Const{typeof(exp_paths
     ds0 = exp_paths_adjoint!(dX, x_new, x_old, S0.val)
     return (nothing, scalar(S0, ds0))
 end
-# Forward, any number of directions.
+# Forward, any number of directions; none for constant paths.
 function EnzymeRules.forward(config::FwdConfig, ::Const{typeof(exp_paths!)}, ::Type{<:Annotation}, X::Annotation{<:Array{P}}, S0::Annotation{P}) where {P <: IEEEFloat}
-    if X isa Const
-        exp_paths!(X.val, S0.val)
-    else
-        dS0s = S0 isa Const ? ntuple(_ -> zero(P), Val(width(config))) : shadows(S0)
-        natively!(exp_paths_tangents!, X.val, S0.val, shadows(X), dS0s)
-    end
+    dXs = X isa Const ? () : shadows(X)
+    dS0s = S0 isa Const ? ntuple(_ -> zero(P), Val(width(config))) : shadows(S0)
+    natively!(exp_paths_tangents!, X.val, S0.val, dXs, dS0s)
     return nothing
 end
 
