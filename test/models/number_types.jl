@@ -1,7 +1,7 @@
 include("../testutils.jl")
 using FinancialMonteCarlo: BrownianMotion, GeometricBrownianMotion, SubordinatedBrownianMotion
 using ForwardDiff, Distributions
-using Random: MersenneTwister
+using Random: MersenneTwister, Xoshiro
 using ForwardDiff: Dual
 
 # The number type of the paths and of the prices is read from the types of the fields of the inputs (#147): a dual number in
@@ -63,6 +63,20 @@ end
     paths = simulate(BlackScholesProcess(σ), Underlying(F(100), zero(F)), ZeroRate(zero(F)), config(), F(1))
     @test paths isa Matrix{F}
     @test maximum(abs, paths ./ (100 .* exp.(log_paths)) .- 1) <= 4 * eps(F)
+
+# The normals of a Float32 simulation (D-037): more paths than a block of them and not a multiple of it, antithetic too, and the same law. The
+# Brownian motion of one step is its normals; 4.5 standard errors.
+@testset "Float32 normals, $(nameof(typeof(rng))), $Nsim_ paths" for rng in (MersenneTwister(1), Xoshiro(1)), Nsim_ in (1, 2048, 5000, 100_000)
+    normals() = simulate(BrownianMotion(1.0f0, 0.0f0), MonteCarloConfiguration(Nsim_, 1; rng = copy(rng)), 1.0f0)[:, 2]
+    z = normals()
+    @test z isa Vector{Float32}
+    @test z == normals()
+    @test allunique(z) || Nsim_ > 5000
+    if Nsim_ >= 5000
+        moments = (sum(z), sum(abs2, z), sum(x -> x^3, z), sum(x -> x^4, z)) ./ Nsim_
+        errors = sqrt.((1, 2, 15, 96) ./ Nsim_)
+        @test all(abs.(moments .- (0, 1, 0, 3)) .<= 4.5 .* errors)
+    end
 end
 
 # A model of a user: no parameter for the number type, fields of any of the known kinds
