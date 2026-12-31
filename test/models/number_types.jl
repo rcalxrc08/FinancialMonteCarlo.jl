@@ -64,6 +64,7 @@ end
     paths = simulate(BlackScholesProcess(σ), Underlying(F(100), zero(F)), ZeroRate(zero(F)), config(), F(1))
     @test paths isa Matrix{F}
     @test maximum(abs, paths ./ (100 .* exp.(log_paths)) .- 1) <= 4 * eps(F)
+end
 
 # The normals of a Float32 simulation (D-037): more paths than a block of them and not a multiple of it, antithetic too, and the same law. The
 # Brownian motion of one step is its normals; 4.5 standard errors.
@@ -77,6 +78,8 @@ end
         moments = (sum(z), sum(abs2, z), sum(x -> x^3, z), sum(x -> x^4, z)) ./ Nsim_
         errors = sqrt.((1, 2, 15, 96) ./ Nsim_)
         @test all(abs.(moments .- (0, 1, 0, 3)) .<= 4.5 .* errors)
+    end
+end
 
 # The normals under dual numbers have the type of the value (D-038): on Float32 nothing is promoted, and the values of the paths are those of
 # the paths without derivatives. A generator of its own for each simulation, which does not reset it.

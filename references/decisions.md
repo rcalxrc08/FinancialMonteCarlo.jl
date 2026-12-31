@@ -426,6 +426,7 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   1.2 and 0.4 ns (Xeon with AVX-512, one thread). The same function serves the paths of VibratoMonteCarlo (its D-016).
 - **`ivdep`:** the loop reads and writes `X`. LLVM checks at run time that what it reads and what it writes do not overlap, finds that they do, and takes the scalar loop: without `ivdep` the new `exp` gained nothing.
 - **Consequences:** the prices move by the last digits (one ulp per price of a path). The forward rule of Mooncake calls the kernel for its value. The step of the lognormal mixture has exponentials of its own, not touched here.
+- **Status:** active
 
 ## D-037 (2026-12-31, FinancialCalibrator.jl#141) The normals of a `Float32` simulation are drawn in `Float64`, by blocks, and rounded
 
@@ -434,6 +435,7 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   `Float32`, now 2.0. A buffer as long as the array was slower (2.5): it leaves the cache.
 - **Reverse mode:** Mooncake has a rule for the draw, without a derivative: traced, the loop over the blocks made the `Float32` gradient of a call twice as slow. Enzyme differentiates the loop. An `inactive` rule there is wrong in forward mode: it leaves the shadow of the buffer as it was allocated.
 - **Consequences:** the `Float32` paths change with the same seed, as from a change of the generator. The `Float64` ones do not. Upstream, a method of `randn!` for `Array{Float32}` would make this one useless.
+- **Status:** active
 
 ## D-038 (2026-12-31, FinancialCalibrator.jl#141) The draws under dual numbers have the type of the value
 
