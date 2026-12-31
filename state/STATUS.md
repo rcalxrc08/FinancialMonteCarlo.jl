@@ -11,6 +11,8 @@ FinancialCalibrator.jl#141 (2026-12-31, D-036, branch `claude/float32-exp-paths`
 
 Open on the derivatives of the simulations: the intensity of the jumps of Kou and Merton (#171), and Heston with the Euler scheme at calibrated parameters (#55, the wrong sign in `σ`).
 
+FinancialCalibrator.jl#141 (2026-12-31, D-038, branch `claude/float32-dual-draws`): dual numbers on `Float32` draw `Float32` normals.
+
 0.13.3 (2026-12-31), #168: a reverse rule for the surfaces on the plan of a method (`references/autodiff.md`), for the gradients of FinancialCalibrator with Zygote.
 
 FinancialCalibrator.jl#141 (2026-12-31, D-037, branch `claude/float32-normal-draws`): the normals of a `Float32` simulation cost less than those of a `Float64` one plus a rounding; `Float32` paths change with the same seed.
