@@ -1,11 +1,11 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2027-01-01
+the index an agent reads first._ Updated: 2027-01-02
 
 ## Current focus
 
-#181 (2027-01-01): an SDE with jumps was priced too low. The StochasticDiffEq extension reads every path at the dates of the grid, and no longer by position, since the solver saves the state at the jumps too.
+0.13.6 (2027-01-02, LocalRegistry), #181: an SDE with jumps was priced too low. The StochasticDiffEq extension reads every path at the dates of the grid, and no longer by position, since the solver saves the state at the jumps too.
 
 FinancialCalibrator.jl#141 (2027-01-01, D-036 to D-038, 0.13.5, LocalRegistry; pull requests #174, #175 and #176): `Float32` simulations are faster than `Float64` ones. The exponential of the paths vectorizes, with a forward rule of Enzyme of its own; the
 normals of a `Float32` simulation are drawn by blocks (its paths change with the same seed); dual numbers on `Float32` draw `Float32` normals. What stays slow: #177.

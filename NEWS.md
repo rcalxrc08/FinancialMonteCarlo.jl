@@ -3,6 +3,12 @@
 Release notes of FinancialMonteCarlo.jl (sections: Breaking changes, New features, Performance, Bug fixes). Older
 releases: the GitHub releases page.
 
+## 0.13.6 (2027-01-02)
+
+- **Fixed:** a stochastic differential equation with jumps (`MonteCarloDiffEqModel` with a `JumpProblem` or a callback) was priced too low: the paths were read by position, and the
+  solver adds points at every jump (#181). They are now read at the dates of the grid. Without jumps nothing changes.
+- The documentation is new: a page for each task, the models with their parameters, and the theory with its references.
+
 ## 0.13.5 (2027-01-01)
 
 ### Performance
