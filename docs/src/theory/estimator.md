@@ -1,15 +1,6 @@
-```@raw html
-<div class="fc-page-head">
-<p class="fc-kicker"><span>Theory</span> The error, and how to make it smaller</p>
-```
-
 # The Monte Carlo estimator
 
 The price is an expectation, and the estimate is an average over ``N`` simulated paths. This page gives its error, the variance that each sampling leaves, and the variance of a sensitivity computed by bumping an input.
-
-```@raw html
-</div>
-```
 
 ## The error of an average
 
@@ -28,7 +19,7 @@ Let ``Y = D_T\, Φ(\text{path})`` be the discounted payoff of one path, with var
 [`variance`](@ref) returns ``\hat s_N^2``, the variance per path, and [`confinter`](@ref) the interval ``P_N \pm q\, \hat s_N / \sqrt N``, with ``q`` the quantile of the Student distribution with ``N - 1`` degrees of freedom, which is the normal one for all
 practical ``N``. The error does not depend on the number of time steps or of assets, and halving it takes four times the paths. The samplings below work on ``s`` instead.
 
-The interval measures the statistical error only. The error of an Euler scheme or of a barrier seen on a grid stays the same when ``N`` grows ([From a model to its paths](@ref)).
+The interval measures the statistical error only. The error of an Euler scheme or of a barrier seen on a grid stays the same when ``N`` grows ([From a model to its paths](schemes.md)).
 
 ## Antithetic variates
 
@@ -122,7 +113,7 @@ reduction(payoff) = variance_with(controlled, payoff) / variance_with(plain, pay
 ```
 
 where ``D^*_N`` is the star discrepancy of the points. The rate is close to ``1/N`` in place of ``1/\sqrt N``. The dimension ``m`` is the number of normals of a path, one per time step (two for Heston, and the uniforms of the jumps for Kou and Merton), so the gain is
-largest with few steps: a European option on a model that is exact on the grid needs one. The payoffs of finance are not always of bounded variation, so the bound is a guide: the plot in [Getting started](@ref) measures the rate for a call.
+largest with few steps: a European option on a model that is exact on the grid needs one. The payoffs of finance are not always of bounded variation, so the bound is a guide: the plot in [the tutorial](../tutorials/getting_started.md#Reduce-the-error) measures the rate for a call.
 
 The points depend on each other, so ``\hat s_N^2`` says nothing on the error: with `SobolMC`, [`variance`](@ref) and [`confinter`](@ref) are not error estimates.
 
