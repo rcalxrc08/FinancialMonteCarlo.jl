@@ -38,15 +38,12 @@ function jump!(integrator)
 end
 
 sde = SDEProblem(log_drift, log_diffusion, 0.0, (0.0, T))
-jumps = JumpProblem(sde, Direct(), ConstantRateJump(intensity, jump!);
-    save_positions = (false, false))
+jumps = JumpProblem(sde, Direct(), ConstantRateJump(intensity, jump!))
 model = FinancialMonteCarlo.MonteCarloDiffEqModel(EnsembleProblem(jumps), x -> S0 * exp(x))
-many_steps = MonteCarloConfiguration(10_000, 300)
-pricer(model, Underlying(S0, d), ZeroRate(r), many_steps, EuropeanOption(T, 100.0))
+pricer(model, Underlying(S0, d), ZeroRate(r), mc, EuropeanOption(T, 100.0))
 ```
 
-!!! warning "With jumps, use hundreds of time steps and `save_positions = (false, false)`"
-    The solver adds a step at each jump, and the package then reads the paths at dates that are a little too early. The price comes out too low: by 10% in this example with 30 steps and without `save_positions`. Compare a European option with a price that you know before you use such a model. If the model is [in the list](models.md), take it from there.
+The solver adds a step at each jump, and the package reads the path at the dates of the configuration. If the model is [in the list](models.md), take it from there: it is faster.
 
 Take the random numbers of a jump from `get_rng(integrator)`, as here. Then the price depends only on the seed of the configuration.
 
