@@ -1,4 +1,5 @@
 using Sobol, StatsFuns
+using FinancialToolbox: BranchFreeMath
 
 # What the simulate! methods share, so that one body covers antithetic variates, constant and curve rates, and the
 # devices: step_drifts handles the rates, path_sides the antithetic variates, and the arrays come from the mode
@@ -35,6 +36,15 @@ function exp_paths!(X, S0)
     @. X = S0 * exp(X)
     return nothing
 end
+# On the host: Base's exp has branches, so that the loop computed one number at a time, half of a Black-Scholes simulation, and as slow in
+# Float32 as in Float64. FinancialToolbox's exp has none (D-036). ivdep: X is read and written in place, and without it LLVM finds that the two
+# overlap and takes the scalar loop.
+function exp_paths!(X::Array{T}, S0) where {T <: Union{Float32, Float64}}
+    @inbounds @simd ivdep for i in eachindex(X)
+        X[i] = S0 * BranchFreeMath.exp(X[i])
+    end
+    return nothing
+end
 
 # The carry factors e^{∫₀ᵗ μ} at the Nstep + 1 times of the grid, one per column of the paths, on the device of the mode:
 # the growth of the forward, used by the models defined around it (Bachelier, the shifted models)
@@ -59,7 +69,20 @@ add_shift!(X, shift, μ, mcBaseData::AbstractMonteCarloConfiguration, T::Number)
 array_type(::AbstractMode) = Array
 draw_buffer(mcBaseData::MonteCarloConfiguration, numtype, N::Integer) = array_type(mcBaseData.mode){numtype}(undef, N)
 # The CUDA extension draws the normals of a CuArray from CURAND
-draw_normals!(Z, mcBaseData::MonteCarloConfiguration) = randn!(host_rng(mcBaseData), Z)
+draw_normals!(Z, mcBaseData::MonteCarloConfiguration) = fill_normals!(host_rng(mcBaseData), Z)
+fill_normals!(rng::Random.AbstractRNG, Z) = randn!(rng, Z)
+# Julia's randn! fills an Array{Float64} from the default generators with a method of its own, which draws all the random bits first, and any
+# other array one Float64 number at a time: the normals of a Float32 simulation took 1.4 times those of a Float64 one. Here they are drawn in
+# Float64 by blocks, which stay in the cache, and rounded (D-037).
+const NORMALS_BLOCK = 2048
+function fill_normals!(rng::Union{MersenneTwister, Xoshiro}, Z::Array{Float32})
+    block = Vector{Float64}(undef, min(length(Z), NORMALS_BLOCK))
+    for first = 1:NORMALS_BLOCK:length(Z)
+        n = min(length(Z) - first + 1, NORMALS_BLOCK)
+        copyto!(Z, first, randn!(rng, n == length(block) ? block : resize!(block, n)), 1, n)
+    end
+    return Z
+end
 # Scalar draws on the host (jump times and sizes). A draw carries no derivative, the parameters it is scaled by do: the
 # Enzyme extension marks these functions inactive, since Enzyme cannot analyse the scalar draws of the MersenneTwister.
 draw_uniform(mcBaseData::AbstractMonteCarloConfiguration) = rand(host_rng(mcBaseData))

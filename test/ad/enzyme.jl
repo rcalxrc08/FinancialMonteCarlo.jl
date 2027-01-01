@@ -78,6 +78,32 @@ using Enzyme, ForwardDiff, Random
         end
     end
 
+    @testset "forward mode: the rule of exp_paths!, one direction and runtime activity (D-036)" begin
+        # the spot, the volatility and the strike active in turn, the others constant, in both types: the paths have no derivative in the strike
+        @testset "$P" for (P, rtol) in ((Float64, 1e-10), (Float32, 1.0f-3))
+            config = MonteCarloConfiguration(200, Nstep_small; rng = Xoshiro())
+            f(s0, σ, k) = pricer(BlackScholesProcess(σ), Underlying(s0, P(d)), ZeroRate(P(r)), config, EuropeanOption(P(T), k))
+            s0, σ, k = P(S0), P(sigma), P(K)
+            delta, vega, in_strike = ForwardDiff.derivative(s -> f(s, σ, k), s0), ForwardDiff.derivative(v -> f(s0, v, k), σ), ForwardDiff.derivative(x -> f(s0, σ, x), k)
+            for mode in (Enzyme.Forward, Enzyme.set_runtime_activity(Enzyme.Forward))
+                @test Enzyme.autodiff(mode, Enzyme.Const(f), Enzyme.Duplicated(s0, one(P)), Enzyme.Const(σ), Enzyme.Const(k))[1] ≈ delta rtol = rtol
+                @test Enzyme.autodiff(mode, Enzyme.Const(f), Enzyme.Const(s0), Enzyme.Duplicated(σ, one(P)), Enzyme.Const(k))[1] ≈ vega rtol = rtol
+                @test Enzyme.autodiff(mode, Enzyme.Const(f), Enzyme.Const(s0), Enzyme.Const(σ), Enzyme.Duplicated(k, one(P)))[1] ≈ in_strike rtol = rtol
+            end
+        end
+    end
+
+    @testset "Float32: the normals drawn by blocks have a rule (D-037)" begin
+        x0 = Float32[S0, sigma, r, d]
+        @testset "$(nameof(typeof(sampling)))" for sampling in (FinancialMonteCarlo.StandardMC(), AntitheticMC())
+            config = MonteCarloConfiguration(200, Nstep_small; sampling)
+            f(x) = pricer(HestonProcess(0.5f0, x[2], 0.0f0, 2.0f0, -0.7f0, 0.04f0), Underlying(x[1], x[4]), ZeroRate(x[3]), config, EuropeanOption(1.0f0, 100.0f0))
+            g_ref = ForwardDiff.gradient(f, x0)
+            @test Enzyme.gradient(Enzyme.Reverse, Enzyme.Const(f), x0)[1] ≈ g_ref rtol = 1e-3
+            @test collect(Enzyme.gradient(Enzyme.Forward, Enzyme.Const(f), x0)[1]) ≈ g_ref rtol = 1e-3
+        end
+    end
+
     @testset "correlated Black-Scholes: a basket and a payoff of a component (#86)" begin
         # x = [S_1, σ_1, σ_2, ρ, r]: the correlated steps are one bm_step! per normal, so its rule covers them
         x0 = [S0, 0.2, 0.3, 0.5, r]

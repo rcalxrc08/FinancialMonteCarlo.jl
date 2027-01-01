@@ -30,7 +30,8 @@ AD (ForwardDiff, ReverseDiff, Mooncake, Enzyme, DualNumbers, TaylorSeries, Hyper
   the kernel overwrote, return the scalar derivatives).
 - The Mooncake extension gives each a `rrule!!` (saving and restoring what it overwrites, as Mooncake's own in-place
   rules) and a `frule!!`; the EnzymeCore extension an `augmented_primal`/`reverse` (tape: the values the adjoint reads,
-  copied when `overwritten(config)` says so; Enzyme's forward mode differentiates the kernels themselves). The rules are
+  copied when `overwritten(config)` says so; Enzyme's forward mode differentiates the kernels themselves, except `exp_paths!`,
+  which has a forward rule: no backend differentiates the approximation of its `exp`, D-036). The rules are
   for arrays of `Float16/32/64` only; dual numbers and the GPU go through the generic broadcasts. Without them Mooncake
   records every element of every broadcast and Enzyme caches every overwritten value: Mooncake reverse on Heston and the
   lognormal mixture was 3-7 times the price.

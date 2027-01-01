@@ -419,6 +419,32 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
 - **Consequences:** the payoffs on the path, and those that expire between two maturities, change on an implied curve; nothing changes for the others. `values` of such a curve are the quotes.
 - **Status:** active
 
+## D-036 (2026-12-31, FinancialCalibrator.jl#141) The exponential of the paths is FinancialToolbox's branch-free one
+
+- **Decision:** on `Array`s of `Float32` and `Float64`, `exp_paths!` is a loop over `BranchFreeMath.exp`, `@simd ivdep`. Any other array or number type keeps the broadcast of `exp`.
+- **Why:** Base's `exp` has branches, so the loop computed one number at a time: 4.0 ns in `Float64` and 4.6 in `Float32`, half of a Black-Scholes simulation, and no simulation was faster in `Float32`. The branch-free one takes
+  1.2 and 0.4 ns (Xeon with AVX-512, one thread). The same function serves the paths of VibratoMonteCarlo (its D-016).
+- **`ivdep`:** the loop reads and writes `X`. LLVM checks at run time that what it reads and what it writes do not overlap, finds that they do, and takes the scalar loop: without `ivdep` the new `exp` gained nothing.
+- **Consequences:** the prices move by the last digits (one ulp per price of a path). No backend differentiates the approximation: dual numbers keep Base's `exp`, and `exp_paths!` has a rule in both modes of Mooncake and of Enzyme (forward since this change; both forward rules call `exp_paths_tangents!`). Without the forward rule of Enzyme the new `exp` made its forward mode up to 16% slower: in the code that Enzyme compiles the
+  loop does not vectorize. With it (i7-8550U, 10 000 paths, 30 steps, Black-Scholes, against 0.13.4): one direction 7.3 to 4.3 ms in `Float64` and 6.9 to 2.8 in `Float32`, three directions 9.3 to 6.4 and 8.3 to 4.0. The step of the lognormal mixture has exponentials of its own, not touched here.
+- **Status:** active
+
+## D-037 (2026-12-31, FinancialCalibrator.jl#141) The normals of a `Float32` simulation are drawn in `Float64`, by blocks, and rounded
+
+- **Decision:** `draw_normals!` on an `Array{Float32}` with a `MersenneTwister` or a `Xoshiro` draws blocks of 2048 `Float64` normals and rounds them. Other arrays and generators keep `randn!`.
+- **Why:** `randn!` of Julia has a method for `Array{Float64}` that draws all the random bits at once; on any other array it draws one `Float64` number at a time and converts it. 10 000 normals took 1.8 ns each in `Float64`, 2.4 to 3.1 in
+  `Float32`, now 2.0. A buffer as long as the array was slower (2.5): it leaves the cache.
+- **Reverse mode:** Mooncake has a rule for the draw, without a derivative: traced, the loop over the blocks made the `Float32` gradient of a call twice as slow. Enzyme differentiates the loop. An `inactive` rule there is wrong in forward mode: it leaves the shadow of the buffer as it was allocated.
+- **Consequences:** the `Float32` paths change with the same seed, as from a change of the generator. The `Float64` ones do not. Upstream, a method of `randn!` for `Array{Float32}` would make this one useless.
+- **Status:** active
+
+## D-038 (2026-12-31, FinancialCalibrator.jl#141) The draws under dual numbers have the type of the value
+
+- **Decision:** `get_rng_type` takes the type of `innermost_value`: `Float32` for a dual number, a series or a tracked real on `Float32`. It was `Float64` for every number that is not an `AbstractFloat`.
+- **Why:** a `Float64` normal promotes the arithmetic of a dual number on `Float32`, which is then rounded back into the paths. In VibratoMonteCarlo, which reads the type of its nodes from it, the derivatives of `PureLRM` on `Float32` inputs came out in `Float64`.
+- **Consequences:** the `Float32` derivatives use the random numbers of the `Float32` price, where they were those of the `Float64` one. `Float64` does not change.
+- **Status:** active
+
 ## Search visibility (2026-12-02)
 
 The docs set `canonical` to https://rcalxrc08.github.io/FinancialMonteCarlo.jl/stable/, so the versioned and unversioned copies of a page count as one for search
