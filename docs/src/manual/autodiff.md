@@ -91,7 +91,9 @@ using Enzyme
 gradient = Enzyme.gradient(Enzyme.Reverse, Enzyme.Const(price), x)[1]
 ```
 
-If you get an `EnzymeRuntimeActivityError`, use `Enzyme.set_runtime_activity(Enzyme.Reverse)` in place of `Enzyme.Reverse`. It happens with a [combination](payoffs.md#Combinations) of different contracts, with `SobolMC` and the default generator, and with Julia 1.10.
+If you get an `EnzymeRuntimeActivityError`, use `Enzyme.set_runtime_activity(Enzyme.Reverse)` in place of `Enzyme.Reverse`. It happens with `SobolMC` and the default generator, and with Julia 1.10.
+
+Enzyme cannot differentiate a [combination](payoffs.md#Combinations) of contracts of different types, such as a European and an Asian option. Price them one by one and add the prices, or use ForwardDiff.
 
 ## [The random time of Variance Gamma and NIG](@id subordinator_derivatives)
 
