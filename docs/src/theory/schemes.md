@@ -1,16 +1,7 @@
-```@raw html
-<div class="fc-page-head">
-<p class="fc-kicker"><span>Theory</span> What is exact, and what depends on the time step</p>
-```
-
 # From a model to its paths
 
 The paths live on the grid ``t_k = k\,T/n``, ``k = 0, \dots, n``. For most models of the package their law on the grid is exactly the one of the model, for any ``n``, so a European payoff needs one step. Two models need an Euler scheme, whose error
 goes to zero as the steps grow. And a payoff that looks at the whole path sees only the grid.
-
-```@raw html
-</div>
-```
 
 ## Exact simulation
 
@@ -30,7 +21,7 @@ The rates and the dividends enter through their integral over the step, which is
 
 - **Black-Scholes**: ``σ\sqrt{T/n}\, Z``, with ``Z`` a standard normal.
 - **Bachelier**: the price itself is ``S_{t_k} = e^{\int_0^{t_k} μ_s\,ds} (S_0 + σ W_{t_k})``, with ``W`` drawn in the same way.
-- **Merton and Kou**: the normal of the diffusion plus the jumps of the step ([Jumps](@ref)).
+- **Merton and Kou**: the normal of the diffusion plus the jumps of the step ([Jumps](#Jumps)).
 - **Variance Gamma and Normal Inverse Gaussian**: ``θ\,Δτ + σ\sqrt{Δτ}\,Z``, with ``Δτ`` the increment of the subordinator over the step, gamma or inverse Gaussian, and ``Z`` independent of it. Given ``Δτ`` this is the law of ``θ\,Δτ + σ W_{Δτ}``.
 - **Correlated Black-Scholes**: the vector ``C Z``, with ``C C^\top = ρ`` the Cholesky factorisation and ``Z`` a vector of independent normals: its covariance is ``C\, \mathbb{E}(Z Z^\top)\, C^\top = ρ``.
 
@@ -142,7 +133,7 @@ v_{k+1} = \max\left(v_k + κ^*(θ^* - v_k)\, h + σ\sqrt{v_k h}\, \left(ρ Z_{k+
 This is why the scheme is written for the logarithm of the price: an Euler step on ``S`` could give a negative one. The variance of ``X_T``, and with it the smile, still depends on ``h``. For smooth coefficients the error of a European price is proportional to ``h``. Two
 cases are worse:
 
-- **Heston when ``2κθ < σ^2``** (the Feller condition fails): the variance reaches zero, where ``\sqrt v`` is not smooth, and the floor lifts its mean. The bias fades slowly with ``h``, see [#55](https://github.com/rcalxrc08/FinancialMonteCarlo.jl/issues/55).
+- **Heston when ``2κθ < σ^2``** (the Feller condition fails): the variance reaches zero, where ``\sqrt v`` is not smooth, and the floor lifts its mean. The bias fades slowly with ``h``, and can reach 10% of the price.
 - **A mixture of very different volatilities**: ``σ(t, x)`` changes sharply with ``x`` near ``t = 0``, over a distance that shrinks with ``\sqrt t``.
 
 The remedy in both is more steps. The price of a call against the closed form of the mixture:
@@ -194,4 +185,4 @@ corrected = blsdownout(S0, K, r, T, σ, d, H * exp(-0.5826 * σ * sqrt(T / n)))
 
 **Averages.** ``A_T = \frac{1}{n+1} \sum_k S_{t_k}`` is the contract itself when the fixings are on the grid, and an approximation of ``\frac1T \int_0^T S_t\,dt`` otherwise.
 
-**Early exercise.** An American option is priced as a Bermudan with an exercise date at every step, see [Early exercise by regression](@ref).
+**Early exercise.** An American option is priced as a Bermudan with an exercise date at every step, see [Early exercise by regression](early_exercise.md).

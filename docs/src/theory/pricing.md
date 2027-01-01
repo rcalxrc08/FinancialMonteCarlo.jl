@@ -1,16 +1,7 @@
-```@raw html
-<div class="fc-page-head">
-<p class="fc-kicker"><span>Theory</span> The law under which every model is simulated</p>
-```
-
 # Models and martingales
 
 A model is simulated under the risk neutral measure: the price of the asset, with its dividends reinvested and discounted, has to be a martingale. This page derives the drift that makes it one in every model of the package, and the closed forms that
 follow for the mixture, the shifted models and the exchange option.
-
-```@raw html
-</div>
-```
 
 ## The price as an expectation
 
@@ -73,15 +64,22 @@ In the models of this family the log return is a drift plus a Lévy process ``L`
 
     With a constant ``c`` in place of ``ψ(1)`` the same computation gives ``M_s\, e^{(ψ(1) - c)(t - s)}``, which is ``M_s`` only for ``c = ψ(1)``.
 
-The exponents of the models of the package:
+This is ``L_t`` in each model of the package, with ``G`` a gamma and ``I`` an inverse Gaussian random time:
 
-| Model | ``L_t`` | ``ψ(1)`` | Finite when |
-|:--|:--|:--|:--|
-| Black-Scholes | ``σ W_t`` | ``\frac{σ^2}{2}`` | always |
-| Merton | ``σ W_t + \sum_{i \le N_t} Y_i``, ``Y`` normal | ``\frac{σ^2}{2} + λ\left(e^{μ_J + σ_J^2/2} - 1\right)`` | always |
-| Kou | ``σ W_t + \sum_{i \le N_t} Y_i``, ``Y`` double exponential | ``\frac{σ^2}{2} + λ\left(\frac{p}{λ_+ - 1} - \frac{1 - p}{λ_- + 1}\right)`` | ``λ_+ > 1`` |
-| Variance Gamma | ``θ G_t + σ W_{G_t}``, ``G`` gamma | ``-\frac{1}{κ} \log\left(1 - θκ - \frac{σ^2 κ}{2}\right)`` | ``θκ + \frac{σ^2 κ}{2} < 1`` |
-| Normal Inverse Gaussian | ``θ I_t + σ W_{I_t}``, ``I`` inverse Gaussian | ``\frac{1}{κ}\left(1 - \sqrt{1 - 2θκ - σ^2 κ}\right)`` | ``2θκ + σ^2 κ \le 1`` |
+- Black–Scholes: ``σ W_t``
+- Merton and Kou: ``σ W_t + \sum_{i \le N_t} Y_i``, with ``Y`` normal or double exponential
+- Variance Gamma: ``θ G_t + σ W_{G_t}``
+- Normal Inverse Gaussian: ``θ I_t + σ W_{I_t}``
+
+Their exponents at 1 are:
+
+| Model | ``ψ(1)`` | Finite when |
+|:--|:--|:--|
+| Black-Scholes | ``\frac{σ^2}{2}`` | always |
+| Merton | ``\frac{σ^2}{2} + λ\left(e^{μ_J + σ_J^2/2} - 1\right)`` | always |
+| Kou | ``\frac{σ^2}{2} + λ\left(\frac{p}{λ_+ - 1} - \frac{1 - p}{λ_- + 1}\right)`` | ``λ_+ > 1`` |
+| Variance Gamma | ``-\frac{1}{κ} \log\left(1 - θκ - \frac{σ^2 κ}{2}\right)`` | ``θκ + \frac{σ^2 κ}{2} < 1`` |
+| Normal Inverse Gaussian | ``\frac{1}{κ}\left(1 - \sqrt{1 - 2θκ - σ^2 κ}\right)`` | ``2θκ + σ^2 κ \le 1`` |
 
 The last column is what the constructors check, with a `DomainError` when it fails: without it the forward is infinite and there is no risk neutral drift.
 
@@ -110,12 +108,12 @@ The last column is what the constructors check, with a `DomainError` when it fai
 
     A gamma subordinator of mean ``t`` and variance ``κt`` has ``ψ_G(v) = -\frac1κ \log(1 - κv)``, an inverse Gaussian one of the same mean and variance ``ψ_G(v) = \frac1κ (1 - \sqrt{1 - 2κv})``. In both, ``v = θ + σ^2/2`` gives ``ψ(1)``.
 
-The Fourier methods of FinancialFFT.jl use the same exponents, at every ``u``: its documentation derives ``ψ(1)`` with Symbolics and checks at build time that it equals the drift of these simulations
+The Fourier methods of FinancialFFT.jl use the same exponents, at every ``u``: its documentation derives ``ψ(1)`` and checks that it equals the drift of these simulations
 ([Martingale correction](https://rcalxrc08.github.io/FinancialFFT.jl/models/#Martingale-correction)). So the Monte Carlo and the Fourier prices of a model are prices of the same model.
 
 ## Stochastic and local volatility
 
-In [Heston](@ref) and in the [LogNormal mixture](@ref) the log return is a diffusion whose variance ``v_t`` changes along the path,
+In [Heston](../manual/models.md#Heston) and in the [lognormal mixture](../manual/models.md#Lognormal-mixture) the log return is a diffusion whose variance ``v_t`` changes along the path,
 
 ```math
 dX_t = \left(μ_t - \frac{v_t}{2}\right) dt + \sqrt{v_t}\, dW_t .
@@ -202,4 +200,4 @@ simulated = exp(-0.02 * T) * sum(max.(S1[:, end] .- S2[:, end], 0)) / 400_000
 (simulated = simulated, exact = blsprice(100.0, 95.0, d2, T, σ, d1))
 ```
 
-How each of these models is turned into paths is in [From a model to its paths](@ref).
+How each of these models is turned into paths is in [From a model to its paths](schemes.md).

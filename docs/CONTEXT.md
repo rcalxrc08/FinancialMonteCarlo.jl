@@ -7,8 +7,9 @@ in `stable/`).
 
 | Load | Why |
 |:--|:--|
-| `make.jl` | pages in order (Tutorials, Guides, Theory, Reference), the addresses of the pages that are gone, Literate rendering, no `deploydocs` |
-| `figures.jl` | figures simulated at build time (light and dark SVG), `hero_figure` |
+| `make.jl` | pages in order (Tutorials, Guides, Explanation, Reference), the addresses of the pages that are gone, Literate rendering, no `deploydocs` |
+| `figures.jl` | the picture of the home page, the smiles of the models and the charts of times (light and dark SVG) |
+| `performance/scaling.jl` | the times of `src/assets/measurements.toml`, measured by hand |
 | `literate/getting_started.jl`, `literate/exotics_and_greeks.jl`, `literate/portfolios.jl` | the tutorials |
 | `literate/plot_style.jl` | the style of their plots (transparent, for the dark and the light theme), set by `make.jl` |
 | `src/theory/` | the mathematics, as theorems with proofs that fold |
@@ -19,8 +20,8 @@ in `stable/`).
 ## Process
 
 - Keep the manual, `api.md`, `extending.md`, the tutorials and the docstrings in step with the code in the same commit.
-- A new model gets a card and a row in `src/manual/models.md`, and its exponent or its scheme in `src/theory/`; a new payoff a row in `src/manual/payoffs.md`.
-- Measured numbers say on which machine they were taken.
+- A new model gets a card and a line in the list of cases of `src/manual/models.md`, and its exponent or its scheme in `src/theory/`; a new payoff goes in `src/manual/payoffs.md`.
+- Measured times are in `src/assets/measurements.toml`, with the machine, the versions and the date.
 - `make.jl` sets `canonical = "https://rcalxrc08.github.io/FinancialMonteCarlo.jl/stable/"` in `Documenter.HTML`, so search engines index one copy of each page; change it with the deployment.
 - GR excludes 0.73.28 and 0.73.29 in `Project.toml` (`"0.73 - 0.73.27, 0.73.30"`): once a process has drawn a few
   figures, those two releases draw new colours with GR's colormap (purple, grey) instead of the theme's

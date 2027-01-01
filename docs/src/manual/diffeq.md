@@ -1,71 +1,54 @@
-```@raw html
-<div class="fc-page-head">
-<p class="fc-kicker"><span>Guide</span> Any SDE as a model</p>
-```
+# Use an SDE as a model
 
-# StochasticDiffEq.jl
+If your model is not in [the list](models.md), write its stochastic differential equation with [StochasticDiffEq.jl](https://github.com/SciML/StochasticDiffEq.jl). The package then prices every contract for one asset on it. It is slower than a model of the package, and has no GPU and no antithetic or Sobol sampling.
 
-When `StochasticDiffEq` is loaded, any SDE (or jump diffusion, with JumpProcesses) defined with the SciML problem types can
-be used as a model through `FinancialMonteCarlo.MonteCarloDiffEqModel`. DifferentialEquations 7 loads StochasticDiffEq
-itself; DifferentialEquations 8 contains only the ODE solvers, so with it load StochasticDiffEq (and JumpProcesses for
-jumps) explicitly:
+## Black–Scholes as an example
 
-```@raw html
-</div>
-```
-
-```julia
-FinancialMonteCarlo.MonteCarloDiffEqModel(ensemble_problem)
-FinancialMonteCarlo.MonteCarloDiffEqModel(ensemble_problem, final_transform)
-```
-
-`ensemble_problem` is an `EnsembleProblem` (SciMLBase, reexported by StochasticDiffEq); the optional `final_transform`
-is applied to the solution, e.g. to go from log prices to prices. The problem is solved with
-`SOSRI()` and a fixed step equal to the time step of the [`MonteCarloConfiguration`](@ref), one
-trajectory per path (`EnsembleThreads()`), and then priced like any other model. The zero rate
-curve must be a scalar [`ZeroRate`](@ref), and the drift of the SDE must already be the risk
-neutral one.
-
-## Black-Scholes as an SDE
+The drift must be the risk-neutral one, the rate minus the dividends, because the package does not change it:
 
 ```julia
 using FinancialMonteCarlo, StochasticDiffEq
 
-S0, K, r, T, d, σ = 100.0, 100.0, 0.02, 1.0, 0.01, 0.2
+S0, r, d, σ, T = 100.0, 0.02, 0.01, 0.2, 1.0
 drift(u, p, t) = (r - d) * u
 diffusion(u, p, t) = σ * u
 problem = EnsembleProblem(SDEProblem(drift, diffusion, S0, (0.0, T)))
 model = FinancialMonteCarlo.MonteCarloDiffEqModel(problem)
 
 mc = MonteCarloConfiguration(10_000, 30)
-pricer(model, Underlying(S0, d), ZeroRate(r), mc, EuropeanOption(T, K))
+pricer(model, Underlying(S0, d), ZeroRate(r), mc, EuropeanOption(T, 100.0))
 ```
 
-## A jump diffusion in log price
+The asset and the rate are still arguments: the package discounts with the rate, which must be a number and not a curve. The equation is solved with the `SOSRI` method, with the time steps of the configuration.
 
-The Kou model, written as an SDE for the log price with a `ConstantRateJump`:
+## Jumps, and an equation for the log-price
+
+The second argument of `MonteCarloDiffEqModel` is a function applied to the solution, here to go from the log-return to the price. The jumps are those of the [Kou model](models.md#Kou), written with JumpProcesses.jl:
 
 ```julia
 using JumpProcesses, Random
-mcConfig = MonteCarloConfiguration(10_000, 30)
 p, λ, λ₊, λ₋ = 0.3, 5.0, 30.0, 20.0
 
-drift(u, p_, t) = r - d - σ^2 / 2 - λ * (p / (λ₊ - 1) - (1 - p) / (λ₋ + 1))
-diffusion(u, p_, t) = σ
-rate(u, p_, t) = λ
+log_drift(u, _, t) = r - d - σ^2 / 2 - λ * (p / (λ₊ - 1) - (1 - p) / (λ₋ + 1))
+log_diffusion(u, _, t) = σ
+intensity(u, _, t) = λ
 function jump!(integrator)
-    rng = JumpProcesses.SciMLBase.get_rng(integrator) # the generator of the trajectory
+    rng = JumpProcesses.SciMLBase.get_rng(integrator)
     integrator.u += rand(rng) < p ? randexp(rng) / λ₊ : -randexp(rng) / λ₋
 end
 
-sde = SDEProblem(drift, diffusion, 0.0, (0.0, T))
-ensemble = EnsembleProblem(JumpProblem(sde, Direct(), ConstantRateJump(rate, jump!)))
-model = FinancialMonteCarlo.MonteCarloDiffEqModel(ensemble, x -> S0 * exp(x))
-
-pricer(model, Underlying(S0, d), ZeroRate(r), mcConfig, EuropeanOption(T, K))
+sde = SDEProblem(log_drift, log_diffusion, 0.0, (0.0, T))
+jumps = JumpProblem(sde, Direct(), ConstantRateJump(intensity, jump!);
+    save_positions = (false, false))
+model = FinancialMonteCarlo.MonteCarloDiffEqModel(EnsembleProblem(jumps), x -> S0 * exp(x))
+many_steps = MonteCarloConfiguration(10_000, 300)
+pricer(model, Underlying(S0, d), ZeroRate(r), many_steps, EuropeanOption(T, 100.0))
 ```
 
-Every trajectory has its own generator, seeded from the generator of the configuration (which `set_seed!` resets) before
-the threads start: the Brownian increments, the jump times and, through `get_rng(integrator)`, the jump sizes, so a price
-is reproducible and does not depend on the number of threads (#98; SciMLBase 3, that is StochasticDiffEq 7 and
-JumpProcesses 10). With StochasticDiffEq 6 the solver's own generator is used, unseeded.
+!!! warning "With jumps, use hundreds of time steps and `save_positions = (false, false)`"
+    The solver adds a step at each jump, and the package then reads the paths at dates that are a little too early. The price comes out too low: by 10% in this example with 30 steps and without `save_positions`. Compare a European option with a price that you know before you use such a model. If the model is [in the list](models.md), take it from there.
+
+Take the random numbers of a jump from `get_rng(integrator)`, as here. Then the price depends only on the seed of the configuration.
+
+!!! note "Versions"
+    DifferentialEquations.jl 8 does not contain the stochastic solvers: load StochasticDiffEq, and JumpProcesses for the jumps. With StochasticDiffEq 6 the seed has no effect, and every call gives another price.

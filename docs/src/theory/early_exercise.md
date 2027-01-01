@@ -1,15 +1,6 @@
-```@raw html
-<div class="fc-page-head">
-<p class="fc-kicker"><span>Theory</span> The method of Longstaff and Schwartz</p>
-```
-
 # Early exercise by regression
 
 An American option leaves a choice to its holder at every date, and its price is the value of the best choice. A simulation moves forward in time, while the best choice is computed backwards from maturity: the regression of Longstaff and Schwartz joins the two.
-
-```@raw html
-</div>
-```
 
 ## The price as an optimal stopping problem
 
@@ -85,5 +76,4 @@ The put is above the European put by the value of the early exercise.
 
     Waiting is worth at least as much as the exercise at every date.
 
-The paths of an American or Bermudan option are collected on the host, also in `CudaMode`: each regression needs all of them. The computation is differentiable by every back-end: the decisions are constant under a small move of the inputs, and by the theorem of
-dynamic programming a small change of the best strategy does not change the price at first order.
+The price can be differentiated along the paths. A small move of the inputs does not change the decisions, and a small change of the best strategy does not change the price at first order, by the theorem of dynamic programming.

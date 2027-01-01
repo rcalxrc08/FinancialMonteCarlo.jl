@@ -1,89 +1,96 @@
-```@raw html
-<div class="fc-page-head">
-<p class="fc-kicker"><span>Guide</span> Sampling, modes and seeds</p>
+# Configure the simulation
+
+A [`MonteCarloConfiguration`](@ref) says how many paths to simulate, how, and where. It is the method argument of `pricer`:
+
+```@example configuration
+using FinancialMonteCarlo
+mc = MonteCarloConfiguration(100_000, 50)   # paths, time steps
+nothing # hide
 ```
 
-# Monte Carlo configuration
+## How many paths
 
-A [`MonteCarloConfiguration`](@ref) is the Monte Carlo pricing method: the method argument of
-[`pricer`](@ref) and of the other metrics. It holds the number of paths `Nsim`, the number of time
-steps `Nstep`, and, as keywords, the sampling scheme, the execution mode, the seed and the random
-number generator.
+The error falls with the square root of the number of paths: four times the paths halve it. Ask for the interval of confidence, and add paths until it is narrow enough for you:
 
-```@raw html
-</div>
+```@example configuration
+model, und, rate = BlackScholesProcess(0.2), Underlying(100.0, 0.01), ZeroRate(0.02)
+asian = AsianFixedStrikeOption(1.0, 100.0)
+function width(mc)   # of the 99% interval
+    low, high = confinter(model, und, rate, mc, asian)
+    return high - low
+end
+[n => width(MonteCarloConfiguration(n, 50)) for n in (10_000, 40_000, 160_000)]
 ```
 
-```julia
-MonteCarloConfiguration(Nsim, Nstep)                             # standard, serial, seed 0
-MonteCarloConfiguration(Nsim, Nstep; seed = 42)
-MonteCarloConfiguration(Nsim, Nstep; sampling = AntitheticMC())  # antithetic variates
-MonteCarloConfiguration(Nsim, Nstep; mode = MultiThreading())    # on all the threads
-# your generator, whose stream continues from one call to the next
-MonteCarloConfiguration(Nsim, Nstep; rng = Xoshiro(), reseed = false)
+## How many time steps
+
+- **One**, for a European option in any model but Heston and the lognormal mixture
+- **One for each date**, when the contract looks at the asset on fixed dates, or allows exercise on them
+- **At least 50 for a year**, and then twice as many to see whether the price changes, for Heston, for the lognormal mixture, and for a barrier or an American option
+
+!!! warning "Put every maturity on the time grid"
+    The steps divide the longest maturity in equal parts. When you price several contracts together, a maturity between two steps is moved to the nearest one, without an error message, and the price can be wrong by several percent. With maturities of 3 months and 1 year, for example, use a multiple of 4 steps.
+
+## Reduce the error with the same paths
+
+The keyword `sampling` changes how the random numbers are drawn:
+
+- **`AntitheticMC()`**: pairs each path with its mirror image. Start with this one for calls, puts, barriers and Asian options. It needs an even number of paths, and makes a straddle worse
+- **`SobolMC()`**: points that fill the space evenly. Take it for a European option with one step, where it has the smallest error. It runs on one thread of the CPU, and `confinter` does not measure its error
+- **`ControlVariates(contract, pilot; price)`**: corrects each path by the error on a similar contract with a known price
+- **`FinancialMonteCarlo.StandardMC()`**: independent paths, the default
+
+This is the variance of a path for the same Asian option. The control is a forward, whose price is known:
+
+```@example configuration
+pilot = MonteCarloConfiguration(10_000, 50; seed = 1)
+samplings = (
+    standard = FinancialMonteCarlo.StandardMC(),
+    antithetic = AntitheticMC(),
+    control = ControlVariates(Forward(1.0), pilot),
+)
+map(samplings) do sampling
+    mc = MonteCarloConfiguration(100_000, 50; sampling)
+    variance(model, und, rate, mc, asian)
+end
 ```
 
-Every combination is checked when the configuration is built, so an unsupported one (antithetic
-variates with an odd `Nsim`, Sobol sequences in batches or on the GPU, `MultiProcess` with
-`reseed = false`, `CudaMode` without CUDA.jl) fails there and not when pricing.
+For another control, pass its exact price with the keyword `price`, for example from `blsprice` of FinancialToolbox.jl. Without it the package uses the price of the pilot, and most of the gain is lost. The control must have the same maturity as your contract.
 
-## Sampling
+[The Monte Carlo estimator](../theory/estimator.md) proves what each of them does to the variance.
 
-What each sampling does to the variance is proved in [The Monte Carlo estimator](@ref).
+## Use threads, processes or a GPU
 
-| Sampling | Description |
-|:--|:--|
-| `StandardMC()` | plain Monte Carlo (default) |
-| `AntitheticMC()` | antithetic variates: half of the paths use the negated normals of the other half (and, for Kou and Merton, the uniforms `1 - u` of its jumps). `Nsim` must be even |
-| `SobolMC()` | quasi Monte Carlo with Sobol sequences, only in `SerialMode`: each path is one point of dimension `Nstep` (`2 Nstep` for Heston, `Nstep + 1 + 2M` for Kou and Merton), after skipping the first `2^m - 1` points, `2^m ≤ Nstep · Nsim + 1 < 2^(m+1)` |
-| `ControlVariates(variate, conf, sampling = StandardMC(); price)` | control variates: a pilot run with configuration `conf` estimates the optimal coefficient, then the main run uses `sampling`. `variate` must have the same maturity as the priced payoff. Pass its exact discounted `price` (e.g. `blsprice` of FinancialToolbox; known without it for a [`Forward`](@ref)): the mean of the pilot, used otherwise, cancels most of the reduction. `variance` and `confinter` are those of the control variate estimator |
+The keyword `mode` says where the simulation runs:
 
-With `AntitheticMC` and `SobolMC` the jumps of Kou and Merton are drawn from uniforms by inversion:
-one uniform gives the number of jumps (Poisson), then each jump takes one for its time and one for
-its size. The antithetic path uses `1 - u` for all of them. With `SobolMC` a path has room for `M`
-jumps, the Poisson quantile at `1 - sqrt(eps)`: the rare path with more draws them from `rng`.
+- **`MultiThreading()`**: all the threads of Julia. Start Julia with `julia -t auto`
+- **`MultiProcess()`**: the workers of `Distributed`. Run `@everywhere using FinancialMonteCarlo` first
+- **`CudaMode()`**: an NVIDIA GPU, after `using CUDA`. See [Make it faster](performance.md)
 
-## Execution modes
+```@example configuration
+mc = MonteCarloConfiguration(100_000, 50; mode = MultiThreading(4))
+pricer(model, und, rate, mc, asian)
+```
 
-The mode says where and how the method runs. It holds no seed and no generator, so it is the same
-object for the methods without randomness of other packages (the Fourier methods of FinancialFFT,
-for example): every pricing method carries its mode, read with `FinancialMonteCarlo.execution_mode(method)`
-and changed with `FinancialMonteCarlo.with_mode(method, mode)`.
+The number is how many groups the paths are divided into. The result depends on it, and not on the number of threads that do the work: the same number gives the same price on every computer. Without it there is one group for each thread.
 
-| Mode | Description |
-|:--|:--|
-| `SerialMode()` | one thread of the CPU (default) |
-| `MultiThreading(nbatches = Threads.nthreads())` | the paths are split into `nbatches` batches priced on different threads |
-| `MultiProcess(nbatches = nworkers())` | the same batches, priced on the workers of `Distributed` (needs `using Distributed`, and `@everywhere using FinancialMonteCarlo`) |
-| `CudaMode()` | simulation on the GPU (needs `using CUDA`) |
+With threads or processes:
 
-The batched modes use exactly `Nsim` paths, and their results depend on the seeds and the number of
-batches but not on the number of threads or workers. Batch `i` has its own copy of the generator,
-with seed `seed + i`, or `seed[i]` when `seed` is a vector with one seed per batch. Each batch is a
-serial run: prices are the averages of the batches weighted by their paths, and `variance` and
-`confinter` are pooled exactly from the statistics of the batches, so `confinter` is centred on
-`pricer`. They need a generator that can be copied, which excludes VectorizedRNG, do not support
-`SobolMC`, and among the automatic differentiation backends support only the forward ones.
+- `SobolMC` is not available
+- only dual numbers and ForwardDiff can differentiate the price
+- a generator of random numbers that cannot be copied, such as that of VectorizedRNG, is not accepted
 
-`MultiProcess` also needs the default `reseed = true`, because the workers receive copies of the
-generators. Functions to differentiate must exist on the workers (`@everywhere f(x) = ...`).
-`simulate` and `distribution` send all the paths back to the main process, which can take longer
-than simulating them; the other metrics send back only their results.
+The configuration checks the combination when you build it, so a wrong one stops there.
 
-In `CudaMode` the paths are simulated on the GPU, from the CURAND generator seeded with `seed`
-(the jump times and sizes of Kou and Merton are drawn on the host from `rng` and added on the GPU
-by one kernel; the gamma and inverse Gaussian subordinators of variance gamma and normal inverse
-Gaussian are drawn on the GPU, by kernels seeded from `rng`). Barrier and Asian payoffs are
-computed on the GPU, American and Bermudan ones on the host. The mode decides where the
-computation runs: a smile with its strikes on the host is moved to the GPU once per metric, and one
-with its strikes on the GPU is moved to the host in the other modes. The results stay on the device
-that computed them.
+## Random numbers
 
-## Seeds and reproducibility
+Every call starts again from the seed of the configuration. So two calls give the same price, and two contracts see the same paths. Change the seed for an independent estimate:
 
-Every metric resets the random number generators to the seeds stored in the configuration before
-simulating, so calling a metric twice gives the same result, and bump-and-reprice greeks use
-common random numbers. To control the stream yourself, pass your generator with `rng` and either
-call `simulate` directly or disable the reset with `reseed = false`.
+```@example configuration
+mc = MonteCarloConfiguration(100_000, 50; seed = 42)
+pricer(model, und, rate, mc, asian)
+```
 
-See [Monte Carlo configuration](@ref api-configuration) in the API reference.
+To continue one stream of random numbers from a call to the next, give your generator and turn off the seed: `MonteCarloConfiguration(Nsim, Nstep; rng = Xoshiro(), reseed = false)`.
+
+[Monte Carlo configuration](@ref api-configuration) in the API has every keyword.

@@ -1,0 +1,23 @@
+# The times shown in the charts of the guides, measured by hand on the author's PC. docs/figures.jl draws them.
+
+# Price of a European call in Black-Scholes, 50 time steps, minimum time in ms: docs/performance/scaling.jl writes this table
+[scaling]
+measured = "November 2026"
+cpu = "Intel Core i7-8550U, one thread"
+gpu = "NVIDIA GeForce MX150"
+versions = "Julia 1.13"
+paths = [1_000, 10_000, 100_000, 1_000_000]
+cpu_float64 = [0.72, 9.14, 122.32, 1640.16]
+gpu_float64 = [4.54, 4.82, 22.90, 201.76]
+gpu_float32 = [4.69, 4.98, 6.17, 41.74]
+
+# Gradient of a European call in the spot, a volatility, the rate and the dividend, 2000 paths of 10 steps, minimum time in ms
+[gradient]
+measured = "November 2026"
+cpu = "Intel Core i7-8550U"
+versions = "Julia 1.12.7, ForwardDiff 1.4.8, Enzyme 0.13.219, Mooncake 0.5.70"
+models = ["Black–Scholes", "Heston", "Kou"]
+price = [0.27, 0.47, 0.62]
+forwarddiff = [0.75, 1.0, 0.90]
+enzyme = [0.69, 1.0, 2.1]
+mooncake = [0.66, 1.2, 2.1]
