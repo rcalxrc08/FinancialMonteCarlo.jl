@@ -5,7 +5,7 @@ the index an agent reads first._ Updated: 2027-01-01
 
 ## Current focus
 
-FinancialCalibrator.jl#141 (2027-01-01, D-036 to D-038, pull requests #174, #175 and #176, to release as 0.13.5): `Float32` simulations are faster than `Float64` ones. The exponential of the paths vectorizes, with a forward rule of Enzyme of its own; the
+FinancialCalibrator.jl#141 (2027-01-01, D-036 to D-038, 0.13.5, LocalRegistry; pull requests #174, #175 and #176): `Float32` simulations are faster than `Float64` ones. The exponential of the paths vectorizes, with a forward rule of Enzyme of its own; the
 normals of a `Float32` simulation are drawn by blocks (its paths change with the same seed); dual numbers on `Float32` draw `Float32` normals. What stays slow: #177.
 
 0.13.4 (2026-12-31): the partials of the integral of an `ImpliedCurve` (`integral_partials`) are `SVector`s, for the gradients of FinancialCalibrator with Zygote (rcalxrc08/FinancialClosedForms.jl#27).

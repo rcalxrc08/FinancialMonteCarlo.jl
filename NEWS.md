@@ -3,6 +3,21 @@
 Release notes of FinancialMonteCarlo.jl (sections: Breaking changes, New features, Performance, Bug fixes). Older
 releases: the GitHub releases page.
 
+## 0.13.5 (2027-01-01)
+
+### Performance
+
+- `Float32` simulations are faster than `Float64` ones (rcalxrc08/FinancialCalibrator.jl#141). On a laptop, against 0.13.4, a price takes 0.35 to 0.86 of the time in `Float32` and 0.67 to 0.94 in `Float64`: the exponential of the paths, half of a Black-Scholes simulation, now
+  computes several numbers at a time (#174), and the normals of a `Float32` simulation are drawn by blocks (#176). The gradients of Black-Scholes with Enzyme take 0.48 to 0.79 of the time. GPU arrays and dual numbers keep the old exponential.
+
+### Changed results
+
+- The prices of a `Float64` simulation move by the last digits. A `Float32` simulation draws other normals with the same seed: its prices change within the error of the simulation.
+
+### Bug fixes
+
+- Dual numbers on `Float32` draw `Float32` normals: a `Float64` normal turned the whole simulation into `Float64` (#175).
+
 ## 0.13.4 (2026-12-31)
 
 ### Performance
