@@ -21,3 +21,5 @@ default(
     left_margin = 4Plots.mm,
     bottom_margin = 4Plots.mm,
 )
+# Documenter takes the SVG of a plot, a file next to the page, and not its HTML, which would repeat it inside the page
+Base.showable(::MIME"text/html", ::Plots.Plot) = false

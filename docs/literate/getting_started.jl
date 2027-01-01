@@ -1,174 +1,129 @@
-# # Getting started
+# # Price an option by simulation
 #
-# A first tour of the package: a European call under Black-Scholes, its error, other models, and the handful of objects every
-# computation is made of.
+# You will price an option, measure the error of the price and make it smaller, and then change the model and the contract. You need
+# some Julia, and no other package for the prices. The plots use Plots.jl.
+
+# ## Describe the problem
 #
-# ## Installation
-# The package is registered, so from the Julia REPL:
-# ```julia
-# ] add FinancialMonteCarlo
-# ```
+# A price needs five things. The first three describe the world: a model, an asset and a rate.
 
 using FinancialMonteCarlo
 
-# ## The five ingredients
-# Every metric takes the same five arguments:
-#
-# | Object | Role | Examples |
-# |:--|:--|:--|
-# | model | how the underlying evolves | [`BlackScholesProcess`](@ref), [`HestonProcess`](@ref), [`MultivariateBlackScholesProcess`](@ref) |
-# | underlying | spot price and dividends | [`Underlying`](@ref) |
-# | zero rate curve | discounting and risk neutral drift | [`ZeroRate`](@ref) of a number or of a curve |
-# | Monte Carlo configuration | number of paths and steps, sampling, generator, parallelism | [`MonteCarloConfiguration`](@ref) |
-# | payoff | the contract, or a collection of them | [`EuropeanOption`](@ref), [`BarrierOptionDownOut`](@ref), positions and portfolios |
-#
-# The market data: spot price and continuous dividend yield of the underlying, and the risk free rate.
-S0 = 100.0
-d = 0.01
-r = 0.02
-underlying = Underlying(S0, d)
-rfCurve = ZeroRate(r)
-
-# The model, here Black-Scholes with 20% volatility. A model holds only its parameters: the same model prices
-# any underlying.
-model = BlackScholesProcess(0.2)
-
-# The simulation settings: number of paths and number of time steps per path.
-mcConfig = MonteCarloConfiguration(10_000, 30)
+model = BlackScholesProcess(0.2)       # volatility of 20%
+und = Underlying(100.0, 0.01)          # spot, dividend yield
+rate = ZeroRate(0.02)
 nothing #hide
 
-# The contract: a European call with maturity one year and strike 100.
-T = 1.0
-K = 100.0
-euOption = EuropeanOption(T, K)
+# The fourth is the contract. An Asian call pays on the average of the price over its life. This one lasts one year, and has strike 100:
 
-# ## Pricing
-pricer(model, underlying, rfCurve, mcConfig, euOption)
+asian = AsianFixedStrikeOption(1.0, 100.0)
 
-# This is what happens inside:
+# The fifth is the method: here a simulation of 10,000 paths with 50 time steps each.
+
+mc = MonteCarloConfiguration(10_000, 50)
+nothing #hide
+
+# ## Compute the price
+
+pricer(model, und, rate, mc, asian)
+
+# The package simulated 10,000 possible years of the asset, computed what the option pays in each, discounted it and took the average.
+# You can look at the paths with [`simulate`](@ref), which gives one path in each row:
+
+paths = simulate(model, und, rate, mc, 1.0)
+size(paths)
+
+# These are the first 30, with the strike:
+
+using Plots
+
+times = range(0, 1, length = size(paths, 2))
+plot(times, paths[1:30, :]'; color = 1, alpha = 0.45, linewidth = 1, label = "",
+    legend = :topleft, xlabel = "time (years)", ylabel = "price of the asset",
+    title = "30 of the simulated paths")
+hline!([100]; color = :gray, linestyle = :dash, label = "strike")
+
+# If you run the call again you get the same number, because every call starts from the same seed.
+
+# ## Measure the error
 #
-# 1. the random number generator of the configuration goes back to its seed, so results are reproducible;
-# 2. [`simulate`](@ref) generates an `Nsim × (Nstep + 1)` matrix of paths of the underlying, from time zero up to the maturity of
-#    the payoff (or the largest maturity, when pricing several payoffs);
-# 3. [`payoff`](@ref) maps each path to its discounted payout;
-# 4. the average over the paths is the price.
-#
-# The other metrics ([`variance`](@ref), [`confinter`](@ref), [`delta`](@ref), [`rho`](@ref)) reuse the same steps.
-price() = pricer(model, underlying, rfCurve, mcConfig, euOption)
-price() == price()
+# The average of 10,000 paths is not the exact price. [`confinter`](@ref) gives an interval that contains it with a probability of 99%:
 
-# Several payoffs can be priced on the same simulated paths by passing a vector:
-call, put = EuropeanOption(T, K), EuropeanOption(T, K, false)
-payoffs = [Forward(T), call, put, AmericanOption(T, K, false)]
-pricer(model, underlying, rfCurve, mcConfig, payoffs)
+confinter(model, und, rate, mc, asian)
 
-# ## Accuracy of the estimate
-# `variance` and `confinter` return the variance of the discounted payoff and a confidence interval
-# for the price ([The Monte Carlo estimator](@ref)).
-variance(model, underlying, rfCurve, mcConfig, euOption)
-#-
-confinter(model, underlying, rfCurve, mcConfig, euOption, 0.99)
+# More paths make it narrower. To see it work, take a contract whose exact price is known, a European call in Black–Scholes. The
+# formula is in FinancialToolbox.jl:
 
-# Antithetic variates reduce the variance at no extra cost (the number of paths must be even):
-mcAntithetic = MonteCarloConfiguration(10_000, 30; sampling = AntitheticMC())
-variance(model, underlying, rfCurve, mcAntithetic, euOption)
-
-# The interval shrinks like one over the square root of the number of paths. Under Black-Scholes the
-# exact price is known, so the convergence can be checked (a European payoff needs one time step):
-using Plots, Statistics
 using FinancialToolbox: blsprice
 
-σ = 0.2
-exact = blsprice(S0, K, r, T, σ, d)
-paths = [500, 1_000, 2_000, 5_000, 10_000, 20_000, 50_000, 100_000]
-interval(n) =
-    confinter(model, underlying, rfCurve, MonteCarloConfiguration(n, 1), euOption, 0.99)
-lower, upper = first.(interval.(paths)), last.(interval.(paths))
-centres = (lower .+ upper) ./ 2
-thousands = ([1_000, 10_000, 100_000], ["1k", "10k", "100k"])
-plot(paths, centres; ribbon = (centres .- lower, upper .- centres), fillalpha = 0.2,
-    marker = :circle, label = "Monte Carlo, 99% interval", xscale = :log10, xticks = thousands,
-    xlabel = "number of paths", ylabel = "price",
-    title = "European call: Monte Carlo estimate against the exact price")
-hline!([exact]; linestyle = :dash, label = "exact Black-Scholes price")
+call = EuropeanOption(1.0, 100.0)
+exact = blsprice(100.0, 100.0, 0.02, 1.0, 0.2, 0.01)
+numbers = [500, 1_000, 2_000, 5_000, 10_000, 20_000, 50_000, 100_000]
+interval(n) = confinter(model, und, rate, MonteCarloConfiguration(n, 1), call)
+low, high = first.(interval.(numbers)), last.(interval.(numbers))
+middle = (low .+ high) ./ 2
+thousands = ([1_000, 10_000, 100_000], ["1,000", "10,000", "100,000"])
+plot(numbers, middle; ribbon = (middle .- low, high .- middle), fillalpha = 0.2,
+    marker = :circle, label = "simulated price and 99% interval", xscale = :log10,
+    xticks = thousands, xlabel = "number of paths", ylabel = "price",
+    title = "The interval shrinks around the exact price")
+hline!([exact]; linestyle = :dash, label = "exact price")
 
-# ## Variance reduction
-# For the same number of paths, antithetic variates and Sobol sequences give a smaller error. The plot shows the
-# root mean square error against the exact price over 20 seeds (a Sobol sequence has no seed, so its error is the
-# one of a single run), on logarithmic axes, where the ``1/\sqrt{N}`` rate of plain Monte Carlo is a line of slope -1/2:
+# The error falls with the square root of the number of paths: for a tenth of the error you need a hundred times the paths.
+
+# ## Reduce the error
+#
+# There is a cheaper way. With `AntitheticMC` each path has a mirror image, and the errors of the two partly cancel. This is the
+# interval of the Asian option, with the same number of paths as before:
+
+mirrored = MonteCarloConfiguration(10_000, 50; sampling = AntitheticMC())
+confinter(model, und, rate, mirrored, asian)
+
+# `SobolMC` replaces the random numbers with points that fill the space evenly. The plot has the error of the European call with the
+# three methods, the mean of 20 seeds for the first two. The dashed line falls with the square root of the number of paths:
+
+using Statistics
+
 function price_error(n; settings...)
     configuration = MonteCarloConfiguration(n, 1; settings...)
-    return pricer(model, underlying, rfCurve, configuration, euOption) - exact
+    return pricer(model, und, rate, configuration, call) - exact
 end
-rmse(n; settings...) = sqrt(mean(abs2, price_error(n; seed = s, settings...) for s = 1:20))
-errors_standard = rmse.(paths)
-errors_antithetic = rmse.(paths; sampling = AntitheticMC())
-errors_sobol = abs.(price_error.(paths; sampling = SobolMC()))
-plot(paths, errors_standard; marker = :circle, label = "standard", legend = :bottomleft,
+typical_error(n; settings...) =
+    sqrt(mean(abs2, price_error(n; seed, settings...) for seed = 1:20))
+standard = typical_error.(numbers)
+antithetic = typical_error.(numbers; sampling = AntitheticMC())
+sobol = abs.(price_error.(numbers; sampling = SobolMC()))
+plot(numbers, standard; marker = :circle, label = "standard", legend = :bottomleft,
     xscale = :log10, yscale = :log10, xticks = thousands,
-    xlabel = "number of paths", ylabel = "error (log scale)",
-    title = "European call: error of the estimate by sampling method")
-plot!(paths, errors_antithetic; marker = :circle, label = "antithetic")
-plot!(paths, errors_sobol; marker = :circle, label = "Sobol")
-plot!(paths, errors_standard[1] .* sqrt.(paths[1] ./ paths);
+    xlabel = "number of paths", ylabel = "error",
+    title = "Error of a European call with three samplings")
+plot!(numbers, antithetic; marker = :rect, label = "antithetic")
+plot!(numbers, sobol; marker = :utriangle, label = "Sobol")
+plot!(numbers, standard[1] .* sqrt.(numbers[1] ./ numbers);
     color = :gray, linestyle = :dash, linewidth = 1, label = "1/√N")
 
-# ## Changing the model
-# Models are interchangeable: the same payoffs can be priced under, e.g., Heston or Kou.
-heston = HestonProcess(0.2, 0.2, 0.01, 0.01, 0.0, 0.03)
-kou = KouProcess(0.2, 5.0, 0.3, 30.0, 20.0)
-[pricer(m, underlying, rfCurve, mcConfig, euOption) for m in (model, heston, kou)]
+# [Configure the simulation](../manual/configuration.md) says when to use each.
 
-# The models differ in the distribution of the underlying at maturity. With a negative correlation between spot
-# and variance, Heston has a fat left tail and a thin right one. Kou adds jumps to a Black-Scholes diffusion with
-# the same volatility, so its distribution is wider, with fatter tails; Variance Gamma has a sharper peak and a
-# fatter left tail than the normal log return of Black-Scholes:
-heston_skew = HestonProcess(0.5, 0.2, 0.0, 2.0, -0.7, 0.04)
-vg = VarianceGammaProcess(0.2, -0.1, 0.2)
-mcDensity = MonteCarloConfiguration(50_000, 50)
-log_returns(m) = log.(simulate(m, underlying, rfCurve, mcDensity, T)[:, end] ./ S0)
-bins = range(-0.9, 0.7; length = 81)
-named_models = [
-    "Black-Scholes" => model,
-    "Heston, ρ = -0.7" => heston_skew,
-    "Kou" => kou,
-    "Variance Gamma" => vg,
+# ## Change the model or the contract
+#
+# The five things are independent. To see what a model with random volatility does to the price, change the first argument:
+
+heston = HestonProcess(0.3, 0.2, 0.0, 1.5, -0.7, 0.04)
+pricer(heston, und, rate, mirrored, asian)
+
+# To price several contracts on the same paths, pass a vector. This is a European call, a European put and an American put:
+
+contracts = [
+    EuropeanOption(1.0, 100.0),
+    EuropeanOption(1.0, 100.0, false),
+    AmericanOption(1.0, 100.0, false),
 ]
-plot(; legend = :topleft, xlabel = "log return at maturity", ylabel = "density",
-    title = "Distribution of the one year log return by model")
-for (name, m) in named_models
-    stephist!(log_returns(m); bins = bins, normalize = :pdf, label = name)
-end
-plot!()
+pricer(heston, und, rate, mirrored, contracts)
 
-# ## Looking at the paths
-# `simulate` returns the simulated paths as an `Nsim × (Nstep + 1)` matrix, the first column being the spot.
-S = simulate(model, underlying, rfCurve, mcConfig, T)
-size(S)
+# The American put is worth more than the European one, because its holder can choose when to exercise.
 
-# The first paths, with the strike of the call:
-times = range(0, T, length = size(S, 2))
-plot(times, S[1:30, :]'; color = 1, alpha = 0.45, linewidth = 1, label = "",
-    legend = :topleft, xlabel = "time (years)", ylabel = "underlying",
-    title = "30 simulated Black-Scholes paths")
-hline!([K]; color = :gray, linestyle = :dash, label = "strike")
-
-# ## Choosing by dispatch
-# There is no switch statement anywhere: the right simulation is selected by multiple dispatch on the types of the arguments. The
-# same call on a [`BlackScholesProcess`](@ref) runs plain Monte Carlo, antithetic variates or a Sobol sequence according to the `sampling`
-# of the configuration, a kernel on the GPU when its mode is a `CudaMode`, and accounts for time dependent rates when the zero
-# rate is a curve. The structs are parametric in the type of each number they hold, so a dual number anywhere (volatility, spot, rate,
-# maturity, strike) goes through the whole computation: see [Automatic differentiation](@ref autodiff).
+# ## What to read next
 #
-# Some features are package extensions, loaded with the package they need:
-#
-# | Package | Enables |
-# |:--|:--|
-# | `CUDA` | simulation on the GPU with `CudaMode` |
-# | `Distributed` | the `MultiProcess` mode |
-# | `Enzyme` | derivatives with Enzyme, see [Automatic differentiation](@ref autodiff) |
-# | `Mooncake` | derivatives with Mooncake, on the GPU too with `CUDA` |
-# | `Reactant` | models and smiles with traced numbers, for the closed forms that compile to XLA |
-# | `StochasticDiffEq` | `MonteCarloDiffEqModel`, see [StochasticDiffEq.jl](@ref) |
-# | `DualNumbers` | compatibility methods for this number type |
-# | `VectorizedRNG` | fast vectorized random number generation |
+# - [Price exotics and their sensitivities](exotics_and_greeks.md) goes on with barriers, deltas and vegas
+# - [Choose a model](../manual/models.md) and [Choose a payoff](../manual/payoffs.md) have the complete lists
+# - [Make it faster](../manual/performance.md) uses the threads or a GPU
