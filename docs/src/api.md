@@ -1,13 +1,6 @@
-```@raw html
-<div class="fc-page-head">
-<p class="fc-kicker"><span>Reference</span> Every documented name</p>
-```
-
 # API reference
 
-```@raw html
-</div>
-```
+Every exported name, and the public ones, written with `FinancialMonteCarlo.` in front.
 
 ```@contents
 Pages = ["api.md"]
@@ -27,7 +20,7 @@ FinancialMonteCarlo.distribution
 
 ### [Pricing plans](@id api-plans)
 
-See [Pricing plans](@ref pricing-plans) in the manual; the unexported names are for the packages that add a method.
+[Many models on the same contract](@ref pricing-plans) shows how to use the first four. The others are for a [new pricing method](extending.md#A-new-pricing-method).
 
 ```@docs
 init
@@ -90,7 +83,7 @@ MultivariateBlackScholesProcess
 
 ### Families and properties
 
-What the type of a model, or a function of it, promises to a pricing method.
+What a model promises to a pricing method, see [A new model](extending.md#A-new-model).
 
 ```@docs
 FinancialMonteCarlo.BaseProcess
@@ -109,8 +102,7 @@ FinancialMonteCarlo.SubordinatedBrownianMotion
 
 ### Jumps from uniforms
 
-What `AntitheticMC` and `SobolMC` use to draw the jumps of `KouProcess` and `MertonProcess` from a
-fixed number of uniforms per path (also used by VibratoMonteCarlo.jl).
+For a pricing method that draws the jumps of Merton and Kou itself, as VibratoMonteCarlo.jl does.
 
 ```@docs
 FinancialMonteCarlo.JumpUniforms
@@ -162,10 +154,4 @@ FinancialMonteCarlo.underlying
 FinancialMonteCarlo.Position
 FinancialMonteCarlo.Portfolio
 →
-```
-
-## Index
-
-```@index
-Pages = ["api.md"]
 ```

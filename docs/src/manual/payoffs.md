@@ -1,204 +1,137 @@
-```@raw html
-<div class="fc-page-head">
-<p class="fc-kicker"><span>Guide</span> Every contract, from European to American</p>
+# Choose a payoff
+
+A payoff holds the terms of the contract: the maturity in years, and the strike or the barriers if it has them. Options are calls. For a put add `false` as the last argument.
+
+- **Pays on the price at maturity**: [European options](#European-options)
+- **Lost or started when the price reaches a level**: [Barrier options](#Barrier-options)
+- **Pays on an average**: [Asian options](#Asian-options)
+- **Can be exercised before maturity**: [American and Bermudan options](#American-and-Bermudan-options)
+- **Pays on several assets**: [Basket options](#Basket-options)
+- **Many strikes, or many maturities**: [Smiles and surfaces](#Smiles-and-surfaces)
+- **A combination of these**: [add them](#Combinations)
+- **Something else**: [write it](../extending.md#A-new-payoff), with a type and the amount it pays
+
+```@example payoffs
+using FinancialMonteCarlo
+model, und, rate = BlackScholesProcess(0.2), Underlying(100.0, 0.01), ZeroRate(0.02)
+mc = MonteCarloConfiguration(100_000, 52; sampling = AntitheticMC())
+price(payoff) = pricer(model, und, rate, mc, payoff)
+nothing # hide
 ```
 
-# Payoffs
+## What the simulation sees
 
-Every contract the package prices: what it pays, its constructor, and the engine that evaluates it. A payoff holds the
-terms of the contract: the maturity `T` and, depending on the contract, the strike `K`, the barriers and whether it is a
-call (`isCall = true`, the default) or a put. Constructors check that maturities, strikes and barriers are positive.
+A path has values only at the time steps ``t_k = k\,T / n``, ``k = 0, \dots, n``. So:
 
-```@raw html
-</div>
+- a barrier is checked on these dates only, today and maturity included
+- an average is the mean of these values, the spot included
+- an American option can be exercised on these dates, from the first after today
+- a maturity or an exercise date between two steps is moved to the nearest one. Choose the steps so that [every date is on the grid](configuration.md#How-many-time-steps)
+
+In the formulas ``ω = 1`` for a call and ``ω = -1`` for a put, and ``(x)^+ = \max(x, 0)``. Every payment is discounted from its date.
+
+## European options
+
+```@example payoffs
+price.([EuropeanOption(1.0, 100.0), EuropeanOption(1.0, 100.0, false)])
 ```
 
-```julia
-EuropeanOption(1.0, 100.0)                # 1y ATM call
-EuropeanOption(1.0, 100.0, false)         # 1y ATM put
-BarrierOptionDownOut(1.0, 100.0, 90.0)    # down and out call, barrier at 90
-DoubleBarrierOption(1.0, 100.0, 80.0, 120.0)
-BermudanOption([0.25, 0.5, 0.75, 1.0], 100.0)  # exercise dates
+[`EuropeanOption`](@ref)`(T, K)` pays ``(ω (S_T - K))^+``. A binary option, [`BinaryEuropeanOption`](@ref)`(T, K)`, pays 1 if ``ω (S_T - K) > 0``:
+
+```@example payoffs
+price(BinaryEuropeanOption(1.0, 100.0))
 ```
 
-## At a glance
+The [`Forward`](@ref)`(T)` pays ``S_T``. Its price is the same in every model, so it is the first check of a new one. [`Spot`](@ref)`()` is the asset itself, for a hedge in a [combination](#Combinations).
 
-The paths are simulated on the grid ``t_k = k\,T / n``, ``k = 0, \dots, n``, with ``S_{t_0} = S_0``. A payoff of
-maturity ``T`` pays at ``T`` and is discounted with ``D_T = e^{-\int_0^T r_s\,ds}``; ``ω = 1`` for a call
-(`isCall = true`, the default) and ``ω = -1`` for a put, and ``(x)^+ = \max(x, 0)``. Barriers and averages are
-monitored on the grid, so they converge to their continuous counterparts as the steps grow
-([What a payoff sees of the path](../theory/schemes.md#What-a-payoff-sees-of-the-path)). Several payoffs priced
-together share the paths, up to the longest maturity; maturities should fall on the grid.
+The derivative of a simulated binary option is zero, which is wrong. Use [`delta`](@ref) with [a move of about 1%](metrics.md#Delta-and-rho), or [VibratoMonteCarlo.jl](https://rcalxrc08.github.io/VibratoMonteCarlo.jl/).
 
-| Payoff | Pays | Engine | Closed form under Black-Scholes |
-|:--|:--|:--|:--|
-| [`Spot`](@ref) | ``S_0`` today | none | ``S_0`` |
-| [`Forward`](@ref) | ``S_T`` | European | ``S_0 e^{-\int_0^T d}`` |
-| [`EuropeanOption`](@ref) | ``(ω (S_T - K))^+`` | European | `blsprice` |
-| [`BinaryEuropeanOption`](@ref) | ``1_{ω (S_T - K) > 0}`` | European | `blsbin` |
-| [`BarrierOptionDownOut`](@ref) | ``(ω (S_T - K))^+ 1_{\min_k S_{t_k} ≥ D}`` | path dependent | `blsdownout` (continuous monitoring) |
-| [`BarrierOptionDownIn`](@ref) | ``(ω (S_T - K))^+ 1_{\min_k S_{t_k} < D}`` | path dependent | `blsdownin` (continuous monitoring) |
-| [`BarrierOptionUpOut`](@ref) | ``(ω (S_T - K))^+ 1_{\max_k S_{t_k} ≤ U}`` | path dependent | `blsupout` (continuous monitoring) |
-| [`BarrierOptionUpIn`](@ref) | ``(ω (S_T - K))^+ 1_{\max_k S_{t_k} > U}`` | path dependent | `blsupin` (continuous monitoring) |
-| [`DoubleBarrierOption`](@ref) | ``(ω (S_T - K))^+ 1_{D ≤ \min_k S_{t_k},\ \max_k S_{t_k} ≤ U}`` | path dependent | |
-| [`AsianFixedStrikeOption`](@ref) | ``(ω (A_T - K))^+`` | path dependent | geometric average only |
-| [`AsianFloatingStrikeOption`](@ref) | ``(ω (S_T - A_T))^+`` | path dependent | |
-| [`AmericanOption`](@ref) | ``(ω (S_τ - K))^+`` at the exercise ``τ ≤ T`` | Longstaff-Schwartz | |
-| [`BinaryAmericanOption`](@ref) | ``1_{ω (S_τ - K) > 0}`` at the exercise ``τ ≤ T`` | Longstaff-Schwartz | |
-| [`BermudanOption`](@ref) | ``(ω (S_τ - K))^+``, ``τ`` one of the dates | Longstaff-Schwartz | |
-| [`EuropeanOptionND`](@ref) | ``(ω (\sum_i S^i_T - K))^+`` | basket | |
+## Barrier options
 
-with ``A_T = \frac{1}{n + 1} \sum_{k=0}^n S_{t_k}`` the arithmetic average on the grid, the spot included.
+A call or a put that is lost (out) or starts to exist (in) when the price passes a level:
 
-## How payoffs are evaluated
+- [`BarrierOptionDownOut`](@ref)`(T, K, D)`: lost below `D`
+- [`BarrierOptionDownIn`](@ref)`(T, K, D)`: starts below `D`
+- [`BarrierOptionUpOut`](@ref)`(T, K, U)`: lost above `U`
+- [`BarrierOptionUpIn`](@ref)`(T, K, U)`: starts above `U`
+- [`DoubleBarrierOption`](@ref)`(T, K, D, U)`: lost below `D` or above `U`
 
-The generic [`payoff`](@ref) function maps the matrix of simulated paths to the vector of
-discounted payouts, one per path. Each family has a generic *engine* implementing it, so a concrete
-payoff only needs to describe its payout:
+An “in” and an “out” with the same terms add up to the European option, on every path:
 
-- **European** payoffs look at the column of the paths at maturity and call `payout(S_T, payoff)`;
-- **path dependent** payoffs (barriers, Asians) receive the whole path of each simulation;
-- **American** and **Bermudan** payoffs are priced with the Longstaff-Schwartz regression, using
-  the exercise value `payout(S_t, payoff)` at every step (or exercise date): see
-  [Early exercise by regression](@ref).
-
-Because the paths are shared, several payoffs with different maturities can be priced on the same
-simulation: the paths go up to the largest maturity and each payoff picks the time steps it needs.
-For this to be exact, maturities should fall on the time grid `0:T/Nstep:T`.
-
-## Linear
-
-```julia
-Spot()
-Forward(T)
+```@example payoffs
+out_in = price.([BarrierOptionDownOut(1.0, 100.0, 90.0), BarrierOptionDownIn(1.0, 100.0, 90.0)])
+(sum(out_in), price(EuropeanOption(1.0, 100.0)))
 ```
 
-[`Spot`](@ref) is the underlying itself, worth ``S_0`` whatever the model and the method: in a position it is the
-hedge leg (`EuropeanOption(T, K) - Δ * Spot()`). [`Forward`](@ref) pays ``S_T``, worth ``S_0 e^{-\int_0^T d}`` in every
-model of the [Models](@ref): it checks the risk neutral drift of a model.
+If your contract is checked on fixed dates, use one step for each date. If it is checked at every moment, the simulation misses the paths that cross and come back between two steps, and an “out” option comes out too expensive. Moving the barrier towards the spot corrects most of it in Black–Scholes, by the factor ``e^{\pm 0.5826\, σ \sqrt{T/n}}`` ([theorem](../theory/schemes.md#What-a-payoff-sees-of-the-path)):
 
-## European
-
-```julia
-EuropeanOption(T, K, isCall = true)
-BinaryEuropeanOption(T, K, isCall = true)    # cash or nothing: pays 1
+```@example payoffs
+using FinancialToolbox: blsdownout
+D, n = 90.0, 52
+moved = D * exp(0.5826 * 0.2 * sqrt(1.0 / n))   # a lower barrier moves up
+(simulated = price(BarrierOptionDownOut(1.0, 100.0, D)),
+    simulated_moved = price(BarrierOptionDownOut(1.0, 100.0, moved)),
+    formula = blsdownout(100.0, 100.0, 0.02, 1.0, 0.2, 0.01, D))
 ```
 
-| Parameter | Meaning | Constraint |
-|:--|:--|:--|
-| `T` | maturity | ``T > 0`` |
-| `K` | strike | ``K > 0`` |
-| `isCall` | call (`true`) or put | |
+!!! warning "Derivatives of a barrier option are wrong"
+    A derivative along the paths does not see the paths that cross the barrier when the spot or the volatility moves. Use [`delta`](@ref) with [a move of about 1%](metrics.md#Delta-and-rho).
 
-Evaluated on the column of the paths at maturity only. The delta of a binary option needs a wide bump, or
-[VibratoMonteCarlo.jl](https://rcalxrc08.github.io/VibratoMonteCarlo.jl/) ([Bump and reprice](../theory/estimator.md#Bump-and-reprice)). Every model has a reference price for them (see the
-**Closed form** column of the [Models](@ref)).
+## Asian options
 
-## Barrier
+They pay on the arithmetic average ``A_T`` of the values of the path:
 
-```julia
-BarrierOptionDownOut(T, K, D, isCall = true)   # knocked out below D
-BarrierOptionDownIn(T, K, D, isCall = true)    # knocked in below D
-BarrierOptionUpOut(T, K, U, isCall = true)     # knocked out above U
-BarrierOptionUpIn(T, K, U, isCall = true)      # knocked in above U
-DoubleBarrierOption(T, K, D, U, isCall = true) # knocked out below D or above U
+- [`AsianFixedStrikeOption`](@ref)`(T, K)` pays ``(ω (A_T - K))^+``
+- [`AsianFloatingStrikeOption`](@ref)`(T)` pays ``(ω (S_T - A_T))^+``
+
+```@example payoffs
+price.([AsianFixedStrikeOption(1.0, 100.0), AsianFloatingStrikeOption(1.0)])
 ```
 
-| Parameter | Meaning | Constraint |
-|:--|:--|:--|
-| `T`, `K`, `isCall` | as for the European option | |
-| `D`, `U` (`barrier`) | lower and upper barrier | positive; ``D < U`` |
+## American and Bermudan options
 
-A European payout times whether the path is alive, from its minimum and maximum on the grid (spot and maturity
-included). An in and the matching out option add up to the European one, path by path. Discrete monitoring
-overprices a knock-out against the continuous barrier; the usual correction moves the barrier away from the spot
-by a factor ``e^{0.5826\, σ \sqrt{T/n}}`` (Broadie, Glasserman and Kou): with it, the closed forms of FinancialToolbox
-(`blsdownout`, `blsdownin`, `blsupout`, `blsupin`) match the Monte Carlo prices of the four options under Black-Scholes
-within 2% (`test/models/barrier_closed_form.jl`). Their pathwise Greeks (any AD backend) are biased: the indicator
-does not see the paths that cross the barrier when the spot or the volatility moves
-([#74](https://github.com/rcalxrc08/FinancialMonteCarlo.jl/issues/74)). [`delta`](@ref) with its default bump of ``10^{-7}`` has the same bias, because no path crosses the
-barrier for so small a move: pass a wider one, about 1% of the spot ([Bump and reprice](../theory/estimator.md#Bump-and-reprice)). On the GPU the minimum and maximum are row reductions,
-so no path leaves the device.
+An [`AmericanOption`](@ref)`(T, K)` can be exercised at every time step, a [`BermudanOption`](@ref)`(dates, K)` at the dates of a sorted vector, whose last is the maturity. A [`BinaryAmericanOption`](@ref)`(T, K)` pays 1 when it is exercised in the money. These are puts, next to the European one:
 
-## Asian
-
-```julia
-AsianFixedStrikeOption(T, K, isCall = true)    # pays (ω (A_T - K))⁺
-AsianFloatingStrikeOption(T, isCall = true)    # pays (ω (S_T - A_T))⁺
+```@example payoffs
+quarters = [0.25, 0.5, 0.75, 1.0]
+(european = price(EuropeanOption(1.0, 100.0, false)),
+    bermudan = price(BermudanOption(quarters, 100.0, false)),
+    american = price(AmericanOption(1.0, 100.0, false)))
 ```
 
-The average ``A_T`` is arithmetic, on the ``n + 1`` points of the grid up to maturity, the spot included. On the
-GPU it is a row reduction.
+The holder decides with a regression on the simulated paths, the method of Longstaff and Schwartz. Its decisions are close to the best ones but not the best, so the price is a little low. [Early exercise by regression](../theory/early_exercise.md) has the theorem.
 
-## Early exercise
+## Basket options
 
-```julia
-AmericanOption(T, K, isCall = true)
-BinaryAmericanOption(T, K, isCall = true)
-BermudanOption(dates, K, isCall = true)        # dates: sorted vector, the last one the maturity
-```
-
-Exercisable at every step of the grid (American) or at the given dates (Bermudan, which should fall on the grid). The
-exercise policy is estimated by the Longstaff-Schwartz regression of the continuation value on ``1, x, x^2``, with
-``x = (S_t - S_0) / S_0``, over the paths in the money; the price is the mean discounted payout at the estimated exercise
-([Early exercise by regression](@ref)). A Bermudan with every step of the grid as a date is the
-American on the same paths, and one with the maturity only is the European. American and Bermudan payoffs collect
-the paths on the host, also in `CudaMode`.
-
-## Basket
-
-```julia
-EuropeanOptionND(T, K, isCall = true)          # pays (ω (Σᵢ Sⁱ_T - K))⁺
-```
-
-On a multivariate model ([`MultivariateBlackScholesProcess`](@ref)), whose components it sums at maturity; see [Portfolios and multivariate models](@ref).
+[`EuropeanOptionND`](@ref)`(T, K)` pays ``(ω (\sum_i S^i_T - K))^+`` on the sum of the assets of [`MultivariateBlackScholesProcess`](@ref). See [Price a portfolio](../tutorials/portfolios.md#Several-assets-together).
 
 ## Smiles and surfaces
 
-A smile groups European (or binary European) options with the same maturity and different strikes, priced on the same
-paths:
+A smile has one maturity and many strikes, each a call (`true`) or a put (`false`). All of them use the same paths:
 
-```julia
-EuropeanOptionSmile(T, K, isCall)         # K, isCall: vectors
-BinaryEuropeanOptionSmile(T, K, isCall)
-EuropeanOptionSurface(T, K, isCall)       # T: a vector; K, isCall: a vector per maturity
-BinaryEuropeanOptionSurface(T, K, isCall)
-EuropeanOptionSmile(1.0, [90.0, 100.0, 110.0], [false, true, true])
+```@example payoffs
+strikes = [80.0, 90.0, 100.0, 110.0]
+is_call = [false, false, true, true]
+smile = EuropeanOptionSmile(1.0, strikes, is_call)
+price(smile)
 ```
 
-`pricer`, `variance`, `confinter`, `delta` and `rho` return one value per strike, in the order of
-`K`. `payoff` returns a matrix with one row per path and one column per strike, and
-`FinancialMonteCarlo.payout(ST, smile)` the undiscounted payouts for one value of the underlying.
+A surface has a smile for each maturity, and gives the prices in one vector, maturity after maturity:
 
-In `CudaMode`, `pricer`, `variance`, `delta`, `rho` and `payoff` return a `CuArray`, so what follows
-can run on the GPU too; use `Array(prices)` to read them on the CPU. `confinter` returns a `Vector`
-of tuples. The mode decides where a smile is priced: its strikes are moved to the device of the
-mode once per metric, whichever device they are on. With the strikes on the GPU already, implied
-volatilities need no transfer:
-
-```julia
-smile = EuropeanOptionSmile(T, CuArray(K), CuArray(isCall))
-mcConfig = MonteCarloConfiguration(Nsim, Nstep; mode = CudaMode())
-prices = pricer(model, underlying, rfCurve, mcConfig, smile)
-volatilities = blsimpv.(S0, smile.K, r, T, prices, d, smile.isCall) # FinancialToolbox
+```@example payoffs
+surface = EuropeanOptionSurface([0.5, 1.0], [[95.0, 105.0], strikes], [[false, true], is_call])
+price(surface)
 ```
 
-The smiles of several maturities make a surface, [`EuropeanOptionSurface`](@ref) or
-[`BinaryEuropeanOptionSurface`](@ref), from the maturities, the strikes and the flags of each one, or from a vector of
-smiles. The metrics return one value per quote in one vector, maturity by maturity:
-
-```julia
-strikes = [[95.0, 105.0], [90.0, 100.0, 110.0]]
-flags = [[false, true], [false, true, true]]
-surface = EuropeanOptionSurface([0.5, 1.0], strikes, flags)
-pricer(model, underlying, rfCurve, mcConfig, surface)   # 5 prices
-```
+[`BinaryEuropeanOptionSmile`](@ref) and [`BinaryEuropeanOptionSurface`](@ref) do the same for binary options.
 
 ## Combinations
 
-Payoffs on the same underlying add, subtract and scale into a [`FinancialMonteCarlo.Position`](@ref) (a straddle is
-`EuropeanOption(T, K) + EuropeanOption(T, K, false)`), and positions on several underlyings form a
-[`FinancialMonteCarlo.Portfolio`](@ref): see [Portfolios and multivariate models](@ref). A new payoff needs only its
-struct and its payout, see [Extending the package](@ref).
+Contracts on the same asset can be added, subtracted and multiplied by a number. The result is priced like one contract:
 
-See [Payoffs](@ref api-payoffs) in the API reference.
+```@example payoffs
+butterfly = EuropeanOption(1.0, 90.0) - 2 * EuropeanOption(1.0, 100.0) + EuropeanOption(1.0, 110.0)
+price(butterfly)
+```
+
+[Price a portfolio](../tutorials/portfolios.md) continues with several assets. [Payoffs](@ref api-payoffs) in the API has every constructor.

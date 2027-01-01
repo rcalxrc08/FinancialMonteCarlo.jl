@@ -1,80 +1,73 @@
-```@raw html
-<div class="fc-page-head">
-<p class="fc-kicker"><span>Guide</span> Price, variance, confidence, Greeks</p>
-```
+# Compute prices, errors and deltas
 
-# Metrics
+These functions take the same five arguments: the model, the asset, the rate, the configuration and the contract.
 
-Metrics are functions of a model, an underlying, a zero rate curve, a Monte Carlo configuration and a payoff.
-They all accept a single payoff or a vector of payoffs (priced on the same paths), and most of
-them also positions and portfolios.
+- [`pricer`](@ref): the price
+- [`confinter`](@ref): an interval that contains the price with a given probability, 99% if you do not choose
+- [`variance`](@ref): the variance of one path. Divide it by the number of paths for the variance of the price
+- [`delta`](@ref) and [`rho`](@ref): the sensitivity to the spot and to the rate, from a second simulation
+- [`FinancialMonteCarlo.distribution`](@ref): the simulated values of the asset at a date
 
-```@raw html
-</div>
-```
-
-| Metric | Returns |
-|:--|:--|
-| [`pricer`](@ref) | Monte Carlo estimate of the price |
-| [`variance`](@ref) | variance of the discounted payoff per path: the variance of the price times `Nsim` (with `AntitheticMC`, from the averages of the antithetic pairs) |
-| [`confinter`](@ref) | confidence interval of the price at a given level (default 99%); with `AntitheticMC` from the antithetic pairs, which are the independent samples, and not an error estimate with `SobolMC` |
-| [`delta`](@ref) | sensitivity to the spot price, by bump and reprice |
-| [`rho`](@ref) | sensitivity to the zero rate, by bump and reprice |
-| [`FinancialMonteCarlo.distribution`](@ref) | simulated values of the underlying at a given time |
-
-```julia
-pricer(model, underlying, rfCurve, mcConfig, payoff)
-pricer(model, underlying, rfCurve, mcConfig, [payoff_1, payoff_2])     # vector of prices
-pricer(model, underlying, rfCurve, mcConfig, 2.0 * payoff_1 - payoff_2) # price of a position
-variance(model, underlying, rfCurve, mcConfig, payoff)
-confinter(model, underlying, rfCurve, mcConfig, payoff, 0.95)
-delta(model, underlying, rfCurve, mcConfig, payoff, 1e-4)               # spot bump
-rho(model, underlying, rfCurve, mcConfig, payoff, 1e-4)                 # rate bump
-```
-
-The bump and reprice greeks use the same seed for the base and the bumped prices, so the Monte
-Carlo noise largely cancels. Without a bump they take `1e-7`; where the prices are not `Float64` but of another float type `T`,
-`S0 * sqrt(eps(T))` for the spot and `sqrt(eps(T))` for the rate. Both prices are computed in the same type, so
-`Float32` inputs give `Float32` greeks. For exact pathwise derivatives, use dual numbers instead, see
-[Automatic differentiation](@ref autodiff). For a binary or a barrier option pass a bump of about 1% of the input: with the
-default one no path crosses the strike or the barrier, and the result misses that part of the sensitivity
-([Bump and reprice](../theory/estimator.md#Bump-and-reprice)).
-
-For a market data set and a portfolio, [`delta`](@ref) takes the name of the underlying to bump:
-
-```julia
-delta(market, rfCurve, mcConfig, portfolio, "ENI")
-```
-
-## [Pricing plans](@id pricing-plans)
-
-A plan is a method set up for a model and its market. [`init`](@ref) builds it, before any payoff is known, and
-[`solve`](@ref) prices payoffs with it, the same prices as [`pricer`](@ref):
-
-```@example plans
+```@example metrics
 using FinancialMonteCarlo
-model, underlying, rfCurve = BlackScholesProcess(0.2), Underlying(100.0, 0.01), ZeroRate(0.02)
-mcConfig, call = MonteCarloConfiguration(10_000, 30), EuropeanOption(1.0, 100.0)
-
-plan = init(mcConfig, model, underlying, rfCurve)
-solve(plan, call) == pricer(model, underlying, rfCurve, mcConfig, call)
+model, und, rate = BlackScholesProcess(0.2), Underlying(100.0, 0.01), ZeroRate(0.02)
+mc = MonteCarloConfiguration(100_000, 50; sampling = AntitheticMC())
+option = AsianFixedStrikeOption(1.0, 100.0)
+(price = pricer(model, und, rate, mc, option),
+    interval = confinter(model, und, rate, mc, option, 0.95))
 ```
 
-[`with_model`](@ref) and [`with_market`](@ref) return a plan for other parameters or another market, sharing what does not
-depend on them, and leave the first plan as it is. The new model holds any number type, so a plan is
-differentiated by every back-end like a price:
+The interval measures the error of a finite number of paths. It does not contain the error of the time steps, and with `SobolMC` it is not an error estimate.
 
-```@example plans
-solve(with_model(plan, BlackScholesProcess(0.3)), call)
+## Several contracts on the same paths
+
+Pass a vector for a price each, or a sum for the price of the whole. Both need one simulation:
+
+```@example metrics
+call, put = EuropeanOption(1.0, 100.0), EuropeanOption(1.0, 100.0, false)
+(each = pricer(model, und, rate, mc, [call, put]),
+    straddle = pricer(model, und, rate, mc, call + put))
 ```
 
-What this saves depends on the method. The Monte Carlo methods of this package keep nothing in their plans yet: `solve`
-costs what `pricer` does. The Fourier methods of FinancialFFT.jl keep the grids they choose from a tolerance, their FFT
-plans and the characteristic exponent of a Lévy model, which all the maturities share. Code written on plans gets the
-savings with the methods that have them: this is what a calibration does, thousands of models on the same payoffs.
+The interval of a sum takes into account that its contracts move together. [Price a portfolio](../tutorials/portfolios.md) goes on from here.
 
-`init` and `solve` are the functions of CommonSolve.jl, those of the SciML packages: loading both
-FinancialMonteCarlo and StochasticDiffEq does not make the names ambiguous. To write a method with a plan of its own,
-see [A new pricing method](@ref).
+## Delta and rho
 
-See [Metrics](@ref api-metrics) in the API reference.
+`delta` moves the spot, prices again on the same random numbers, and divides the difference by the move:
+
+```@example metrics
+(delta = delta(model, und, rate, mc, option), rho = rho(model, und, rate, mc, option))
+```
+
+!!! warning "For a barrier or a binary option, choose the move yourself"
+    The default move is tiny. No path crosses the barrier or the strike for so small a move, and the result misses that part of the sensitivity. Pass about 1% of the spot as the last argument:
+
+```@example metrics
+using FinancialToolbox: blsbin
+using DualNumbers
+binary = BinaryEuropeanOption(1.0, 100.0)
+(default = delta(model, und, rate, mc, binary),
+    one_percent = delta(model, und, rate, mc, binary, 1.0),
+    formula = blsbin(dual(100.0, 1.0), 100.0, 0.02, 1.0, 0.2, 0.01).epsilon)
+```
+
+[Bump and reprice](../theory/estimator.md#Bump-and-reprice) explains why, and how to choose the move.
+
+For the other inputs, for exact derivatives along the paths, or for many of them at once, see [Differentiate a price](autodiff.md).
+
+## [Many models on the same contract](@id pricing-plans)
+
+A calibration prices the same contracts with thousands of parameters. Write such code with a plan: [`init`](@ref) prepares the method, [`solve`](@ref) prices, and [`with_model`](@ref) or [`with_market`](@ref) change the parameters or the market.
+
+```@example metrics
+plan = init(mc, model, und, rate)
+solve(plan, option)
+```
+
+```@example metrics
+solve(with_model(plan, BlackScholesProcess(0.3)), option)
+```
+
+A simulation has nothing to keep between two calls, so here `solve` takes the same time as `pricer`. The Fourier methods of FinancialFFT.jl do keep their grids, and the same code is then faster. To give a plan to a method of your own, see [A new pricing method](../extending.md#A-new-pricing-method).
+
+[Metrics](@ref api-metrics) in the API has every signature.
