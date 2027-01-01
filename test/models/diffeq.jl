@@ -27,4 +27,18 @@ using StochasticDiffEq, JumpProcesses, Random
         # noise, jump times and jump sizes all from the configuration: the same price twice (#98)
         @test pricer(model, und, rfCurve, mc_small, payoffs.eu) == pricer(model, und, rfCurve, mc_small, payoffs.eu)
     end
+
+    # Against Merton's series. The solver saves the state at every jump too: read by position, a path with jumps ended before the maturity (#181).
+    @testset "Merton jump diffusion (log price)" begin
+        λ, μ, δ = 5.0, -0.05, 0.15
+        k = exp(μ + δ^2 / 2) - 1
+        drift(u, p, t) = r - d - sigma^2 / 2 - λ * k
+        diffusion(u, p, t) = sigma
+        affect!(integrator) = (integrator.u += μ + δ * randn(JumpProcesses.SciMLBase.get_rng(integrator)))
+        jump_prob = JumpProblem(SDEProblem(drift, diffusion, 0.0, (0.0, T)), Direct(), ConstantRateJump((u, p, t) -> λ, affect!))
+        model = FinancialMonteCarlo.MonteCarloDiffEqModel(EnsembleProblem(jump_prob), x -> S0 * exp(x))
+        intensity = λ * (1 + k) * T
+        series(flag) = sum(exp(-intensity) * intensity^n / factorial(n) * blsprice(S0, K, r - λ * k + n * log1p(k) / T, T, sqrt(sigma^2 + n * δ^2 / T), d, flag) for n = 0:20)
+        check_prices(model, und, rfCurve, mc, (call = EuropeanOption(T, K), put = EuropeanOption(T, K, false)), (call = series(true), put = series(false)); toll = 0.9)
+    end
 end
