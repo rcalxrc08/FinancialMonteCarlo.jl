@@ -1,8 +1,8 @@
 # Price of a European call under Black-Scholes against the number of paths: CPU, and GPU in double and single
-# precision. Writes docs/src/assets/performance_scaling.svg, shown in docs/src/manual/performance.md.
-# Needs a CUDA GPU and an environment with FinancialMonteCarlo, CUDA, BenchmarkTools and Plots:
+# precision. Prints the table [scaling] of docs/src/assets/measurements.toml, drawn in docs/src/manual/performance.md: copy it there,
+# with the date, the machine and the versions. Needs a CUDA GPU and an environment with FinancialMonteCarlo, CUDA and BenchmarkTools:
 #     julia --project=<that environment> -t 1 docs/performance/scaling.jl
-using FinancialMonteCarlo, CUDA, BenchmarkTools, Plots, Printf
+using FinancialMonteCarlo, CUDA, BenchmarkTools, Printf
 const FMC = FinancialMonteCarlo
 BenchmarkTools.DEFAULT_PARAMETERS.seconds = 2
 
@@ -21,14 +21,8 @@ function price(U, mode)
     CUDA.reclaim()
     return times
 end
-series = [("CPU, Float64", "#2a78d6", price(Float64, FMC.SerialMode())), ("GPU, Float64", "#eb6834", price(Float64, CudaMode())), ("GPU, Float32", "#1baf7a", price(Float32, CudaMode()))]
-for (name, _, times) in series
-    println(rpad(name, 14), join([@sprintf("%10.2f ms", t) for t in times]))
+series = ["cpu_float64" => price(Float64, FMC.SerialMode()), "gpu_float64" => price(Float64, CudaMode()), "gpu_float32" => price(Float32, CudaMode())]
+println("[scaling]\npaths = ", paths)
+for (name, times) in series
+    println(name, " = [", join([@sprintf("%.2f", t) for t in times], ", "), "]")
 end
-
-plt = plot(; xscale = :log10, yscale = :log10, size = (720, 420), framestyle = :axes, grid = :y, gridalpha = 0.25, legend = :topleft, legendfontsize = 9, guidefontsize = 10, titlefontsize = 11, xlabel = "number of paths ($Nstep time steps)", ylabel = "time (ms)", title = "Black-Scholes European call", xlims = (paths[1] / 1.5, paths[end] * 4), xticks = (paths, ["1k", "10k", "100k", "1M"]), yticks = ([1, 10, 100, 1000], ["1", "10", "100", "1000"]))
-for (name, color, times) in series
-    plot!(plt, paths, times; label = name, color = color, linewidth = 2, marker = :circle, markersize = 5, markerstrokewidth = 0)
-    annotate!(plt, paths[end] * 1.15, times[end], text(name, 9, :left, "#52514e"))
-end
-savefig(plt, joinpath(@__DIR__, "..", "src", "assets", "performance_scaling.svg"))

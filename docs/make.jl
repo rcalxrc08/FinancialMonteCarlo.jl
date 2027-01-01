@@ -30,12 +30,12 @@ makedocs(
     authors = "rcalxrc08",
     modules = [FinancialMonteCarlo],
     repo = Remotes.GitHub("rcalxrc08", "FinancialMonteCarlo.jl"),
-    format = Documenter.HTML(prettyurls = get(ENV, "CI", nothing) == "true", assets = ["assets/favicon.ico", "assets/figures.css", "assets/style.css", "assets/site.css", "assets/home.css", "assets/theme.js", "assets/page.js"], canonical = "https://rcalxrc08.github.io/FinancialMonteCarlo.jl/"),
+    format = Documenter.HTML(prettyurls = get(ENV, "CI", nothing) == "true", assets = ["assets/favicon.ico", "assets/figures.css", "assets/style.css", "assets/site.css", "assets/home.css", "assets/theme.js", "assets/page.js"], size_threshold_warn = 200 * 1024, size_threshold = 400 * 1024, canonical = "https://rcalxrc08.github.io/FinancialMonteCarlo.jl/"),
     pages = [
         "Home" => "index.md",
-        "Tutorials" => ["Getting started" => "tutorials/getting_started.md", "Exotic options and greeks" => "tutorials/exotics_and_greeks.md", "Portfolios and multivariate models" => "tutorials/portfolios.md"],
-        "Guides" => ["Market data" => "manual/market_data.md", "Models" => "manual/models.md", "Payoffs" => "manual/payoffs.md", "Monte Carlo configuration" => "manual/configuration.md", "Metrics" => "manual/metrics.md", "Automatic differentiation" => "manual/autodiff.md", "StochasticDiffEq.jl" => "manual/diffeq.md", "Performance" => "manual/performance.md", "Extending the package" => "extending.md"],
-        "Theory" => ["Models and martingales" => "theory/pricing.md", "From a model to its paths" => "theory/schemes.md", "The Monte Carlo estimator" => "theory/estimator.md", "Early exercise by regression" => "theory/early_exercise.md"],
+        "Tutorials" => ["Price an option by simulation" => "tutorials/getting_started.md", "Price exotics and their sensitivities" => "tutorials/exotics_and_greeks.md", "Price a portfolio" => "tutorials/portfolios.md"],
+        "Guides" => ["Choose a model" => "manual/models.md", "Choose a payoff" => "manual/payoffs.md", "Describe the market" => "manual/market_data.md", "Configure the simulation" => "manual/configuration.md", "Compute prices, errors and deltas" => "manual/metrics.md", "Differentiate a price" => "manual/autodiff.md", "Make it faster" => "manual/performance.md", "Use an SDE as a model" => "manual/diffeq.md", "Extend the package" => "extending.md"],
+        "Explanation" => ["Models and martingales" => "theory/pricing.md", "From a model to its paths" => "theory/schemes.md", "The Monte Carlo estimator" => "theory/estimator.md", "Early exercise by regression" => "theory/early_exercise.md"],
         "Reference" => ["API" => "api.md"],
     ],
     warnonly = [:missing_docs]
