@@ -1,7 +1,9 @@
 [deps]
 BenchmarkTools = "6e4b80f9-dd63-53aa-95a3-0cdb28fa8baf"
+Enzyme = "7da242da-08ed-463a-9acd-ee780be4f1d9"
 FinancialMonteCarlo = "078f23cc-2637-5a1d-aba6-8a9ba9a6ff83"
 ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
+Mooncake = "da2b9cff-9c12-43a0-ae48-6db2b0edb7d6"
 Zygote = "e88e6eb3-aa80-5325-afca-941959d7151f"
 
 [sources]
@@ -9,7 +11,9 @@ FinancialMonteCarlo = {path = ".."}
 
 [compat]
 BenchmarkTools = "1"
+Enzyme = "0.13"
 FinancialMonteCarlo = "0.12, 0.13"
 ForwardDiff = "0.10, 1"
+Mooncake = "0.5"
 Zygote = "0.7.19"
 julia = "1.11"

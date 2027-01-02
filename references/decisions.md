@@ -445,6 +445,13 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
 - **Consequences:** the `Float32` derivatives use the random numbers of the `Float32` price, where they were those of the `Float64` one. `Float64` does not change.
 - **Status:** active
 
+## D-039 (2027-01-02) The benchmark suite has a row for each path, in both types
+
+- **Decision:** every model in `Float64` and `Float32`; the samplings on a model with jumps and on one without; a surface on a plan at new parameters; gradients with Mooncake and Enzyme on Heston. Gone: the cases that run the loops of another row.
+- **Why:** the comments of the past pull requests show about 20 rows that always move together: the same simulation with another payoff at the end. Nothing measured `Float32`, the plans or the reverse modes.
+- **Consequences:** how a row is chosen is in `benchmark/CONTEXT.md`.
+- **Status:** active
+
 ## Search visibility (2026-12-02)
 
 The docs set `canonical` to https://rcalxrc08.github.io/FinancialMonteCarlo.jl/stable/, so the versioned and unversioned copies of a page count as one for search

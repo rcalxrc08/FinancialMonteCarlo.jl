@@ -6,13 +6,14 @@ The suite that AirspeedVelocity.jl compares on every pull request (D-026).
 
 | Load | Why |
 |:--|:--|
-| `benchmarks.jl` | `SUITE`: groups `models`, `methods`, `payoffs`, `markets`, `greeks` (10 000 paths × 50 steps) and `constructors` (Zygote and ForwardDiff through the constructors and the payouts, #85) |
+| `benchmarks.jl` | `SUITE`: every model in both types (`models`), the samplings and threads (`methods`), `payoffs`, `markets`, `plans` (a surface at new parameters, what a calibration does), `greeks` (ForwardDiff, Mooncake, Enzyme; 10 000 paths × 50 steps, 2 000 for a gradient) and `constructors` (Zygote, #85) |
 | `Project.toml` | its environment |
 | `references/performance.md` | measured facts, how to compare |
 
 ## Process
 
-- A new feature with a cost of its own gets a benchmark.
+- **A row has a reason** (D-039): it measures a path of the package that no other row measures, or a use in a package that depends on this one. At most some MB a call where it can be, or
+  the garbage collector decides the time. A new row replaces one that always moved with another: `bench_history.py` of the kaimon-workflow tools reads the comments of the past pull requests.
 - **On a pull request** (`.github/workflows/Benchmark.yml`, the same file in every package of the author) AirspeedVelocity runs the suite of the branch
   on master and on the branch, one process each, and keeps one comment. The ratio is master over the branch: above one, the branch is faster. Against any other version, by hand:
   `gh workflow run Benchmark.yml --ref <branch> -f base=v0.12.2`, tables in the summary of the job.

@@ -5,6 +5,8 @@ the index an agent reads first._ Updated: 2027-01-02
 
 ## Current focus
 
+CI (2027-01-02): the tests run in three parallel jobs for each Julia version, the lines of `files` in `.github/workflows/CI.yml`, and the benchmark suite has a row for each path (D-039), `Float32`, plans and reverse modes included.
+
 0.13.6 (2027-01-02, LocalRegistry), #181: an SDE with jumps was priced too low. The StochasticDiffEq extension reads every path at the dates of the grid, and no longer by position, since the solver saves the state at the jumps too.
 
 FinancialCalibrator.jl#141 (2027-01-01, D-036 to D-038, 0.13.5, LocalRegistry; pull requests #174, #175 and #176): `Float32` simulations are faster than `Float64` ones. The exponential of the paths vectorizes, with a forward rule of Enzyme of its own; the
