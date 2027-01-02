@@ -1,6 +1,3 @@
-codecov:
-  notify:
-    after_n_builds: 6 # the test jobs of CI.yml: no status before all of them have sent their part
 comment: false
 ignore:
   - "src/02_models/models/cuda/*"  # ignore folders and all its contents
