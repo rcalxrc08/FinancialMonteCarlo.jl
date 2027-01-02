@@ -32,4 +32,4 @@ ChainRulesCore.@non_differentiable check_merton(::Any, ::Any, ::Any)
 export MertonProcess;
 compute_drift(mcProcess::MertonProcess) = exp(mcProcess.μ_jump + mcProcess.σ_jump^2 / 2) - 1
 # The jump size at the uniform u, by inversion (every sampling, #67)
-@muladd jump_quantile(mcProcess::MertonProcess, u) = mcProcess.μ_jump + mcProcess.σ_jump * norminvcdf(u)
+@muladd jump_quantile(mcProcess::MertonProcess, u) = mcProcess.μ_jump + mcProcess.σ_jump * normal_quantile(u)
