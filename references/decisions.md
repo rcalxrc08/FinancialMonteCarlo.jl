@@ -156,7 +156,8 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
 
 - **Decision:** `normal_quantiles!` (`paths.jl`) turns the uniforms of a Sobol point into normals with Wichura's AS241
   for `Float64` and `Float32` arrays, the central branch on every value in a vectorised pass and the tails in a second
-  pass; other number types keep `StatsFuns.norminvcdf`.
+  pass; other number types keep `StatsFuns.norminvcdf`. Since 2027-01-02 (#185) a `BigFloat` takes its quantile in `Float64`, also for the jumps of Merton: `norminvcdf` never returned for some values
+  (JuliaMath/SpecialFunctions.jl#557, open). Go back when it is fixed.
 - **Why:** the inverse normal CDF was over half of a Sobol path-step (26 ns a value, branchy `erfcinv`); AS241 is the
   established algorithm of R's `qnorm` (Rmath's C version, 35 ns through `ccall`, is slower), 2.6x faster in two passes
   and more accurate (4 ulps against 24).

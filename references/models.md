@@ -75,7 +75,7 @@ one intended runtime dispatch JET reports).
 The uniforms of a point become normals through `normal_quantiles!` (#96, D-017): Wichura's AS241 (R's `qnorm`) in two
 passes, the central rational function on every coordinate (vectorised), then the tails where `|u - 1/2| > 0.425`. About
 10 ns a value against 26 for StatsFuns' `norminvcdf`, within 4 ulps of the exact quantile (StatsFuns 24); Float32 through
-the Float64 formulas, other number types keep `norminvcdf`. Idle i7-8550U, Julia 1.13, `simulate`, ns per path-step:
+the Float64 formulas, other number types keep `norminvcdf`, but for `BigFloat` (`normal_quantile`: the quantile in `Float64`, since `norminvcdf` never returns for some values, JuliaMath/SpecialFunctions.jl#557, #185). Idle i7-8550U, Julia 1.13, `simulate`, ns per path-step:
 Black-Scholes 42-47 → 31, Heston 79-82 → 55-60 (StandardMC 14 and 23). What is left of the Sobol overhead: `next!`
 (about 6 ns a coordinate) and the strided writes of the path-by-path layout (about 3.5 ns).
 
