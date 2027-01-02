@@ -22,7 +22,7 @@ The groups, the shared data, what CI runs.
 
 ## Process
 
-- A new test file is added to `TEST_GROUPS` and starts with `include("../testutils.jl")`.
+- A new test file is added to `TEST_GROUPS` and to one line of `files` in `.github/workflows/CI.yml` (a job per line, in parallel; `context.jl` checks it), and starts with `include("../testutils.jl")`.
 - Reference prices from FinancialToolbox closed forms; seeded comparisons within an absolute tolerance (a change in RNG
   consumption can shift prices without being a bug).
 - A derivative is compared with an exact one at least once, not only with another back-end: they can share the error (#159).
