@@ -5,6 +5,8 @@ the index an agent reads first._ Updated: 2027-01-02
 
 ## Current focus
 
+#185 (2027-01-02, not released): a `BigFloat` simulation with `SobolMC` never returned, because of `norminvcdf` (JuliaMath/SpecialFunctions.jl#557). The points become normals with the quantile in `Float64` (`normal_quantile`): go back to `norminvcdf` when the upstream issue is fixed.
+
 CI (2027-01-02): the tests run in three parallel jobs for each Julia version, the lines of `files` in `.github/workflows/CI.yml`, and the benchmark suite has a row for each path (D-039), `Float32`, plans and reverse modes included.
 
 0.13.6 (2027-01-02, LocalRegistry), #181: an SDE with jumps was priced too low. The StochasticDiffEq extension reads every path at the dates of the grid, and no longer by position, since the solver saves the state at the jumps too.

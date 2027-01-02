@@ -25,6 +25,28 @@ include("../testutils.jl")
         @test all(@. abs(z - FinancialMonteCarlo.norminvcdf(u)) <= 32 * eps(max(abs(z), one(T))))
     end
 
+    # The table of the number of jumps ends where the tail is below sqrt(eps): in Float32 about 1 path in 3000 has more, and draws them from the generator
+    @testset "more jumps than the table, Float32" begin
+        λ, μ, δ = 1.5, -0.1, 0.15
+        # Merton's series: n jumps give a lognormal law
+        m = exp(μ + δ^2 / 2) - 1
+        call = sum(0:40) do n
+            weight = exp(n * log(λ * (1 + m) * T) - λ * (1 + m) * T - sum(log, 1:n; init = 0.0))
+            weight * blsprice(S0, K, r - λ * m + n * log(1 + m) / T, T, sqrt(sigma^2 + n * δ^2 / T), d)
+        end
+        mc32 = MonteCarloConfiguration(2^16, 1; sampling = SobolMC())
+        price = pricer(MertonProcess(Float32(sigma), Float32(λ), Float32(μ), Float32(δ)), Underlying(Float32(S0), Float32(d)), ZeroRate(Float32(r)), mc32, EuropeanOption(Float32(T), Float32(K)))
+        @test price isa Float32
+        @test abs(price - call) < 0.02
+    end
+
+    # the kernels of any other number type: the same points as Float64. The quantile of some BigFloat never returned (JuliaMath/SpecialFunctions.jl#557)
+    @testset "BigFloat, $(nameof(typeof(model(1.0))))" for model in (F -> BlackScholesProcess(oftype(F, sigma)), F -> MertonProcess(oftype(F, sigma), oftype(F, 1.5), oftype(F, -0.1), oftype(F, 0.15)))
+        price(F) = pricer(model(one(F)), Underlying(F(S0), F(d)), ZeroRate(F(r)), MonteCarloConfiguration(Nsim_small, Nstep_small; sampling = SobolMC()), EuropeanOption(F(T), F(K)))
+        @test price(BigFloat) isa BigFloat
+        @test abs(price(BigFloat) - price(Float64)) < 1e-10
+    end
+
     @testset "Black-Scholes" begin
         model = BlackScholesProcess(sigma)
         payoffs = merge(standard_payoffs(), (binary_eu = BinaryEuropeanOption(T, K),))

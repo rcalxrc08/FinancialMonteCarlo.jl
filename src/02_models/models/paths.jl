@@ -169,7 +169,11 @@ function normal_quantiles!(z::AbstractVector{T}, u::AbstractVector{T}) where {T 
     end
     return z
 end
-normal_quantiles!(z, u) = (@. z = norminvcdf(u))
+normal_quantiles!(z, u) = (@. z = normal_quantile(u))
+# norminvcdf of a BigFloat never returns for some values: erfcinv of SpecialFunctions iterates without end (JuliaMath/SpecialFunctions.jl#557, open on
+# 2027-01-02). The quantile in Float64 instead: its error, 1e-15, is far below that of a simulation.
+normal_quantile(u) = norminvcdf(u)
+normal_quantile(u::BigFloat) = BigFloat(norminvcdf(Float64(u)))
 
 # The next point of the sequence, its first length(z) coordinates turned into normals (z is the buffer of the quantiles).
 # Random numbers, with no derivative: the Mooncake extension has a rule for it, since Sobol.next! bitcasts its integers to
